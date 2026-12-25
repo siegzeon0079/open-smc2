@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import html
+import re
 from typing import Any
 
 from .hmi_svg import render_hmi_screen_svg
@@ -96,6 +97,14 @@ I18N: dict[str, dict[str, str]] = {
         "ladder_sections": "Ladder Logic",
         "view_lad": "LAD",
         "view_fbd": "FBD",
+        "view_default": "Default",
+        "view_all_lad": "All LAD",
+        "view_all_fbd": "All FBD",
+        "copy_svg": "Copy SVG",
+        "download_svg": "Download SVG",
+        "copied": "Copied",
+        "copy_st": "Copy",
+        "download_st": "Download .st",
         "rung_label": "Rung",
         "sec_globals": "Global Variables",
         "sec_datatypes": "Data Types",
@@ -219,6 +228,14 @@ I18N: dict[str, dict[str, str]] = {
         "ladder_sections": "Lógica de escalera",
         "view_lad": "LAD",
         "view_fbd": "FBD",
+        "view_default": "Predeterminado",
+        "view_all_lad": "Todo LAD",
+        "view_all_fbd": "Todo FBD",
+        "copy_svg": "Copiar SVG",
+        "download_svg": "Descargar SVG",
+        "copied": "Copiado",
+        "copy_st": "Copiar",
+        "download_st": "Descargar .st",
         "rung_label": "Renglón",
         "sec_globals": "Variables globales",
         "sec_datatypes": "Tipos de datos",
@@ -331,6 +348,31 @@ def _render_var_table(
     )
 
 
+_ST_TOKEN_RE = re.compile(
+    r"(\(\*[\s\S]*?\*\)|//[^\n]*|\b(?:IF|THEN|ELSE|ELSIF|END_IF|CASE|OF|END_CASE|FOR|TO|BY|DO|END_FOR|WHILE|END_WHILE|REPEAT|UNTIL|END_REPEAT|AND|OR|XOR|NOT|TRUE|FALSE|RETURN|EXIT|VAR|VAR_INPUT|VAR_OUTPUT|VAR_IN_OUT|END_VAR)\b|\b\d+(?:\.\d+)?\b)",
+    re.IGNORECASE,
+)
+
+
+def _highlight_st(source: str) -> str:
+    """Lightweight stdlib IEC 61131-3 ST syntax highlighter."""
+    escaped = html.escape(source or "", quote=False)
+
+    def _repl(match: re.Match[str]) -> str:
+        tok = match.group(0)
+        if tok.startswith(("(*", "//")):
+            return f'<span class="st-cmt">{tok}</span>'
+        if tok[0].isdigit():
+            return f'<span class="st-num">{tok}</span>'
+        return f'<span class="st-kw">{tok}</span>'
+
+    return _ST_TOKEN_RE.sub(_repl, escaped)
+
+
+def _slug_filename(name: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9._-]+", "_", name or "item").strip("_") or "item"
+
+
 def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
     fmt_label = pou.ladder_format.upper() if pou.ladder_format else "-"
     lang_badge_cls = "badge-info" if pou.language == "LAD" else ("badge-accent" if pou.language == "ST" else "badge-muted")
@@ -347,16 +389,22 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
             for rung in rungs:
                 lad_svg = render_rung_svg(rung, mode="lad")
                 fbd_svg = render_rung_svg(rung, mode="fbd")
-                comment_html = (
-                    f'<span class="rung-comment">{_esc(rung.comment)}</span>'
+                comment_sep = (
+                    f' — <span class="rung-comment">{_esc(rung.comment)}</span>'
                     if rung.comment
                     else ""
                 )
+                svg_fname = _esc(_slug_filename(f"{pou.name}_{sec_name}_rung_{rung.number}") + ".svg")
+                copied_lbl = _esc(t.get("copied", "Copied"))
                 rung_cards.append(
                     '<div class="rung-card">'
                     '<div class="rung-header">'
-                    f'<span class="badge badge-muted mono">{_esc(t.get("rung_label", "Rung"))} {rung.number}</span>'
-                    f"{comment_html}"
+                    f'<span class="rung-title"><strong>{_esc(t.get("rung_label", "Rung"))} {rung.number}</strong>{comment_sep}</span>'
+                    '<div class="rung-actions">'
+                    '<span class="badge badge-accent mono rung-mode-badge">LAD</span>'
+                    f'<button type="button" class="btn btn-sm" data-copy-svg data-copied-label="{copied_lbl}">{_esc(t.get("copy_svg", "Copy SVG"))}</button>'
+                    f'<button type="button" class="btn btn-sm" data-dl-svg="{svg_fname}">{_esc(t.get("download_svg", "Download SVG"))}</button>'
+                    "</div>"
                     "</div>"
                     f'<div class="rung-svg-wrap" data-view="lad">{lad_svg}</div>'
                     f'<div class="rung-svg-wrap" data-view="fbd" style="display:none">{fbd_svg}</div>'
@@ -367,18 +415,28 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
                 f'<summary>{_esc(t.get("ladder_sections", "Ladder Logic"))}: '
                 f'<span class="mono">{_esc(sec_name)}</span> ({len(rungs)})</summary>'
                 '<div class="ladder-toolbar">'
-                f'<button type="button" class="btn active" data-lad-mode="lad">{_esc(t.get("view_lad", "LAD"))}</button>'
-                f'<button type="button" class="btn" data-lad-mode="fbd">{_esc(t.get("view_fbd", "FBD"))}</button>'
+                f'<button type="button" class="btn btn-sm active" data-lad-mode="lad">{_esc(t.get("view_lad", "LAD"))}</button>'
+                f'<button type="button" class="btn btn-sm" data-lad-mode="fbd">{_esc(t.get("view_fbd", "FBD"))}</button>'
                 "</div>"
                 f'<div class="rung-list">{"".join(rung_cards)}</div>'
                 "</details>"
             )
     if pou.st_source:
+        line_count = len(pou.st_source.splitlines())
+        st_fname = _esc(_slug_filename(pou.name) + ".st")
+        copied_lbl = _esc(t.get("copied", "Copied"))
         extras.append(
-            '<details class="disclosure">'
-            f'<summary>{_esc(t["toggle_st_source"])} ({len(pou.st_source.splitlines())} {_esc(t.get("lines_label", "lines"))})</summary>'
-            f'<pre class="code-block"><code>{_esc(pou.st_source)}</code></pre>'
-            "</details>"
+            '<div class="st-card">'
+            '<div class="st-header">'
+            f'<span class="st-title">{_esc(t["toggle_st_source"])} ({line_count} {_esc(t.get("lines_label", "lines"))})</span>'
+            '<div class="rung-actions">'
+            f'<button type="button" class="btn btn-sm" data-copy-st data-copied-label="{copied_lbl}">{_esc(t.get("copy_st", "Copy"))}</button>'
+            f'<button type="button" class="btn btn-sm" data-dl-st="{st_fname}">{_esc(t.get("download_st", "Download .st"))}</button>'
+            "</div>"
+            "</div>"
+            f'<textarea class="st-raw" hidden>{_esc(pou.st_source)}</textarea>'
+            f'<pre class="code-block st-code"><code>{_highlight_st(pou.st_source)}</code></pre>'
+            "</div>"
         )
     if pou.variables:
         extras.append(
@@ -798,13 +856,41 @@ body {
 .warn-list li { margin-bottom: 4px; }
 .footer { font-size: 12px; color: var(--ink-secondary); margin-top: 16px; }
 .footer-disclaimer { font-size: 11px; color: var(--ink-secondary); margin-top: 4px; opacity: 0.9; }
+.btn-sm { padding: 2px 8px; font-size: 11px; }
 .ladder-toolbar { display: flex; gap: 6px; margin: 8px 0; }
-.rung-list { display: flex; flex-direction: column; gap: 8px; }
-.rung-card { border: 1px solid var(--border); border-radius: 4px; background: var(--bg-elevated); padding: 8px 10px; overflow-x: auto; }
-.rung-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
-.rung-comment { font-size: 12px; color: var(--ink-secondary); font-style: italic; }
-.rung-svg-wrap { overflow-x: auto; }
+.rung-list { display: flex; flex-direction: column; gap: 10px; }
+.rung-card { border: 1px solid var(--border); border-radius: 5px; background: var(--bg-elevated); padding: 0; overflow: hidden; }
+.rung-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  padding: 6px 12px;
+}
+.rung-title { font-size: 12.5px; color: var(--ink-primary); }
+.rung-comment { font-size: 12px; color: var(--ink-secondary); font-weight: 400; }
+.rung-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rung-svg-wrap { padding: 10px 12px; overflow-x: auto; }
 .ladder-svg { max-width: 100%; height: auto; display: block; }
+.st-card { border: 1px solid var(--border); border-radius: 5px; background: var(--bg-elevated); margin-top: 10px; overflow: hidden; }
+.st-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  padding: 6px 12px;
+}
+.st-title { font-size: 12.5px; font-weight: 600; color: var(--ink-primary); }
+.st-code { margin: 0; border: 0; border-radius: 0; background: var(--bg-elevated); }
+.st-kw { color: var(--accent-active); font-weight: 600; }
+.st-cmt { color: var(--ink-secondary); font-style: italic; }
+.st-num { color: var(--accent-warn); }
 .xref-uses { margin: 4px 0 0; padding-left: 16px; font-size: 12px; }
 .xref-uses li { margin-bottom: 2px; }
 .viewer3d-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
@@ -857,11 +943,29 @@ body {
   white-space: nowrap;
 }
 .classic-tab-btn:hover { color: var(--ink-primary); }
+.classic-tab-btn:focus { outline: none; }
+.classic-tab-btn:focus-visible { outline: 2px solid var(--accent-active); outline-offset: -2px; border-radius: 3px; }
 .classic-tab-btn.active {
   color: var(--accent-active);
   border-bottom-color: var(--accent-active);
   font-weight: 600;
 }
+.classic-tabs-right {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.classic-tabs-right .btn {
+  border: 0;
+  border-radius: 0;
+  border-right: 1px solid var(--border);
+}
+.classic-tabs-right .btn:last-child { border-right: 0; }
 
 /* 2-pane POU explorer (classic mode) */
 .pou-split { display: block; }
@@ -976,12 +1080,7 @@ body {
   background: var(--bg-canvas);
 }
 [data-layout="classic"] #pous > h2 { display: none; }
-[data-layout="classic"] #pous > .toolbar {
-  margin: 0;
-  padding: 6px 14px;
-  background: var(--bg-surface);
-  border-bottom: 1px solid var(--border);
-}
+[data-layout="classic"] #pous > .toolbar { display: none; }
 [data-layout="classic"] .pou-split {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
@@ -1247,17 +1346,109 @@ _JS = """
     });
   });
 
+  function setSectionMode(sec, mode) {
+    sec.querySelectorAll('[data-lad-mode]').forEach(function(b) {
+      b.classList.toggle('active', b.getAttribute('data-lad-mode') === mode);
+    });
+    sec.querySelectorAll('.rung-svg-wrap').forEach(function(wrap) {
+      wrap.style.display = (wrap.getAttribute('data-view') === mode) ? '' : 'none';
+    });
+    var label = mode === 'fbd' ? 'FBD' : 'LAD';
+    sec.querySelectorAll('.rung-mode-badge').forEach(function(badge) {
+      badge.textContent = label;
+    });
+  }
+
   document.querySelectorAll('.ladder-section').forEach(function(sec) {
-    var btns = sec.querySelectorAll('[data-lad-mode]');
-    btns.forEach(function(btn) {
+    sec.querySelectorAll('[data-lad-mode]').forEach(function(btn) {
       btn.addEventListener('click', function() {
-        var mode = btn.getAttribute('data-lad-mode');
-        btns.forEach(function(b) { b.classList.remove('active'); });
-        btn.classList.add('active');
-        sec.querySelectorAll('.rung-svg-wrap').forEach(function(wrap) {
-          wrap.style.display = (wrap.getAttribute('data-view') === mode) ? '' : 'none';
-        });
+        setSectionMode(sec, btn.getAttribute('data-lad-mode'));
       });
+    });
+  });
+
+  document.querySelectorAll('[data-global-view]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var view = btn.getAttribute('data-global-view');
+      document.querySelectorAll('[data-global-view]').forEach(function(b) {
+        b.classList.toggle('active', b === btn);
+      });
+      var mode = (view === 'fbd') ? 'fbd' : 'lad';
+      document.querySelectorAll('.ladder-section').forEach(function(sec) {
+        setSectionMode(sec, mode);
+      });
+    });
+  });
+
+  function copyTextWithFeedback(text, btn) {
+    var orig = btn.textContent;
+    var copiedLabel = btn.getAttribute('data-copied-label') || 'Copied';
+    function done() {
+      btn.textContent = copiedLabel;
+      setTimeout(function() { btn.textContent = orig; }, 1200);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, done);
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+      done();
+    }
+  }
+
+  function downloadBlob(text, filename, mime) {
+    var blob = new Blob([text], { type: mime });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function visibleRungSvgText(btn) {
+    var card = btn.closest('.rung-card');
+    if (!card) return '';
+    var wraps = card.querySelectorAll('.rung-svg-wrap');
+    for (var i = 0; i < wraps.length; i++) {
+      if (wraps[i].style.display !== 'none') {
+        var svg = wraps[i].querySelector('svg');
+        if (svg) return svg.outerHTML;
+      }
+    }
+    return '';
+  }
+
+  document.querySelectorAll('[data-copy-svg]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var txt = visibleRungSvgText(btn);
+      if (txt) copyTextWithFeedback(txt, btn);
+    });
+  });
+  document.querySelectorAll('[data-dl-svg]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var txt = visibleRungSvgText(btn);
+      if (txt) downloadBlob(txt, btn.getAttribute('data-dl-svg') || 'rung.svg', 'image/svg+xml;charset=utf-8');
+    });
+  });
+  document.querySelectorAll('[data-copy-st]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var card = btn.closest('.st-card');
+      var raw = card ? card.querySelector('.st-raw') : null;
+      if (raw) copyTextWithFeedback(raw.value, btn);
+    });
+  });
+  document.querySelectorAll('[data-dl-st]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var card = btn.closest('.st-card');
+      var raw = card ? card.querySelector('.st-raw') : null;
+      if (raw) downloadBlob(raw.value, btn.getAttribute('data-dl-st') || 'pou.st', 'text/plain;charset=utf-8');
     });
   });
 })();
@@ -1521,6 +1712,11 @@ def render_html_dossier(
       {tab_hmi}
       {tab_scene}
       {tab_warn}
+      <div class="classic-tabs-right" aria-label="Global view">
+        <button type="button" class="btn btn-sm active" data-global-view="default">{_esc(t.get("view_default", "Default"))}</button>
+        <button type="button" class="btn btn-sm" data-global-view="lad">{_esc(t.get("view_all_lad", "All LAD"))}</button>
+        <button type="button" class="btn btn-sm" data-global-view="fbd">{_esc(t.get("view_all_fbd", "All FBD"))}</button>
+      </div>
     </nav>
 
     <section class="section tab-active" id="pous">

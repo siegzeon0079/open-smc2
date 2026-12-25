@@ -268,3 +268,56 @@ def test_lad_svg_min_width_and_right_aligned_coil() -> None:
     assert int(root.attrib["width"]) >= MIN_LAD_WIDTH
     assert MIN_LAD_WIDTH == 760
     assert "MotorOut" in svg
+
+
+def test_fbd_svg_single_negated_contact_and_iec_coil_box() -> None:
+    import xml.etree.ElementTree as ET
+
+    from open_smc2.ladder_ast import LadderNode, LadderRung
+    from open_smc2.ladder_svg import render_rung_svg
+
+    rung = LadderRung(
+        number=1,
+        nodes=[
+            LadderNode(kind="contact", var="StartLatch", x=0, y=0, negated=True),
+            LadderNode(kind="coil", var="ConveyorRun", x=1, y=0, reset_coil=True),
+        ],
+    )
+    svg = render_rung_svg(rung, mode="fbd")
+    root = ET.fromstring(svg)
+    assert root.tag.endswith("svg")
+    assert "&amp;" not in svg
+    assert "<circle" in svg
+    assert "NOT StartLatch" not in svg
+    assert "StartLatch" in svg
+    assert "ConveyorRun" in svg
+    assert ">R<" in svg
+
+
+def test_dossier_os45_visual_parity_controls() -> None:
+    from open_smc2 import load_smc2
+
+    proj = load_smc2(_modern_nx1p2_fixture())
+    en_html = render_html_dossier(proj, lang="en")
+    es_html = render_html_dossier(proj, lang="es")
+
+    for needle in (
+        'data-global-view="default"',
+        'data-global-view="lad"',
+        'data-global-view="fbd"',
+        "data-copy-svg",
+        "data-dl-svg",
+        "data-copy-st",
+        "data-dl-st",
+        'class="st-card"',
+        "rung-mode-badge",
+        ":focus-visible",
+        '[data-layout="classic"] #pous > .toolbar { display: none; }',
+    ):
+        assert needle in en_html, f"Missing {needle!r} in EN dossier"
+
+    sample_html = render_html_dossier(_sample_nj301_project(), lang="en")
+    assert 'class="st-kw"' in sample_html
+
+    for needle in ("Todo LAD", "Todo FBD", "Copiar SVG", "Descargar SVG"):
+        assert needle in es_html, f"Missing {needle!r} in ES dossier"

@@ -209,6 +209,20 @@ def _render_lad_svg(rung: LadderRung) -> str:
     return "".join(parts)
 
 
+def _fbd_coil_symbol(node: LadderNode) -> str:
+    if node.set_coil:
+        return "S"
+    if node.reset_coil:
+        return "R"
+    if node.negated:
+        return "/="
+    if node.rising_edge:
+        return "P"
+    if node.falling_edge:
+        return "N"
+    return "="
+
+
 def _render_fbd_svg(rung: LadderRung) -> str:
     contacts = [n for n in rung.nodes if n.kind == "contact"]
     blocks = [n for n in rung.nodes if n.kind in ("fn", "fb", "ist")]
@@ -216,75 +230,114 @@ def _render_fbd_svg(rung: LadderRung) -> str:
 
     has_or = bool(rung.branches) and len({n.y for n in contacts}) > 1
     gate_label = "≥1" if has_or else "&amp;"
+    need_gate = len(contacts) > 1
 
     in_count = max(len(contacts), 1)
     mid_count = max(len(blocks), 1)
     out_count = max(len(coils), 1)
     rows = max(in_count, mid_count, out_count)
 
-    width = 480 if blocks else 360
-    height = max(84, 34 + rows * 30)
-    mid_y = height // 2
+    coil_box_w = 54
+    coil_box_h = 34
+    coil_hdr_h = 12
+    coil_step = 56
+    top_pad = 30
+    height = max(96, top_pad + rows * max(32, coil_step if out_count > 1 else 36) + 20)
+    mid_y = top_pad + (height - top_pad - 20) // 2
 
-    parts: list[str] = [
-        (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
-        f'width="{width}" height="{height}" class="ladder-svg ladder-fbd" role="img" '
-        f'aria-label="Rung {rung.number} FBD">'),
-        f'<rect x="0" y="0" width="{width}" height="{height}" fill="var(--surface, #ffffff)" rx="4"/>',
-    ]
+    pin_x = 128
+    cursor_x = pin_x
+    parts: list[str] = []
 
-    gate_x = 135
-    gate_w = 46
-    gate_h = max(36, rows * 22)
-    gate_y = mid_y - gate_h // 2
-
-    # Inputs -> Gate
-    if contacts:
+    if need_gate:
+        gate_w = 46
+        gate_h = max(36, in_count * 26)
+        gate_y = mid_y - gate_h // 2
         for idx, c in enumerate(contacts):
-            iy = 24 + idx * 26
-            prefix = "NOT " if c.negated else ""
-            lbl = _esc(prefix + (c.var or "?"))
+            iy = gate_y + 13 + idx * ((gate_h - 26) // max(in_count - 1, 1)) if in_count > 1 else mid_y
+            lbl = _esc(c.var or "?")
             parts.append(
-                f'<text x="{gate_x - 14}" y="{iy + 4}" text-anchor="end" '
+                f'<text x="{pin_x - 16}" y="{iy + 4}" text-anchor="end" '
                 'font-family="ui-monospace, monospace" font-size="10.5" '
                 f'fill="var(--ink, #1f242c)">{lbl}</text>'
             )
+            if c.negated:
+                parts.append(
+                    f'<line x1="{pin_x - 12}" y1="{iy}" x2="{pin_x - 7.5}" y2="{iy}" '
+                    'stroke="var(--muted, #5a6472)" stroke-width="1.4"/>'
+                )
+                parts.append(
+                    f'<circle cx="{pin_x - 4}" cy="{iy}" r="3.5" '
+                    'fill="var(--surface, #ffffff)" stroke="var(--ink, #1f242c)" stroke-width="1.4"/>'
+                )
+            else:
+                parts.append(
+                    f'<line x1="{pin_x - 12}" y1="{iy}" x2="{pin_x}" y2="{iy}" '
+                    'stroke="var(--muted, #5a6472)" stroke-width="1.4"/>'
+                )
+        parts.append(
+            f'<rect x="{pin_x}" y="{gate_y}" width="{gate_w}" height="{gate_h}" rx="3" '
+            'fill="var(--surface, #ffffff)" stroke="var(--ink, #1f242c)" stroke-width="1.5"/>'
+        )
+        parts.append(
+            f'<text x="{pin_x + gate_w // 2}" y="{mid_y + 5}" text-anchor="middle" '
+            'font-family="ui-monospace, monospace" font-size="13" font-weight="700" '
+            f'fill="var(--ink, #1f242c)">{gate_label}</text>'
+        )
+        cursor_x = pin_x + gate_w
+    elif len(contacts) == 1:
+        c = contacts[0]
+        lbl = _esc(c.var or "?")
+        target_x = pin_x + 28
+        parts.append(
+            f'<text x="{pin_x - 12}" y="{mid_y + 4}" text-anchor="end" '
+            'font-family="ui-monospace, monospace" font-size="10.5" '
+            f'fill="var(--ink, #1f242c)">{lbl}</text>'
+        )
+        if c.negated:
             parts.append(
-                f'<line x1="{gate_x - 10}" y1="{iy}" x2="{gate_x}" y2="{iy}" '
+                f'<line x1="{pin_x - 8}" y1="{mid_y}" x2="{target_x - 7.5}" y2="{mid_y}" '
                 'stroke="var(--muted, #5a6472)" stroke-width="1.4"/>'
             )
+            parts.append(
+                f'<circle cx="{target_x - 4}" cy="{mid_y}" r="3.5" '
+                'fill="var(--surface, #ffffff)" stroke="var(--ink, #1f242c)" stroke-width="1.4"/>'
+            )
+        else:
+            parts.append(
+                f'<line x1="{pin_x - 8}" y1="{mid_y}" x2="{target_x}" y2="{mid_y}" '
+                'stroke="var(--muted, #5a6472)" stroke-width="1.4"/>'
+            )
+        cursor_x = target_x
     else:
+        target_x = pin_x + 28
         parts.append(
-            f'<text x="{gate_x - 14}" y="{mid_y + 4}" text-anchor="end" '
+            f'<text x="{pin_x - 12}" y="{mid_y + 4}" text-anchor="end" '
             'font-family="ui-monospace, monospace" font-size="10" fill="var(--muted, #5a6472)">TRUE</text>'
         )
         parts.append(
-            f'<line x1="{gate_x - 10}" y1="{mid_y}" x2="{gate_x}" y2="{mid_y}" '
+            f'<line x1="{pin_x - 8}" y1="{mid_y}" x2="{target_x}" y2="{mid_y}" '
             'stroke="var(--muted, #5a6472)" stroke-width="1.4"/>'
         )
+        cursor_x = target_x
 
-    parts.append(
-        f'<rect x="{gate_x}" y="{gate_y}" width="{gate_w}" height="{gate_h}" rx="3" '
-        'fill="var(--surface, #ffffff)" stroke="var(--ink, #1f242c)" stroke-width="1.5"/>'
-    )
-    parts.append(
-        f'<text x="{gate_x + gate_w // 2}" y="{mid_y + 5}" text-anchor="middle" '
-        'font-family="ui-monospace, monospace" font-size="13" font-weight="700" '
-        f'fill="var(--ink, #1f242c)">{gate_label}</text>'
-    )
-
-    cursor_x = gate_x + gate_w
     if blocks:
         blk = blocks[0]
-        blk_x = cursor_x + 28
+        blk_x = cursor_x + (18 if not need_gate else 28)
+        if not need_gate:
+            parts.append(
+                f'<line x1="{cursor_x}" y1="{mid_y}" x2="{blk_x}" y2="{mid_y}" '
+                'stroke="var(--muted, #5a6472)" stroke-width="1.4"/>'
+            )
+        else:
+            parts.append(
+                f'<line x1="{cursor_x}" y1="{mid_y}" x2="{blk_x}" y2="{mid_y}" '
+                'stroke="var(--muted, #5a6472)" stroke-width="1.4"/>'
+            )
         blk_w = 104
         blk_h = max(36, 26 + max(len(blk.inputs), len(blk.outputs), 1) * 12)
         blk_y = mid_y - blk_h // 2
         blk_lbl = _esc(blk.name or blk.kind.upper())
-        parts.append(
-            f'<line x1="{cursor_x}" y1="{mid_y}" x2="{blk_x}" y2="{mid_y}" '
-            'stroke="var(--muted, #5a6472)" stroke-width="1.4"/>'
-        )
         parts.append(
             f'<rect x="{blk_x}" y="{blk_y}" width="{blk_w}" height="{blk_h}" rx="3" '
             'fill="var(--surface, #ffffff)" stroke="var(--accent, #2c5282)" stroke-width="1.6"/>'
@@ -296,27 +349,50 @@ def _render_fbd_svg(rung: LadderRung) -> str:
         )
         cursor_x = blk_x + blk_w
 
-    out_x = cursor_x + 28
+    out_x = cursor_x + (0 if (not need_gate and not blocks) else 28)
     if coils:
         for idx, coil in enumerate(coils):
-            oy = mid_y if len(coils) == 1 else (24 + idx * 26)
-            qual = " (S)" if coil.set_coil else (" (R)" if coil.reset_coil else (" (NOT)" if coil.negated else ""))
-            lbl = _esc((coil.var or "?") + qual)
+            oy = mid_y if len(coils) == 1 else (top_pad + coil_box_h // 2 + idx * coil_step)
+            sym = _fbd_coil_symbol(coil)
+            var_lbl = _esc(coil.var or "?")
+            if out_x > cursor_x:
+                parts.append(
+                    f'<line x1="{cursor_x}" y1="{oy}" x2="{out_x}" y2="{oy}" '
+                    'stroke="var(--accent, #2c5282)" stroke-width="1.4"/>'
+                )
+            bx = out_x
+            by = oy - coil_box_h // 2
             parts.append(
-                f'<line x1="{cursor_x}" y1="{oy}" x2="{out_x}" y2="{oy}" '
-                'stroke="var(--accent, #2c5282)" stroke-width="1.4"/>'
+                f'<text x="{bx + coil_box_w // 2}" y="{by - 6}" text-anchor="middle" '
+                'font-family="ui-monospace, monospace" font-size="10.5" font-weight="600" '
+                f'fill="var(--ink, #1f242c)">{var_lbl}</text>'
             )
             parts.append(
-                f'<rect x="{out_x}" y="{oy - 11}" width="110" height="22" rx="3" '
-                'fill="var(--surface, #ffffff)" stroke="var(--accent, #2c5282)" stroke-width="1.2"/>'
+                f'<rect x="{bx}" y="{by}" width="{coil_box_w}" height="{coil_box_h}" rx="2" '
+                'fill="var(--surface, #ffffff)" stroke="var(--accent, #2c5282)" stroke-width="1.5"/>'
             )
             parts.append(
-                f'<text x="{out_x + 6}" y="{oy + 4}" font-family="ui-monospace, monospace" '
-                f'font-size="10" fill="var(--ink, #1f242c)">{lbl}</text>'
+                f'<rect x="{bx + 1}" y="{by + 1}" width="{coil_box_w - 2}" height="{coil_hdr_h}" '
+                'fill="var(--accent-bg, #dbeafe)"/>'
+            )
+            parts.append(
+                f'<line x1="{bx}" y1="{by + coil_hdr_h}" x2="{bx + coil_box_w}" y2="{by + coil_hdr_h}" '
+                'stroke="var(--accent, #2c5282)" stroke-width="1"/>'
+            )
+            parts.append(
+                f'<text x="{bx + coil_box_w // 2}" y="{by + coil_hdr_h + 15}" text-anchor="middle" '
+                'font-family="ui-monospace, monospace" font-size="13" font-weight="700" '
+                f'fill="var(--accent, #2c5282)">{_esc(sym)}</text>'
             )
 
-    parts.append("</svg>")
-    return "".join(parts)
+    width = max(380, out_x + coil_box_w + 48)
+    header = [
+        (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
+        f'width="{width}" height="{height}" class="ladder-svg ladder-fbd" role="img" '
+        f'aria-label="Rung {rung.number} FBD">'),
+        f'<rect x="0" y="0" width="{width}" height="{height}" fill="var(--surface, #ffffff)" rx="4"/>',
+    ]
+    return "".join(header + parts + ["</svg>"])
 
 
 def render_rung_svg(rung: LadderRung, mode: str = "lad") -> str:

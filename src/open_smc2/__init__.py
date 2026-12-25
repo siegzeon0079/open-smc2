@@ -38,7 +38,7 @@ from .project import (
 )
 from .xref import XRefEntry, XRefUse, build_xref
 
-__version__ = "0.4.5"
+__version__ = "0.4.6"
 
 __all__ = [
     "AxisInfo",

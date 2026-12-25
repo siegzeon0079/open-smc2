@@ -2,6 +2,17 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.4.6] - 2026-12-25
+
+### Changed
+- `OS4.5`: Closed 6 remaining companion visual parity gaps against `open-awl` and `open-zap`:
+  - Shaded ISA-101 rung card headers with live `LAD`/`FBD` mode badge plus per-rung `Copy SVG` and `Download SVG` buttons (EN/ES).
+  - Right-aligned `Default | All LAD | All FBD` segmented switcher in `.classic-tabs` and clean `:focus-visible` tab focus styling.
+  - Hid the redundant second `[All] [Programs] ...` filter bar in Classic mode.
+  - Upgraded FBD SVG rendering (`src/open_smc2/ladder_svg.py`) to eliminate redundant 1-input `&` gates, draw IEC inversion bubbles (`<circle>`) for negated contacts, and render output coils as shaded-header IEC assignment boxes (`=`, `S`, `R`, `/=`, `P`, `N`) with variable labels above.
+  - Opened ST POU source directly in a `.st-card` with stdlib keyword/comment/number highlighting and `Copy` / `Download .st` buttons.
+  - Tightened the GitHub Pages outer `<footer>` to a single slim line at 1440px (wrapping only under `< 1100px`) with concise EN/ES trademark disclaimers.
+
 ## [0.4.5] - 2026-12-25
 
 ### Fixed

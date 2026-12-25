@@ -464,7 +464,7 @@ def _package_wheel_zip(out_zip: Path) -> None:
 
 
 _INDEX_HTML = r"""<!DOCTYPE html>
-<html lang="en" data-layout="classic">
+<html lang="en" data-theme="dark" data-layout="classic">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -604,6 +604,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       <button type="button" class="btn active" data-lang="en">EN</button>
       <button type="button" class="btn" data-lang="es">ES</button>
     </div>
+    <button type="button" class="btn" id="theme-toggle">Toggle Theme</button>
     <button type="button" class="btn" id="open-3d" hidden>Open in 3D Viewer</button>
     <button type="button" class="btn" id="dl-html" disabled>Download HTML</button>
     <button type="button" class="btn" id="dl-json" disabled>Download JSON</button>
@@ -638,6 +639,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       subtitle: '100% client-side, offline-first Omron Sysmac Studio (.smc2) inspector (Pyodide WebAssembly)',
       classic: 'Classic',
       compact: 'Compact',
+      themeToggle: 'Toggle Theme',
       open3d: 'Open in 3D Viewer',
       dlHtml: 'Download HTML',
       dlJson: 'Download JSON',
@@ -652,6 +654,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       subtitle: 'Inspector Omron Sysmac Studio (.smc2) 100% del lado del cliente y offline (Pyodide WebAssembly)',
       classic: 'Clásico',
       compact: 'Compacto',
+      themeToggle: 'Cambiar tema',
       open3d: 'Abrir en visor 3D',
       dlHtml: 'Descargar HTML',
       dlJson: 'Descargar JSON',
@@ -672,6 +675,8 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   var lastFilename = '';
   var selectedLang = 'en';
   var selectedLayout = 'classic';
+  var selectedTheme = 'dark';
+  var currentDemoBase = 'demos/mixed_3d.html';
   var hasLoadedContent = false;
   var isViewingUserFile = false;
   var lastBlobUrl = null;
@@ -679,15 +684,38 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   try {
     var saved = localStorage.getItem('open_smc2_layout');
     if (saved === 'classic' || saved === 'compact') selectedLayout = saved;
+    var savedTheme = localStorage.getItem('open_smc2_theme');
+    if (savedTheme === 'dark' || savedTheme === 'light') selectedTheme = savedTheme;
   } catch (e) {}
 
   var dropzone = document.getElementById('dropzone');
   var fileInput = document.getElementById('file-input');
   var statusEl = document.getElementById('status');
   var viewer = document.getElementById('viewer');
+  var themeToggleBtn = document.getElementById('theme-toggle');
   var open3dBtn = document.getElementById('open-3d');
   var dlHtmlBtn = document.getElementById('dl-html');
   var dlJsonBtn = document.getElementById('dl-json');
+
+  function syncViewerPrefs() {
+    if (!viewer.contentWindow) return;
+    viewer.contentWindow.postMessage({ type: 'setDossierTheme', theme: selectedTheme }, '*');
+    viewer.contentWindow.postMessage({ type: 'setDossierLayout', layout: selectedLayout }, '*');
+  }
+
+  function applyTheme(theme) {
+    selectedTheme = (theme === 'light') ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', selectedTheme);
+    try { localStorage.setItem('open_smc2_theme', selectedTheme); } catch (e) {}
+    syncViewerPrefs();
+  }
+
+  function demoUrlForLang(baseSrc) {
+    if (selectedLang === 'es') {
+      return baseSrc.replace(/\.html$/, '_es.html');
+    }
+    return baseSrc;
+  }
 
   function clearBlobUrl() {
     if (lastBlobUrl) {
@@ -710,6 +738,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     document.getElementById('hdr-subtitle').textContent = t.subtitle;
     document.getElementById('btn-layout-classic').textContent = t.classic;
     document.getElementById('btn-layout-compact').textContent = t.compact;
+    if (themeToggleBtn) themeToggleBtn.textContent = t.themeToggle;
     open3dBtn.textContent = t.open3d;
     dlHtmlBtn.textContent = t.dlHtml;
     dlJsonBtn.textContent = t.dlJson;
@@ -722,7 +751,11 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     document.querySelectorAll('[data-lang]').forEach(function(b) {
       b.classList.toggle('active', b.getAttribute('data-lang') === selectedLang);
     });
-    if (isViewingUserFile && lastBuffer) renderLoadedBuffer();
+    if (isViewingUserFile && lastBuffer) {
+      renderLoadedBuffer();
+    } else if (hasLoadedContent && currentDemoBase) {
+      loadDemo(currentDemoBase);
+    }
   }
 
   function applyLayout(layout) {
@@ -732,6 +765,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     document.querySelectorAll('[data-layout-btn]').forEach(function(b) {
       b.classList.toggle('active', b.getAttribute('data-layout-btn') === selectedLayout);
     });
+    syncViewerPrefs();
     if (selectedLayout === 'classic' && !hasLoadedContent) {
       loadDemo('demos/mixed_3d.html');
     } else if (selectedLayout === 'compact' && !hasLoadedContent) {
@@ -741,15 +775,17 @@ _INDEX_HTML = r"""<!DOCTYPE html>
 
   function loadDemo(src) {
     clearBlobUrl();
+    currentDemoBase = src;
+    var resolvedSrc = demoUrlForLang(src);
     isViewingUserFile = false;
     hasLoadedContent = true;
     viewer.removeAttribute('srcdoc');
-    viewer.src = src;
+    viewer.src = resolvedSrc;
     viewer.style.display = 'block';
     document.querySelectorAll('[data-demo]').forEach(function(b) {
       b.classList.toggle('active', b.getAttribute('data-demo') === src);
     });
-    statusEl.textContent = 'Demo: ' + src;
+    statusEl.textContent = 'Demo: ' + resolvedSrc;
   }
 
   function setStatus(msg) {
@@ -840,10 +876,16 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   document.querySelectorAll('[data-demo]').forEach(function(btn) {
     btn.addEventListener('click', function() { loadDemo(btn.getAttribute('data-demo')); });
   });
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', function() {
+      applyTheme(selectedTheme === 'dark' ? 'light' : 'dark');
+    });
+  }
+  viewer.addEventListener('load', syncViewerPrefs);
 
   window.addEventListener('message', function(ev) {
     if (ev.data && ev.data.type === 'dossierThemeChanged') {
-      document.documentElement.setAttribute('data-theme', ev.data.theme === 'dark' ? 'dark' : 'light');
+      applyTheme(ev.data.theme === 'dark' ? 'dark' : 'light');
       return;
     }
     if (ev.data && ev.data.type === 'requestSmc2Buffer' && lastBuffer && viewer.contentWindow) {
@@ -894,6 +936,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     }
   });
 
+  applyTheme(selectedTheme);
   applyLang('en');
   applyLayout(selectedLayout);
 })();
@@ -914,9 +957,16 @@ def build_pages(out_dir: Path) -> None:
     ld_html = render_html_dossier(_build_ld_demo_project(), lang="en")
     mixed_html = render_html_dossier(_build_demo_project(), lang="en")
 
+    st_html_es = render_html_dossier(_build_st_demo_project(), lang="es")
+    ld_html_es = render_html_dossier(_build_ld_demo_project(), lang="es")
+    mixed_html_es = render_html_dossier(_build_demo_project(), lang="es")
+
     (demos_dir / "st_only.html").write_text(st_html, encoding="utf-8")
     (demos_dir / "ld_only.html").write_text(ld_html, encoding="utf-8")
     (demos_dir / "mixed_3d.html").write_text(mixed_html, encoding="utf-8")
+    (demos_dir / "st_only_es.html").write_text(st_html_es, encoding="utf-8")
+    (demos_dir / "ld_only_es.html").write_text(ld_html_es, encoding="utf-8")
+    (demos_dir / "mixed_3d_es.html").write_text(mixed_html_es, encoding="utf-8")
     (out_dir / "demo.html").write_text(mixed_html, encoding="utf-8")
     (out_dir / "index.html").write_text(_INDEX_HTML, encoding="utf-8")
 

@@ -294,7 +294,7 @@ def _render_var_table(
     )
 
 
-def _render_pou_card(pou: PouInfo, t: dict[str, str]) -> str:
+def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
     fmt_label = pou.ladder_format.upper() if pou.ladder_format else "-"
     lang_badge_cls = "badge-info" if pou.language == "LAD" else ("badge-accent" if pou.language == "ST" else "badge-muted")
     search_val = _esc(f"{pou.name} {pou.kind} {pou.language} {pou.ladder_format}".lower())
@@ -353,7 +353,7 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str]) -> str:
 
     extras_html = "\n".join(extras)
     return (
-        f'<article class="pou-card" data-kind="{_esc(pou.kind)}" data-search="{search_val}">'
+        f'<article class="pou-card" data-pou-idx="{idx}" data-kind="{_esc(pou.kind)}" data-search="{search_val}">'
         '<div class="pou-header">'
         '<div class="pou-title-row">'
         f'<span class="pou-name mono">{_esc(pou.name)}</span>'
@@ -685,7 +685,7 @@ body {
   color: var(--text);
   padding: 6px 10px;
   border-radius: 5px;
-  min-width: 220px;
+  min-width: 260px;
   font-size: 13px;
 }
 .checkbox-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
@@ -740,9 +740,98 @@ body {
 .xref-uses li { margin-bottom: 2px; }
 .viewer3d-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
 .viewer3d-frame { width: 100%; height: 520px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); margin-top: 10px; }
+
+/* Horizontal tabs (classic mode) */
+.classic-tabs {
+  display: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+  margin-bottom: 14px;
+}
+.classic-tab-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.classic-tab-btn:hover { border-color: var(--accent); }
+.classic-tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* 2-pane POU explorer (classic mode) */
+.pou-split { display: block; }
+.pou-explorer { display: none; }
+.pou-explorer-list { display: flex; flex-direction: column; gap: 4px; max-height: 68vh; overflow-y: auto; }
+.pou-explorer-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  padding: 6px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 12.5px;
+}
+.pou-explorer-item:hover { background: var(--surface-alt); }
+.pou-explorer-item.active {
+  background: var(--surface-alt);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.pou-explorer-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+[data-layout="classic"] .layout { display: block; }
+[data-layout="classic"] .sidebar { display: none; }
+[data-layout="classic"] .main { max-width: none; padding: 14px 18px 32px; }
+[data-layout="classic"] .top-header { margin-bottom: 10px; }
+[data-layout="classic"] .kpi-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+[data-layout="classic"] .kpi-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+[data-layout="classic"] .kpi-label { font-size: 10.5px; }
+[data-layout="classic"] .kpi-value { font-size: 12.5px; margin-top: 0; }
+[data-layout="classic"] .classic-tabs { display: flex; }
+[data-layout="classic"] .section { display: none; }
+[data-layout="classic"] .section.tab-active { display: block; }
+[data-layout="classic"] .pou-split {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+[data-layout="classic"] .pou-explorer {
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  padding: 8px;
+}
+[data-layout="classic"] .pou-card { display: none; }
+[data-layout="classic"] .pou-card.pou-selected { display: block; }
+
 @media (max-width: 820px) {
   .layout { grid-template-columns: 1fr; }
   .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+  [data-layout="classic"] .pou-split { grid-template-columns: 1fr; }
 }
 """
 
@@ -772,15 +861,59 @@ _JS = """
 
   var pouKind = 'All';
   var pouSearch = '';
+  var selectedPouIdx = null;
+  function selectPou(idx) {
+    selectedPouIdx = idx;
+    document.querySelectorAll('.pou-card').forEach(function(card) {
+      card.classList.toggle('pou-selected', card.getAttribute('data-pou-idx') === idx);
+    });
+    document.querySelectorAll('.pou-explorer-item').forEach(function(item) {
+      item.classList.toggle('active', item.getAttribute('data-pou-idx') === idx);
+    });
+  }
   function applyPouFilters() {
-    var cards = document.querySelectorAll('.pou-card');
-    cards.forEach(function(card) {
+    var firstVisible = null;
+    var selectedStillVisible = false;
+    document.querySelectorAll('.pou-card').forEach(function(card) {
       var kindOk = (pouKind === 'All') || (card.getAttribute('data-kind') === pouKind);
       var q = (card.getAttribute('data-search') || '');
       var textOk = !pouSearch || q.indexOf(pouSearch) !== -1;
-      card.style.display = (kindOk && textOk) ? '' : 'none';
+      var visible = kindOk && textOk;
+      var idx = card.getAttribute('data-pou-idx');
+      card.style.display = '';
+      card.classList.toggle('hidden-row', !visible);
+      if (visible && firstVisible === null) firstVisible = idx;
+      if (visible && idx === selectedPouIdx) selectedStillVisible = true;
+      var item = document.querySelector('.pou-explorer-item[data-pou-idx="' + idx + '"]');
+      if (item) item.style.display = visible ? '' : 'none';
+    });
+    if (!selectedStillVisible && firstVisible !== null) {
+      selectPou(firstVisible);
+    }
+  }
+  document.querySelectorAll('.pou-explorer-item').forEach(function(item) {
+    item.addEventListener('click', function() {
+      selectPou(item.getAttribute('data-pou-idx'));
+    });
+  });
+  var initialPou = document.querySelector('.pou-explorer-item');
+  if (initialPou) selectPou(initialPou.getAttribute('data-pou-idx'));
+
+  function setActiveTab(tabId) {
+    document.querySelectorAll('.classic-tab-btn').forEach(function(btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
+    });
+    document.querySelectorAll('.main > .section').forEach(function(sec) {
+      sec.classList.toggle('tab-active', sec.id === tabId);
     });
   }
+  document.querySelectorAll('.classic-tab-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      setActiveTab(btn.getAttribute('data-tab'));
+    });
+  });
+  var firstTab = document.querySelector('.classic-tab-btn');
+  if (firstTab) setActiveTab(firstTab.getAttribute('data-tab'));
   document.querySelectorAll('[data-pou-filter]').forEach(function(btn) {
     btn.addEventListener('click', function() {
       document.querySelectorAll('[data-pou-filter]').forEach(function(b) { b.classList.remove('active'); });
@@ -835,6 +968,14 @@ _JS = """
   window.addEventListener('message', function(ev) {
     var data = ev.data;
     if (!data || typeof data !== 'object') return;
+    if (data.type === 'setDossierTheme' && (data.theme === 'dark' || data.theme === 'light')) {
+      document.documentElement.setAttribute('data-theme', data.theme);
+      return;
+    }
+    if (data.type === 'setDossierLayout' && (data.layout === 'classic' || data.layout === 'compact')) {
+      document.documentElement.setAttribute('data-layout', data.layout);
+      return;
+    }
     if (data.type === 'smc2ViewerReady' && pendingBufferMsg) {
       sendToViewer(pendingBufferMsg);
       pendingBufferMsg = null;
@@ -941,7 +1082,19 @@ def render_html_dossier(
     warn_cls = "badge-warn" if project.warnings else "badge-muted"
     warn_badge = f'<span class="badge {warn_cls}">{len(project.warnings)}</span>'
 
-    pou_cards_html = "\n".join(_render_pou_card(p, t) for p in all_pous)
+    pou_explorer_items: list[str] = []
+    pou_cards_list: list[str] = []
+    for idx, p in enumerate(all_pous):
+        lang_badge_cls = "badge-info" if p.language == "LAD" else ("badge-accent" if p.language == "ST" else "badge-muted")
+        pou_explorer_items.append(
+            f'<button type="button" class="pou-explorer-item{" active" if idx == 0 else ""}" data-pou-idx="{idx}">'
+            f'<span class="pou-explorer-name mono">{_esc(p.name)}</span>'
+            f'<span class="badge {lang_badge_cls}">{_esc(p.language)}</span>'
+            "</button>"
+        )
+        pou_cards_list.append(_render_pou_card(p, t, idx=idx))
+    pou_explorer_html = "\n".join(pou_explorer_items)
+    pou_cards_html = "\n".join(pou_cards_list)
     if not pou_cards_html:
         pou_cards_html = f'<p class="empty-msg">{_esc(t["empty_none"])}</p>'
 
@@ -1020,9 +1173,13 @@ def render_html_dossier(
     nav_scene = f'<a href="#scene3d">{_esc(t["nav_scene3d"])}</a>' if project.scene_3d.present else ""
     nav_warn = f'<a href="#warnings">{_esc(t["nav_warnings"])} ({len(project.warnings)})</a>' if project.warnings else ""
 
+    tab_hmi = f'<button type="button" class="classic-tab-btn" data-tab="hmi">{_esc(t["nav_hmi"])}</button>' if project.hmi.present else ""
+    tab_scene = f'<button type="button" class="classic-tab-btn" data-tab="scene3d">{_esc(t["nav_scene3d"])}</button>' if project.scene_3d.present else ""
+    tab_warn = f'<button type="button" class="classic-tab-btn" data-tab="warnings">{_esc(t["nav_warnings"])} ({len(project.warnings)})</button>' if project.warnings else ""
+
     safe_lang = _esc(lang if lang in I18N else "en")
     doc = f"""<!DOCTYPE html>
-<html lang="{safe_lang}" data-theme="light">
+<html lang="{safe_lang}" data-theme="dark" data-layout="classic">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1069,7 +1226,19 @@ def render_html_dossier(
       <div class="kpi-card"><div class="kpi-label">{_esc(t["kpi_warnings"])}</div><div class="kpi-value">{warn_badge}</div></div>
     </div>
 
-    <section class="section" id="pous">
+    <nav class="classic-tabs" aria-label="Dossier sections">
+      <button type="button" class="classic-tab-btn active" data-tab="pous">{_esc(t["nav_pous"])} ({len(all_pous)})</button>
+      <button type="button" class="classic-tab-btn" data-tab="globals">{_esc(t["nav_globals"])} ({len(project.global_variables)})</button>
+      <button type="button" class="classic-tab-btn" data-tab="datatypes">{_esc(t["nav_datatypes"])} ({user_dt_count})</button>
+      <button type="button" class="classic-tab-btn" data-tab="xref">{_esc(t.get("nav_xref", "Cross-Reference"))} ({len(xref_entries)})</button>
+      <button type="button" class="classic-tab-btn" data-tab="hardware">{_esc(t["nav_hardware"])}</button>
+      <button type="button" class="classic-tab-btn" data-tab="tasks">{_esc(t["nav_tasks"])} ({len(project.tasks)})</button>
+      {tab_hmi}
+      {tab_scene}
+      {tab_warn}
+    </nav>
+
+    <section class="section tab-active" id="pous">
       <h2>{_esc(t["sec_pous"])}</h2>
       <div class="toolbar">
         <button type="button" class="btn active" data-pou-filter="All">{_esc(t["filter_all"])}</button>
@@ -1078,7 +1247,12 @@ def render_html_dossier(
         <button type="button" class="btn" data-pou-filter="Function">{_esc(t["filter_fn"])}</button>
         <input type="search" class="search-input" id="pou-search" placeholder="{_esc(t["search_placeholder"])}">
       </div>
-      <div class="pou-list">{pou_cards_html}</div>
+      <div class="pou-split">
+        <aside class="pou-explorer">
+          <div class="pou-explorer-list">{pou_explorer_html}</div>
+        </aside>
+        <div class="pou-viewer pou-list">{pou_cards_html}</div>
+      </div>
     </section>
 
     <section class="section" id="globals">

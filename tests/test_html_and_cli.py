@@ -128,6 +128,9 @@ def test_build_pages_script_smoke(tmp_path: Path) -> None:
     assert (out_dir / "demos" / "st_only.html").is_file()
     assert (out_dir / "demos" / "ld_only.html").is_file()
     assert (out_dir / "demos" / "mixed_3d.html").is_file()
+    assert (out_dir / "demos" / "st_only_es.html").is_file()
+    assert (out_dir / "demos" / "ld_only_es.html").is_file()
+    assert (out_dir / "demos" / "mixed_3d_es.html").is_file()
     assert (out_dir / "open_smc2_pkg.zip").is_file()
     assert "ServoStation_Demo" in (out_dir / "demo.html").read_text(encoding="utf-8")
     assert "BatchMixer_ST" in (out_dir / "demos" / "st_only.html").read_text(encoding="utf-8")
@@ -213,8 +216,14 @@ def test_generated_pages_index_has_valid_inline_javascript(tmp_path: Path) -> No
 
 
 def test_dossier_smooth_scroll_and_theme_postmessage() -> None:
-    dossier = render_html_dossier(Smc2Project(solution_name="Synthetic"), lang="en")
+    dossier = render_html_dossier(_sample_nj301_project(), lang="en")
 
+    assert 'data-theme="dark"' in dossier
+    assert 'data-layout="classic"' in dossier
+    assert 'class="classic-tabs"' in dossier
+    assert 'class="pou-explorer"' in dossier
     assert ".sidebar a[href^=\"#\"]" in dossier
     assert "scrollIntoView" in dossier
     assert "dossierThemeChanged" in dossier
+    assert "setDossierTheme" in dossier
+    assert "setDossierLayout" in dossier

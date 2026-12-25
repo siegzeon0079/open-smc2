@@ -2,6 +2,16 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.4.0] - 2026-12-25
+
+### Added
+- `OS3.5`: True `Classic` (horizontal section tabs + 2-pane POU explorer, ISA-101 dark default) vs. `Compact` (vertical-scroll sidebar dossier) layout parity via `data-layout` and `postMessage` (`setDossierLayout`, `setDossierTheme`).
+- Top-right `Toggle Theme` header control in the Pages shell with `localStorage` persistence (`open_smc2_theme`) pushed into `#viewer` on every iframe `load`.
+- Pre-rendered Spanish built-in demos (`demos/st_only_es.html`, `demos/ld_only_es.html`, `demos/mixed_3d_es.html`) swapped automatically on `EN` / `ES` toggle.
+
+### Fixed
+- Widened `.search-input` (`min-width: 260px`) so filter placeholders are no longer clipped.
+
 ## [0.3.3] - 2026-12-25
 
 ### Fixed

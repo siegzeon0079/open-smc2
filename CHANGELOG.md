@@ -2,6 +2,16 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.4.2] - 2026-12-25
+
+### Added
+- `OS4.1`: NA-HMI screen geometry extraction (`HmiControl`, `HmiScreen` on `HmiInventory`), `<LocalisationResourcesModel>` GUID caption resolution, and `{"c": ...}` ARGB color decoding in `src/open_smc2/project.py`.
+- Clean-room ISA-101 inline SVG wireframe renderer (`src/open_smc2/hmi_svg.py`: `render_hmi_screen_svg`) embedded in the `NA-HMI` dossier section with collapsible control/caption tables (EN + ES).
+- Synthetic `MainScreen` (`1280x800`, 7 controls) added to the `Mixed + 3D` demo (`ServoStation_Demo`) in `scripts/build_pages.py`.
+
+### Fixed
+- Polished Classic layout gutters (`--bg-canvas`, `12px` padding, `1px solid var(--border)` rounded `6px` panes) for the `Block Explorer` + detail viewer split and active tab panels.
+
 ## [0.4.1] - 2026-12-25
 
 ### Fixed

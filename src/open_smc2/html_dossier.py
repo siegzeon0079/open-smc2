@@ -6,6 +6,7 @@ import base64
 import html
 from typing import Any
 
+from .hmi_svg import render_hmi_screen_svg
 from .ladder_ast import parse_pou_ladder
 from .ladder_svg import render_rung_svg
 from .project import (
@@ -114,6 +115,13 @@ I18N: dict[str, dict[str, str]] = {
         "hmi_xaml": "XAML Layouts",
         "hmi_assets": "Image Assets",
         "hmi_devices": "HMI Devices",
+        "hmi_screens": "Screen Wireframes",
+        "hmi_controls": "controls",
+        "hmi_controls_toggle": "Controls & Captions",
+        "hmi_col_control": "Control",
+        "hmi_col_caption": "Caption",
+        "hmi_col_bounds": "Bounds (X, Y, W, H)",
+        "hmi_col_type": "Widget Type",
         "sec_scene3d": "3D Scene Inventory",
         "scene_obj": ".obj Meshes",
         "scene_mtl": ".mtl Materials",
@@ -229,6 +237,13 @@ I18N: dict[str, dict[str, str]] = {
         "hmi_xaml": "Diseños XAML",
         "hmi_assets": "Recursos de imagen",
         "hmi_devices": "Dispositivos HMI",
+        "hmi_screens": "Bocetos de pantalla",
+        "hmi_controls": "controles",
+        "hmi_controls_toggle": "Controles y leyendas",
+        "hmi_col_control": "Control",
+        "hmi_col_caption": "Leyenda",
+        "hmi_col_bounds": "Límites (X, Y, An, Al)",
+        "hmi_col_type": "Tipo de widget",
         "sec_scene3d": "Inventario de escena 3D",
         "scene_obj": "Mallas .obj",
         "scene_mtl": "Materiales .mtl",
@@ -791,6 +806,31 @@ body {
 .xref-uses li { margin-bottom: 2px; }
 .viewer3d-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
 .viewer3d-frame { width: 100%; height: 520px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-canvas); margin-top: 10px; }
+.hmi-screen-list { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+.hmi-screen-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 14px;
+}
+.hmi-screen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.hmi-screen-title { font-weight: 600; font-size: 14px; color: var(--ink-primary); }
+.hmi-screen-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.hmi-svg-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-canvas);
+  padding: 6px;
+}
+.hmi-svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
 
 /* Horizontal flat underline tabs (classic mode) */
 .classic-tabs {
@@ -913,10 +953,10 @@ body {
 [data-layout="classic"] .classic-tabs { display: flex; }
 [data-layout="classic"] .section {
   display: none;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
+  margin: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
   background: var(--bg-elevated);
   flex: 1;
 }
@@ -924,6 +964,10 @@ body {
 [data-layout="classic"] #pous.tab-active {
   display: flex;
   flex-direction: column;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   padding: 0;
   background: var(--bg-canvas);
 }
@@ -937,7 +981,8 @@ body {
 [data-layout="classic"] .pou-split {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
-  gap: 0;
+  gap: 12px;
+  padding: 12px;
   flex: 1;
   min-height: 62vh;
   background: var(--bg-canvas);
@@ -945,12 +990,16 @@ body {
 [data-layout="classic"] .pou-explorer {
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--border);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
   background: var(--bg-elevated);
   min-height: 62vh;
 }
 [data-layout="classic"] .pou-viewer {
   background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 6px;
   padding: 14px 18px;
   min-height: 62vh;
 }
@@ -1266,6 +1315,53 @@ def render_html_dossier(
         gp_list = ", ".join(project.hmi.graphical_pages) or "-"
         vb_list = ", ".join(project.hmi.vb_pages) or "-"
         dev_list = ", ".join(project.hmi.devices) or "-"
+        screens_html = ""
+        if project.hmi.screens:
+            screen_cards: list[str] = []
+            for scr in project.hmi.screens:
+                w_int = round(scr.width)
+                h_int = round(scr.height)
+                svg_html = render_hmi_screen_svg(scr)
+                ctrl_rows = "".join(
+                    "<tr>"
+                    f'<td class="mono">{_esc(c.name or "-")}</td>'
+                    f'<td class="mono">{_esc(c.resource_key or "-")}</td>'
+                    f'<td>{_esc(c.text or "-")}</td>'
+                    f'<td class="mono">{round(c.left)}, {round(c.top)}, {round(c.width)}, {round(c.height)}</td>'
+                    "</tr>"
+                    for c in scr.controls
+                )
+                ctrl_table = (
+                    '<details class="disclosure">'
+                    f'<summary>{_esc(t.get("hmi_controls_toggle", "Controls & Captions"))} ({len(scr.controls)})</summary>'
+                    '<div class="table-wrap"><table class="data-table">'
+                    "<thead><tr>"
+                    f'<th>{_esc(t.get("hmi_col_control", "Control"))}</th>'
+                    f'<th>{_esc(t.get("hmi_col_type", "Widget Type"))}</th>'
+                    f'<th>{_esc(t.get("hmi_col_caption", "Caption"))}</th>'
+                    f'<th>{_esc(t.get("hmi_col_bounds", "Bounds (X, Y, W, H)"))}</th>'
+                    "</tr></thead>"
+                    f"<tbody>{ctrl_rows}</tbody></table></div>"
+                    "</details>"
+                ) if scr.controls else ""
+                screen_cards.append(
+                    '<article class="hmi-screen-card">'
+                    '<div class="hmi-screen-header">'
+                    f'<span class="hmi-screen-title mono">{_esc(scr.name or f"Page{scr.page_index}")}</span>'
+                    '<div class="hmi-screen-meta">'
+                    f'<span class="badge badge-info mono">{w_int} &times; {h_int}</span>'
+                    f'<span class="badge badge-muted">{len(scr.controls)} {_esc(t.get("hmi_controls", "controls"))}</span>'
+                    "</div>"
+                    "</div>"
+                    f'<div class="hmi-svg-wrap">{svg_html}</div>'
+                    f"{ctrl_table}"
+                    "</article>"
+                )
+            screens_html = (
+                f'<h3>{_esc(t.get("hmi_screens", "Screen Wireframes"))} ({len(project.hmi.screens)})</h3>'
+                f'<div class="hmi-screen-list">{"".join(screen_cards)}</div>'
+            )
+
         hmi_section = (
             '<section class="section" id="hmi">'
             f'<h2>{_esc(t["sec_hmi"])}</h2>'
@@ -1279,6 +1375,7 @@ def render_html_dossier(
             f'<p><strong>{_esc(t["hmi_devices"])}:</strong> <span class="mono">{_esc(dev_list)}</span></p>'
             f'<p><strong>{_esc(t["hmi_graphical_pages"])}:</strong> <span class="mono">{_esc(gp_list)}</span></p>'
             f'<p><strong>{_esc(t["hmi_vb_pages"])}:</strong> <span class="mono">{_esc(vb_list)}</span></p>'
+            f"{screens_html}"
             "</section>"
         )
 

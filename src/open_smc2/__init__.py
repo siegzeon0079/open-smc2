@@ -8,6 +8,7 @@ from .diff import (
     render_diff_html,
     render_diff_markdown,
 )
+from .hmi_svg import render_hmi_screen_svg
 from .html_dossier import render_html_dossier
 from .ladder_ast import (
     LadderBranch,
@@ -23,7 +24,9 @@ from .project import (
     AxisInfo,
     DataTypeInfo,
     DeviceInfo,
+    HmiControl,
     HmiInventory,
+    HmiScreen,
     LadderSection,
     PouInfo,
     Scene3DInfo,
@@ -35,14 +38,16 @@ from .project import (
 )
 from .xref import XRefEntry, XRefUse, build_xref
 
-__version__ = "0.4.1"
+__version__ = "0.4.2"
 
 __all__ = [
     "AxisInfo",
     "ChangeItem",
     "DataTypeInfo",
     "DeviceInfo",
+    "HmiControl",
     "HmiInventory",
+    "HmiScreen",
     "LadderBranch",
     "LadderNode",
     "LadderPin",
@@ -69,6 +74,7 @@ __all__ = [
     "parse_pou_ladder",
     "render_diff_html",
     "render_diff_markdown",
+    "render_hmi_screen_svg",
     "render_html_dossier",
     "render_rung_svg",
     "render_section_svgs",

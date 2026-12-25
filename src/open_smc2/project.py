@@ -12,6 +12,9 @@ from pathlib import Path
 from typing import Any, BinaryIO
 
 _SETUNIT_RE = re.compile(r"SetUnit\s+(\S+)\s+Ver\.\s*(\S+)")
+_UUID_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
 _HMI_JSON_KEYS = ("PageIndex", "ChildControls", "PageElementIdentifier", "serialData")
 _IMAGE_EXTS = (".png", ".gif", ".jpg")
 _BOOL_TRUE = frozenset({"1", "true", "yes"})
@@ -162,6 +165,35 @@ class TaskInfo:
 
 
 @dataclass
+class HmiControl:
+    name: str = ""
+    resource_key: str = ""
+    left: float = 0.0
+    top: float = 0.0
+    width: float = 120.0
+    height: float = 36.0
+    text: str = ""
+    fill: str = ""
+    stroke: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class HmiScreen:
+    name: str = ""
+    page_index: int = 0
+    width: float = 1280.0
+    height: float = 800.0
+    background: str = ""
+    controls: list[HmiControl] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
 class HmiInventory:
     present: bool = False
     devices: list[str] = field(default_factory=list)
@@ -172,6 +204,7 @@ class HmiInventory:
     data_logs_count: int = 0
     xaml_count: int = 0
     asset_count: int = 0
+    screens: list[HmiScreen] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -524,12 +557,183 @@ def _parse_ndjson_ladder(text: str) -> tuple[bool, int, int]:
     return True, rung_count, invalid_count
 
 
+def _color_to_hex(value: Any) -> str:
+    """Decode an Omron HMI JSON color dict ({\"c\": int32}) or hex string into #RRGGBB."""
+    if isinstance(value, str):
+        s = value.strip()
+        if s.startswith("#") and len(s) in (4, 7):
+            return s.upper()
+        return ""
+    if isinstance(value, dict) and "c" in value:
+        raw = value.get("c")
+        if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+            rgb = int(raw) & 0xFFFFFF
+            return f"#{rgb:06X}"
+    if isinstance(value, int) and not isinstance(value, bool):
+        return f"#{value & 0xFFFFFF:06X}"
+    return ""
+
+
+def _as_float(value: Any, default: float) -> float:
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
+    if isinstance(value, str):
+        try:
+            return float(value.strip())
+        except ValueError:
+            return default
+    return default
+
+
+def _parse_localisation_resources(text: str, loc_map: dict[str, str]) -> None:
+    """Extract {guid_lower: first_non_empty_text} entries from LocalisationResourcesModel XML."""
+    stripped = text.lstrip()
+    if "LocalisationResourcesModel" not in stripped or not stripped.startswith("<"):
+        return
+    try:
+        root = ET.fromstring(stripped)
+    except ET.ParseError:
+        return
+    if _local_tag(root.tag) != "LocalisationResourcesModel":
+        return
+
+    for elem in root.iter():
+        res_id = ""
+        for attr_k in ("Id", "ID", "Key", "ResourceId", "Guid", "guid"):
+            candidate = elem.attrib.get(attr_k, "").strip()
+            if _UUID_RE.match(candidate):
+                res_id = candidate.lower()
+                break
+        if not res_id:
+            for child in elem:
+                ctag = _local_tag(child.tag)
+                if ctag in ("Id", "ID", "Key", "ResourceId", "Guid") and child.text:
+                    candidate = child.text.strip()
+                    if _UUID_RE.match(candidate):
+                        res_id = candidate.lower()
+                        break
+        if not res_id or res_id in loc_map:
+            continue
+
+        # Prefer explicit Value/Text attribute or first non-empty descendant text value
+        val = elem.attrib.get("Value", "").strip() or elem.attrib.get("Text", "").strip()
+        if not val:
+            for desc in elem.iter():
+                dtag = _local_tag(desc.tag)
+                if dtag in ("Value", "Text", "ResourceValue", "CultureValue") and desc.text:
+                    cand = desc.text.strip()
+                    if cand and not _UUID_RE.match(cand):
+                        val = cand
+                        break
+        if not val:
+            for child in elem:
+                if child.text:
+                    cand = child.text.strip()
+                    if cand and not _UUID_RE.match(cand):
+                        val = cand
+                        break
+        if val:
+            loc_map[res_id] = val
+
+
+def _resolve_hmi_text(raw_text: Any, loc_map: dict[str, str]) -> str:
+    if not isinstance(raw_text, str):
+        return ""
+    s = raw_text.strip()
+    if not s:
+        return ""
+    if _UUID_RE.match(s):
+        return loc_map.get(s.lower(), "")
+    return s
+
+
+def _walk_hmi_controls(
+    children: Any,
+    offset_x: float,
+    offset_y: float,
+    loc_map: dict[str, str],
+    out: list[HmiControl],
+) -> None:
+    if not isinstance(children, list):
+        return
+    for item in children:
+        if not isinstance(item, dict):
+            continue
+        left = offset_x + _as_float(item.get("Left"), 0.0)
+        top = offset_y + _as_float(item.get("Top"), 0.0)
+        width = _as_float(item.get("Width"), 120.0)
+        height = _as_float(item.get("Height"), 36.0)
+        if width <= 0:
+            width = 120.0
+        if height <= 0:
+            height = 36.0
+
+        name = str(item.get("Name") or "")
+        resource_key = str(item.get("ResourceKey") or item.get("$type") or "")
+        text = _resolve_hmi_text(item.get("Text"), loc_map)
+        fill = _color_to_hex(item.get("Fill")) or _color_to_hex(item.get("Background"))
+        stroke = _color_to_hex(item.get("Stroke")) or _color_to_hex(item.get("BorderBrush"))
+
+        nested = item.get("ChildControls")
+        out.append(
+            HmiControl(
+                name=name,
+                resource_key=resource_key,
+                left=left,
+                top=top,
+                width=width,
+                height=height,
+                text=text,
+                fill=fill,
+                stroke=stroke,
+            )
+        )
+        if isinstance(nested, list) and nested:
+            _walk_hmi_controls(nested, left, top, loc_map, out)
+
+
+def _parse_hmi_screen(
+    obj: dict[str, Any],
+    fallback_name: str,
+    loc_map: dict[str, str],
+) -> HmiScreen:
+    controls: list[HmiControl] = []
+    _walk_hmi_controls(obj.get("ChildControls"), 0.0, 0.0, loc_map, controls)
+
+    max_right = max((c.left + c.width for c in controls), default=0.0)
+    max_bottom = max((c.top + c.height for c in controls), default=0.0)
+
+    raw_w = obj.get("Width")
+    raw_h = obj.get("Height")
+    width = _as_float(raw_w, 0.0) if raw_w is not None else 0.0
+    height = _as_float(raw_h, 0.0) if raw_h is not None else 0.0
+    if width <= 0:
+        width = max(1280.0, max_right) if max_right > 0 else 1280.0
+    if height <= 0:
+        height = max(800.0, max_bottom) if max_bottom > 0 else 800.0
+
+    raw_idx = obj.get("PageIndex", 0)
+    page_index = int(raw_idx) if isinstance(raw_idx, (int, float)) and not isinstance(raw_idx, bool) else 0
+    screen_name = str(obj.get("Name") or fallback_name or f"Page{page_index}")
+    background = _color_to_hex(obj.get("Background")) or _color_to_hex(obj.get("Fill"))
+
+    return HmiScreen(
+        name=screen_name,
+        page_index=page_index,
+        width=width,
+        height=height,
+        background=background,
+        controls=controls,
+    )
+
+
 def _parse_xml_member(
     name: str,
     text: str,
     entities: dict[str, _OemEntity],
     pou_map: dict[str, PouInfo],
     project: Smc2Project,
+    loc_map: dict[str, str] | None = None,
 ) -> None:
     stripped = text.lstrip()
     if not stripped:
@@ -579,8 +783,14 @@ def _parse_xml_member(
         obj = json.loads(stripped)
         if isinstance(obj, dict) and any(k in obj for k in _HMI_JSON_KEYS):
             project.hmi.present = True
-            if node is not None and node.name and node.name not in project.hmi.graphical_pages:
-                project.hmi.graphical_pages.append(node.name)
+            fallback_name = node.name if node is not None and node.name else ""
+            if fallback_name and fallback_name not in project.hmi.graphical_pages:
+                project.hmi.graphical_pages.append(fallback_name)
+            if "ChildControls" in obj or "PageIndex" in obj:
+                screen = _parse_hmi_screen(obj, fallback_name, loc_map or {})
+                if screen.name and screen.name not in project.hmi.graphical_pages:
+                    project.hmi.graphical_pages.append(screen.name)
+                project.hmi.screens.append(screen)
         return
 
     if not stripped.startswith("<"):
@@ -807,15 +1017,25 @@ def load_smc2(source: str | Path | bytes | BinaryIO) -> Smc2Project:
             except (ET.ParseError, UnicodeDecodeError, KeyError, zipfile.BadZipFile) as exc:
                 project.warnings.append(f"Failed to parse .oem {info.filename}: {exc}")
 
-        # 3. Sniff and parse .xml payloads
-        pou_map: dict[str, PouInfo] = {}
+        # 3. First pass: collect LocalisationResourcesModel GUID -> text mappings
+        loc_map: dict[str, str] = {}
+        xml_texts: list[tuple[str, str]] = []
         for info in xml_members:
             try:
                 raw = zf.read(info)
                 if not raw:
                     continue
                 text = _decode_text(raw)
-                _parse_xml_member(info.filename, text, entities, pou_map, project)
+                xml_texts.append((info.filename, text))
+                _parse_localisation_resources(text, loc_map)
+            except (UnicodeDecodeError, KeyError, zipfile.BadZipFile) as exc:
+                project.warnings.append(f"Failed to read member {info.filename}: {exc}")
+
+        # 4. Sniff and parse .xml payloads
+        pou_map: dict[str, PouInfo] = {}
+        for filename, text in xml_texts:
+            try:
+                _parse_xml_member(filename, text, entities, pou_map, project, loc_map=loc_map)
             except (
                 ET.ParseError,
                 json.JSONDecodeError,
@@ -823,7 +1043,7 @@ def load_smc2(source: str | Path | bytes | BinaryIO) -> Smc2Project:
                 KeyError,
                 zipfile.BadZipFile,
             ) as exc:
-                project.warnings.append(f"Failed to parse member {info.filename}: {exc}")
+                project.warnings.append(f"Failed to parse member {filename}: {exc}")
 
         project.scene_3d.present = (
             project.scene_3d.obj_count > 0 or bool(project.scene_3d.axis_names)

@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
+import tempfile
+from html.parser import HTMLParser
 from pathlib import Path
 
 from open_smc2 import (
@@ -124,3 +127,74 @@ def test_build_pages_script_smoke(tmp_path: Path) -> None:
     assert (out_dir / "demo.html").is_file()
     assert (out_dir / "open_smc2_pkg.zip").is_file()
     assert "ServoStation_Demo" in (out_dir / "demo.html").read_text(encoding="utf-8")
+
+
+class _PagesHTMLParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.stack: list[tuple[str, str | None]] = []
+        self.inline_scripts: list[str] = []
+        self._in_script = False
+        self._script_src = False
+        self._script_parts: list[str] = []
+        self.file_input_nested_in_dropzone = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attr_map = dict(attrs)
+        element_id = attr_map.get("id")
+        if tag == "input" and element_id == "file-input" and any(
+            element_tag == "div" and element_id == "dropzone" or element_tag == "label" and element_id == "dropzone"
+            for element_tag, element_id in self.stack
+        ):
+            self.file_input_nested_in_dropzone = True
+        if tag == "script":
+            self._in_script = True
+            self._script_src = "src" in attr_map
+            self._script_parts = []
+        if tag not in {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}:
+            self.stack.append((tag, element_id))
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "script":
+            if self._in_script and not self._script_src:
+                self.inline_scripts.append("".join(self._script_parts))
+            self._in_script = False
+            self._script_src = False
+            self._script_parts = []
+        for index in range(len(self.stack) - 1, -1, -1):
+            if self.stack[index][0] == tag:
+                del self.stack[index:]
+                break
+
+    def handle_data(self, data: str) -> None:
+        if self._in_script:
+            self._script_parts.append(data)
+
+
+def test_generated_pages_index_has_valid_inline_javascript(tmp_path: Path) -> None:
+    script = Path(__file__).resolve().parent.parent / "scripts" / "build_pages.py"
+    out_dir = tmp_path / "_site"
+    subprocess.run(
+        [sys.executable, str(script), "--out", str(out_dir)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    index = (out_dir / "index.html").read_text(encoding="utf-8")
+
+    assert "'import json, sys, zipfile\\n'" in index
+
+    parser = _PagesHTMLParser()
+    parser.feed(index)
+    assert not parser.file_input_nested_in_dropzone
+
+    node = shutil.which("node")
+    for inline_script in parser.inline_scripts:
+        if node:
+            with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as js_file:
+                js_file.write(inline_script)
+                js_path = Path(js_file.name)
+            try:
+                subprocess.run([node, "--check", str(js_path)], capture_output=True, text=True, check=True)
+            finally:
+                js_path.unlink(missing_ok=True)

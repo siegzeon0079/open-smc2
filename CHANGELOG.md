@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.3.1] - 2026-12-25
+
+### Fixed
+- Escaped JavaScript newline sequences in the GitHub Pages `runPythonAsync` payload strings in `scripts/build_pages.py`, restoring valid inline JavaScript, click-to-browse, and page buttons.
+
 ## [Unreleased]
 
 ### Added

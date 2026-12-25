@@ -346,8 +346,8 @@ _INDEX_HTML = """<!DOCTYPE html>
   <div class="dropzone" id="dropzone">
     <strong>Drop a <code>.smc2</code> archive here</strong> or click to browse.
     <div class="subtitle" style="margin-top:6px;">Files stay entirely inside your browser — nothing is uploaded.</div>
-    <input type="file" id="file-input" accept=".smc2,.zip" hidden>
   </div>
+  <input type="file" id="file-input" accept=".smc2,.zip" hidden>
   <div class="status" id="status">Pyodide loads automatically on first file inspection.</div>
   <iframe id="viewer" sandbox="allow-scripts allow-same-origin" title="open-smc2 dossier"></iframe>
 </main>
@@ -399,13 +399,13 @@ _INDEX_HTML = """<!DOCTYPE html>
       var pkgBytes = new Uint8Array(await resp.arrayBuffer());
       pyodide.FS.writeFile('/tmp/open_smc2_pkg.zip', pkgBytes);
       await pyodide.runPythonAsync(
-        'import json, sys, zipfile\n' +
-        'with zipfile.ZipFile("/tmp/open_smc2_pkg.zip", "r") as zf:\n' +
-        '    zf.extractall("/tmp/open_smc2_src")\n' +
-        'if "/tmp/open_smc2_src" not in sys.path:\n' +
-        '    sys.path.insert(0, "/tmp/open_smc2_src")\n' +
-        'from open_smc2 import load_smc2, render_html_dossier\n' +
-        'import json\n'
+        'import json, sys, zipfile\\n' +
+        'with zipfile.ZipFile("/tmp/open_smc2_pkg.zip", "r") as zf:\\n' +
+        '    zf.extractall("/tmp/open_smc2_src")\\n' +
+        'if "/tmp/open_smc2_src" not in sys.path:\\n' +
+        '    sys.path.insert(0, "/tmp/open_smc2_src")\\n' +
+        'from open_smc2 import load_smc2, render_html_dossier\\n' +
+        'import json\\n'
       );
       return pyodide;
     })();
@@ -425,10 +425,10 @@ _INDEX_HTML = """<!DOCTYPE html>
       pyodide.globals.set('_smc2_bytes', buf);
       pyodide.globals.set('_selected_lang', selectedLang);
       var resultJson = await pyodide.runPythonAsync(
-        '_proj = load_smc2(bytes(_smc2_bytes))\n' +
-        '_html = render_html_dossier(_proj, lang=str(_selected_lang))\n' +
-        '_data = json.dumps(_proj.to_dict(), indent=2)\n' +
-        'json.dumps({"html": _html, "json": _data, "has3d": bool(_proj.scene_3d.present)})\n'
+        '_proj = load_smc2(bytes(_smc2_bytes))\\n' +
+        '_html = render_html_dossier(_proj, lang=str(_selected_lang))\\n' +
+        '_data = json.dumps(_proj.to_dict(), indent=2)\\n' +
+        'json.dumps({"html": _html, "json": _data, "has3d": bool(_proj.scene_3d.present)})\\n'
       );
       var parsed = JSON.parse(resultJson);
       lastHtml = parsed.html;
@@ -486,7 +486,10 @@ _INDEX_HTML = """<!DOCTYPE html>
 
   dropzone.addEventListener('click', function() { fileInput.click(); });
   fileInput.addEventListener('change', function() {
-    if (fileInput.files && fileInput.files.length) handleFile(fileInput.files[0]);
+    if (fileInput.files && fileInput.files.length) {
+      handleFile(fileInput.files[0]);
+    }
+    fileInput.value = '';
   });
   dropzone.addEventListener('dragover', function(e) {
     e.preventDefault();

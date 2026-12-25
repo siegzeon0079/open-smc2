@@ -79,6 +79,10 @@ All graphical PLC logic renderers (`ladder_svg.py`, `logic_svg.py`, `svg_rendere
    - Connect the incoming signal wire (and optional inversion bubble `<circle>`) to the **vertical midpoint** of the box's left edge.
 7. **XML Validity:**
    - Every emitted SVG must parse cleanly via `xml.etree.ElementTree.fromstring()` and carry explicit numeric `width`, `height`, and `viewBox` attributes.
+8. **Wide-Monitor Responsive LAD Layout:**
+   - Normal LAD SVGs (`width <= 1600px`) carry `class="logic-svg lad-svg"` (or `.ladder-lad`) and fill `100%` of the card wrapper (`width: 100%; height: auto; display: block;`) so the right power rail and `LAD` badge align flush under `Download SVG` on `1280px`, `1440px`, `1920px`, and `2560px` monitors with zero right-side gap.
+   - Ultra-wide outlier LAD SVGs (`width > 1600px`) carry `wide-svg` (`width: auto; min-width: 100%; max-width: none; height: auto;`) so they scroll horizontally inside `.logic-svg-wrap` / `.rung-body` (`overflow-x: auto`) at readable 1:1 scale instead of shrinking into micro-text.
+   - Compact FBD SVGs (`fbd-svg`) keep `max-width: 100%; height: auto;` so they do not scale into oversized fonts on wide screens.
 
 ---
 

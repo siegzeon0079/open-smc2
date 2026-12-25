@@ -46,9 +46,14 @@ from .project import (
     load_smc2,
 )
 from .st_export import render_pou_st, render_rung_st
+from .tia_migration import (
+    analyze_tia_migration,
+    build_tia_migration_zip_bytes,
+    render_tia_migration_markdown,
+)
 from .xref import XRefEntry, XRefUse, build_xref
 
-__version__ = "0.5.2"
+__version__ = "0.5.3"
 
 __all__ = [
     "AxisInfo",
@@ -74,7 +79,9 @@ __all__ = [
     "XRefEntry",
     "XRefUse",
     "__version__",
+    "analyze_tia_migration",
     "build_export_bundle_bytes",
+    "build_tia_migration_zip_bytes",
     "build_xref",
     "diff_projects",
     "export_hardware_csv",
@@ -97,5 +104,6 @@ __all__ = [
     "render_rung_st",
     "render_rung_svg",
     "render_section_svgs",
+    "render_tia_migration_markdown",
     "summarize_lint",
 ]

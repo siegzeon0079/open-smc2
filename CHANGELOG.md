@@ -2,6 +2,15 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.3] - 2026-12-25
+
+### Added
+- `OS5.4`: Siemens TIA Portal migration kit (`src/open_smc2/tia_migration.py`: `SYSMAC_TO_TIA_TYPES`, `analyze_tia_migration()`, `render_tia_udt_scl()`, `render_tia_pou_scl()`, `render_tia_tag_table_csv()`, `render_tia_migration_markdown()`, `build_tia_migration_zip_bytes()`).
+- Bilingual `TIA Migration` / `Migración TIA` dossier tab next to `PLCopen XML` with readiness KPIs, actionable Omron -> Siemens checklist (`MC_*`, EtherCAT/servo axes, `AT` I/O bindings, NA-HMI screens, tasks), and copyable `.scl` / `.udt` / `PLC_Tags.csv` previews (`src/open_smc2/html_dossier.py`).
+- CLI subcommand `open-smc2 migrate-tia <file.smc2> -o <out.zip>` (`src/open_smc2/cli.py`).
+- `tia_migration.zip` download in `web_ui.py` (`/api/download/tia_migration.zip`) and GitHub Pages (`#dl-tia-zip` in `scripts/build_pages.py`).
+- Public re-exports in `open_smc2`: `analyze_tia_migration`, `build_tia_migration_zip_bytes`, `render_tia_migration_markdown`.
+
 ## [0.5.2] - 2026-12-25
 
 ### Added

@@ -29,5 +29,5 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 ## OS5 — Static Analysis, Translation & Migration
 - [x] `OS5.1` (`v0.5.0`) — Static PLC Linter (`OS001`–`OS006`), SARIF 2.1.0 export, `open-smc2 lint`, semantic KPI pills, `Lint` / `Diagnóstico` tab, and Pages `lint.sarif` export
 - [x] `OS5.2` (`v0.5.1`) — `LAD -> ST` translator (`st_export.py`), 3-way `LAD | FBD | ST` switcher, `PLCopen XML` dossier tab, and OpenPLC-ready `<resource>/<task>/<pouInstance>`
-- [ ] `OS5.3` (`v0.5.2`) — Air-gapped localhost UI (`open-smc2 ui` / `web_ui.py`), `export.zip` bundle, and `open-smc2 batch`
-- [ ] `OS5.4` (`v0.5.3`) — `TIA Portal Migration` (`tia_migration.py`, `.scl`/`.udt`/Tag Table/checklist + `tia_migration.zip`)
+- [x] `OS5.3` (`v0.5.2`) — Air-gapped localhost UI (`open-smc2 ui` / `web_ui.py`), `export.zip` bundle, and `open-smc2 batch`
+- [x] `OS5.4` (`v0.5.3`) — `TIA Portal Migration` (`tia_migration.py`, `.scl`/`.udt`/Tag Table/checklist + `tia_migration.zip`)

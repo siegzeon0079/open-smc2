@@ -23,6 +23,12 @@ from .project import (
     VariableInfo,
 )
 from .st_export import render_pou_st
+from .tia_migration import (
+    analyze_tia_migration,
+    render_tia_pou_scl,
+    render_tia_tag_table_csv,
+    render_tia_udt_scl,
+)
 from .xref import XRefEntry, build_xref
 
 I18N: dict[str, dict[str, str]] = {
@@ -37,6 +43,7 @@ I18N: dict[str, dict[str, str]] = {
         "nav_xref": "Cross-Reference",
         "nav_lint": "Lint",
         "nav_plcopen": "PLCopen XML",
+        "nav_tia": "TIA Migration",
         "nav_hardware": "Hardware & Motion",
         "nav_tasks": "Tasks",
         "nav_hmi": "NA-HMI",
@@ -164,6 +171,19 @@ I18N: dict[str, dict[str, str]] = {
         "lint_empty": "No lint findings detected.",
         "sec_plcopen": "PLCopen TC6 XML 2.01",
         "dl_plcopen": "Download",
+        "sec_tia": "Siemens TIA Portal Migration",
+        "tia_kpi_pous": "POUs (.scl)",
+        "tia_kpi_udts": "UDTs (.udt)",
+        "tia_kpi_tags": "Global Tags",
+        "tia_kpi_tasks": "Tasks (OB)",
+        "tia_kpi_actions": "Action Items",
+        "tia_col_severity": "Severity",
+        "tia_col_category": "Category",
+        "tia_col_item": "Item",
+        "tia_col_rec": "Siemens TIA Portal Recommendation",
+        "tia_preview_scl": "Sample SCL External Source",
+        "tia_preview_udt": "UDT External Source",
+        "tia_preview_csv": "PLC Tag Table CSV",
         "launch_3d_viewer": "Launch 3D Viewer",
         "focus_in_3d": "Focus in 3D",
         "sec_warnings": "Parser Warnings",
@@ -186,6 +206,7 @@ I18N: dict[str, dict[str, str]] = {
         "nav_xref": "Referencia cruzada",
         "nav_lint": "Diagnóstico",
         "nav_plcopen": "PLCopen XML",
+        "nav_tia": "Migración TIA",
         "nav_hardware": "Hardware y movimiento",
         "nav_tasks": "Tareas",
         "nav_hmi": "NA-HMI",
@@ -313,6 +334,19 @@ I18N: dict[str, dict[str, str]] = {
         "lint_empty": "Sin hallazgos de diagnóstico.",
         "sec_plcopen": "PLCopen TC6 XML 2.01",
         "dl_plcopen": "Descargar",
+        "sec_tia": "Migración a Siemens TIA Portal",
+        "tia_kpi_pous": "POUs (.scl)",
+        "tia_kpi_udts": "UDTs (.udt)",
+        "tia_kpi_tags": "Tags globales",
+        "tia_kpi_tasks": "Tareas (OB)",
+        "tia_kpi_actions": "Acciones",
+        "tia_col_severity": "Severidad",
+        "tia_col_category": "Categoría",
+        "tia_col_item": "Elemento",
+        "tia_col_rec": "Recomendación Siemens TIA Portal",
+        "tia_preview_scl": "Fuente externa SCL de ejemplo",
+        "tia_preview_udt": "Fuente externa UDT",
+        "tia_preview_csv": "CSV de tabla de tags PLC",
         "launch_3d_viewer": "Abrir visor 3D",
         "focus_in_3d": "Enfocar en 3D",
         "sec_warnings": "Advertencias del analizador",
@@ -1642,6 +1676,13 @@ _JS = """
       if (raw) downloadBlob(raw.value, 'plcopen.xml', 'application/xml;charset=utf-8');
     });
   });
+  document.querySelectorAll('[data-copy-tia]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var targetId = btn.getAttribute('data-copy-tia');
+      var raw = targetId ? document.getElementById(targetId) : null;
+      if (raw) copyTextWithFeedback(raw.value, btn);
+    });
+  });
 })();
 """
 
@@ -1727,6 +1768,81 @@ def _render_plcopen_section(plcopen_xml: str, t: dict[str, str]) -> str:
         f'<textarea id="plcopen-raw" hidden>{_esc(plcopen_xml)}</textarea>'
         f'<pre class="code-block st-code" style="max-height:620px;overflow:auto"><code>{_esc(plcopen_xml)}</code></pre>'
         "</div>"
+        "</section>"
+    )
+
+
+def _render_tia_section(project: Smc2Project, t: dict[str, str], lang: str) -> str:
+    analysis = analyze_tia_migration(project)
+    counts = analysis["counts"]
+    is_es = str(lang).lower().startswith("es")
+    copied_lbl = _esc(t.get("copied", "Copied"))
+    copy_lbl = _esc(t.get("copy_st", "Copy"))
+
+    kpi_html = (
+        '<div class="stat-grid">'
+        f'<div class="stat-box"><div class="kpi-label">{_esc(t["tia_kpi_pous"])}</div><div class="kpi-value">{counts["pous"]}</div></div>'
+        f'<div class="stat-box"><div class="kpi-label">{_esc(t["tia_kpi_udts"])}</div><div class="kpi-value">{counts["udts"]}</div></div>'
+        f'<div class="stat-box"><div class="kpi-label">{_esc(t["tia_kpi_tags"])}</div><div class="kpi-value">{counts["global_tags"]}</div></div>'
+        f'<div class="stat-box"><div class="kpi-label">{_esc(t["tia_kpi_tasks"])}</div><div class="kpi-value">{counts["tasks"]}</div></div>'
+        f'<div class="stat-box"><div class="kpi-label">{_esc(t["tia_kpi_actions"])}</div><div class="kpi-value">{counts["actions"]}</div></div>'
+        "</div>"
+    )
+
+    rows: list[str] = []
+    for item in analysis["checklist"]:
+        sev = item["severity"].lower()
+        sev_cls = "badge badge-error" if sev == "action" else ("badge badge-warn" if sev == "warning" else "badge badge-info")
+        rec = item["recommendation_es"] if is_es else item["recommendation"]
+        rows.append(
+            "<tr>"
+            f'<td><span class="{sev_cls}">{_esc(sev.upper())}</span></td>'
+            f'<td>{_esc(item["category"])}</td>'
+            f'<td class="mono">{_esc(item["item"])}</td>'
+            f"<td>{_esc(rec)}</td>"
+            "</tr>"
+        )
+    table_html = (
+        '<div class="table-wrap"><table class="data-table">'
+        "<thead><tr>"
+        f'<th>{_esc(t["tia_col_severity"])}</th>'
+        f'<th>{_esc(t["tia_col_category"])}</th>'
+        f'<th>{_esc(t["tia_col_item"])}</th>'
+        f'<th>{_esc(t["tia_col_rec"])}</th>'
+        "</tr></thead>"
+        f'<tbody>{"".join(rows)}</tbody></table></div>'
+    )
+
+    all_pous = list(project.programs) + list(project.function_blocks) + list(project.functions)
+    scl_preview = render_tia_pou_scl(all_pous[0], project) if all_pous else "// No POUs found.\n"
+    udt_preview = render_tia_udt_scl(project)
+    csv_preview = render_tia_tag_table_csv(project)
+
+    def _snippet_card(title: str, badge: str, elem_id: str, text: str, highlight: bool = False) -> str:
+        rendered = _highlight_st(text) if highlight else _esc(text)
+        return (
+            '<div class="st-card">'
+            '<div class="st-header">'
+            f'<span class="st-title">{_esc(title)} <span class="badge badge-muted mono">{_esc(badge)}</span></span>'
+            f'<button type="button" class="btn btn-sm" data-copy-tia="{_esc(elem_id)}" data-copied-label="{copied_lbl}">{copy_lbl}</button>'
+            "</div>"
+            f'<textarea id="{_esc(elem_id)}" hidden>{_esc(text)}</textarea>'
+            f'<pre class="code-block st-code" style="max-height:260px;overflow:auto"><code>{rendered}</code></pre>'
+            "</div>"
+        )
+
+    previews = (
+        _snippet_card(t["tia_preview_scl"], "scl/*.scl", "tia-scl-raw", scl_preview, highlight=True)
+        + _snippet_card(t["tia_preview_udt"], "udts/*.udt", "tia-udt-raw", udt_preview, highlight=True)
+        + _snippet_card(t["tia_preview_csv"], "tags/PLC_Tags.csv", "tia-csv-raw", csv_preview, highlight=False)
+    )
+
+    return (
+        '<section class="section" id="tia">'
+        f'<h2>{_esc(t["sec_tia"])}</h2>'
+        f"{kpi_html}"
+        f"{table_html}"
+        f"{previews}"
         "</section>"
     )
 
@@ -1956,6 +2072,7 @@ def render_html_dossier(
       <a href="#xref">{_esc(t.get("nav_xref", "Cross-Reference"))} ({len(xref_entries)})</a>
       <a href="#lint">{_esc(t.get("nav_lint", "Lint"))} ({len(lint_findings)})</a>
       <a href="#plcopen">{_esc(t.get("nav_plcopen", "PLCopen XML"))}</a>
+      <a href="#tia">{_esc(t.get("nav_tia", "TIA Migration"))}</a>
       <a href="#hardware">{_esc(t["nav_hardware"])}</a>
       <a href="#tasks">{_esc(t["nav_tasks"])} ({len(project.tasks)})</a>
       {nav_hmi}
@@ -1999,6 +2116,7 @@ def render_html_dossier(
       <button type="button" class="classic-tab-btn" data-tab="xref">{_esc(t.get("nav_xref", "Cross-Reference"))} ({len(xref_entries)})</button>
       <button type="button" class="classic-tab-btn" data-tab="lint">{_esc(t.get("nav_lint", "Lint"))} ({len(lint_findings)})</button>
       <button type="button" class="classic-tab-btn" data-tab="plcopen">{_esc(t.get("nav_plcopen", "PLCopen XML"))}</button>
+      <button type="button" class="classic-tab-btn" data-tab="tia">{_esc(t.get("nav_tia", "TIA Migration"))}</button>
       <button type="button" class="classic-tab-btn" data-tab="hardware">{_esc(t["nav_hardware"])}</button>
       <button type="button" class="classic-tab-btn" data-tab="tasks">{_esc(t["nav_tasks"])} ({len(project.tasks)})</button>
       {tab_hmi}
@@ -2053,6 +2171,8 @@ def render_html_dossier(
     {_render_lint_section(lint_findings, t, lang)}
 
     {_render_plcopen_section(plcopen_xml, t)}
+
+    {_render_tia_section(project, t, lang)}
 
     <section class="section" id="hardware">
       <h2>{_esc(t["sec_hardware"])}</h2>

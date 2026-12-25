@@ -16,6 +16,7 @@ from .html_dossier import render_html_dossier
 from .linter import render_lint_sarif
 from .plcopen import export_plcopen_xml
 from .project import load_smc2
+from .tia_migration import build_tia_migration_zip_bytes
 
 __all__ = [
     "create_server",
@@ -183,6 +184,7 @@ _SHELL_HTML = """<!DOCTYPE html>
     <a class="btn" id="dl-json" href="/api/download/project.json" aria-disabled="true">project.json</a>
     <a class="btn" id="dl-plcopen" href="/api/download/plcopen.xml" aria-disabled="true">plcopen.xml</a>
     <a class="btn" id="dl-sarif" href="/api/download/lint.sarif" aria-disabled="true">lint.sarif</a>
+    <a class="btn" id="dl-tia-zip" href="/api/download/tia_migration.zip" aria-disabled="true">tia_migration.zip</a>
     <a class="btn primary" id="dl-bundle" href="/api/download/export.zip" aria-disabled="true">export.zip</a>
   </div>
 </div>
@@ -233,7 +235,7 @@ function applyUi() {
 }
 
 function setDownloadsEnabled(enabled) {
-  ["dl-html", "dl-json", "dl-plcopen", "dl-sarif", "dl-bundle"].forEach(id => {
+  ["dl-html", "dl-json", "dl-plcopen", "dl-sarif", "dl-tia-zip", "dl-bundle"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.setAttribute("aria-disabled", enabled ? "false" : "true");
   });
@@ -380,6 +382,7 @@ def _make_handler(state: dict[str, Any]) -> type[BaseHTTPRequestHandler]:
                 project_json = json.dumps(project.to_dict(), indent=2)
                 plcopen_xml = export_plcopen_xml(project)
                 lint_sarif = render_lint_sarif(project, source_uri=filename)
+                tia_zip = build_tia_migration_zip_bytes(project)
                 bundle_zip = build_export_bundle_bytes(project, lang=lang)
             except Exception as exc:  # noqa: BLE001
                 self._send_json(400, {"error": str(exc)})
@@ -390,6 +393,7 @@ def _make_handler(state: dict[str, Any]) -> type[BaseHTTPRequestHandler]:
                 "project.json": (project_json.encode("utf-8"), "application/json; charset=utf-8"),
                 "plcopen.xml": (plcopen_xml.encode("utf-8"), "application/xml; charset=utf-8"),
                 "lint.sarif": (lint_sarif.encode("utf-8"), "application/sarif+json; charset=utf-8"),
+                "tia_migration.zip": (tia_zip, "application/zip"),
                 "export.zip": (bundle_zip, "application/zip"),
             }
             self._send_json(

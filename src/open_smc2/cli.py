@@ -20,6 +20,7 @@ from .linter import (
 )
 from .plcopen import export_plcopen_xml
 from .project import Smc2Project, load_smc2
+from .tia_migration import build_tia_migration_zip_bytes
 from .web_ui import run_web_ui
 
 
@@ -119,6 +120,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     ui_parser.add_argument("--port", type=int, default=8765, help="Localhost port (default: 8765).")
     ui_parser.add_argument("--no-browser", action="store_true", help="Do not auto-open the web browser.")
+
+    tia_parser = subparsers.add_parser(
+        "migrate-tia",
+        help="Generate a Siemens TIA Portal migration ZIP bundle from a .smc2 archive.",
+    )
+    tia_parser.add_argument("file", help="Path to the .smc2 archive.")
+    tia_parser.add_argument("-o", "--output", dest="output", required=True, help="Output ZIP file path.")
     return parser
 
 
@@ -252,6 +260,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1 if failed else 0
     if args.command == "ui":
         return run_web_ui(port=args.port, open_browser=not args.no_browser)
+    if args.command == "migrate-tia":
+        smc2_path = Path(args.file)
+        project = load_smc2(smc2_path)
+        zip_bytes = build_tia_migration_zip_bytes(project)
+        out_path = Path(args.output)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_bytes(zip_bytes)
+        print(f"Wrote TIA migration bundle ({len(zip_bytes)} bytes) -> {out_path}")
+        return 0
     parser.print_help()
     return 0
 

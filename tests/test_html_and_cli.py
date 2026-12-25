@@ -206,6 +206,9 @@ def test_generated_pages_index_has_valid_inline_javascript(tmp_path: Path) -> No
     assert 'id="dl-plcopen"' in index
     assert 'id="dl-sarif"' in index
     assert 'id="dl-bundle"' in index
+    assert 'id="dl-tia-zip"' in index
+    assert "tia_migration.zip" in index
+    assert "build_tia_migration_zip_bytes" in index
     assert "export.zip" in index
     assert "build_export_bundle_bytes" in index
     assert "lint.sarif" in index
@@ -387,3 +390,24 @@ def test_dossier_three_way_view_and_plcopen_tab() -> None:
 
     assert "Todo ST" in es_html
     assert "PLCopen XML" in es_html
+
+
+def test_dossier_tia_migration_tab_en_es() -> None:
+    from open_smc2 import load_smc2
+
+    proj = load_smc2(_modern_nx1p2_fixture())
+    en_html = render_html_dossier(proj, lang="en")
+    es_html = render_html_dossier(proj, lang="es")
+
+    for needle in (
+        'data-tab="tia"',
+        'id="tia"',
+        "TIA Migration",
+        'id="tia-scl-raw"',
+        'id="tia-udt-raw"',
+        'id="tia-csv-raw"',
+        'data-copy-tia="tia-scl-raw"',
+    ):
+        assert needle in en_html, f"Missing {needle!r} in EN dossier"
+
+    assert "Migración TIA" in es_html

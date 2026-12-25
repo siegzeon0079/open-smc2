@@ -97,7 +97,6 @@ def test_build_export_bundle_bytes_contents_and_plcopen_header() -> None:
         plcopen_xml = zf.read("plcopen.xml").decode("utf-8")
         assert "\n  <" in plcopen_xml
         assert f'productVersion="{__version__}"' in plcopen_xml
-        assert __version__ == "0.5.2"
 
         sarif = json.loads(zf.read("lint.sarif").decode("utf-8"))
         assert sarif["version"] == "2.1.0"
@@ -161,6 +160,14 @@ def test_web_ui_server_inspect_and_download() -> None:
             assert "dossier.html" in zf.namelist()
             assert "plcopen.xml" in zf.namelist()
             assert "lint.sarif" in zf.namelist()
+
+        with urllib.request.urlopen(f"{base}/api/download/tia_migration.zip", timeout=5) as resp:
+            assert resp.status == 200
+            tia_bytes = resp.read()
+        with zipfile.ZipFile(io.BytesIO(tia_bytes), "r") as zf:
+            assert "MIGRATION_GUIDE.md" in zf.namelist()
+            assert "tags/PLC_Tags.csv" in zf.namelist()
+            assert "plcopen.xml" in zf.namelist()
     finally:
         server.shutdown()
         server.server_close()

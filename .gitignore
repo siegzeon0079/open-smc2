@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.venv/
+
+# Generated site & exports
+_site/
+exports/
+
+# Sample / customer archives & PLC project binaries
+Samples/
+*.smc2
+*.zip
+*.rar
+*.s7p
+*.zap*
+*.ap*

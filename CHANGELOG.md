@@ -2,6 +2,13 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.4.1] - 2026-12-25
+
+### Fixed
+- `OS3.6`: Matched `open-awl` / `open-zap` exact ISA-101 light/dark color tokens (`--bg-canvas`, `--bg-surface`, `--bg-elevated`, `--ink-primary`, `--ink-secondary`, `--accent-*`) and `light` default theme across both `scripts/build_pages.py` and `src/open_smc2/html_dossier.py`.
+- Aligned Classic outer shell geometry (`49px` header bar with GitHub link and privacy pill, full-bleed single-row Row 2 utility bar, seamless full-bleed `#viewer` iframe) and Classic inner dossier geometry (single-row dossier header with compact KPI chips + global filter, flat underline tabs, edge-to-edge 2-pane `Block Explorer` + POU viewer).
+- Translated `"lines"` to `"líneas"` in Spanish ST source disclosure headers.
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

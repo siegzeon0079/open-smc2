@@ -464,94 +464,152 @@ def _package_wheel_zip(out_zip: Path) -> None:
 
 
 _INDEX_HTML = r"""<!DOCTYPE html>
-<html lang="en" data-theme="dark" data-layout="classic">
+<html lang="en" data-theme="light" data-layout="classic">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>open-smc2 — Client-Side .smc2 Inspector</title>
 <style>
-  :root {
-    --bg: #f3f4f6;
-    --surface: #ffffff;
-    --surface-alt: #e9ecf0;
-    --border: #d0d5dd;
-    --text: #1f242c;
-    --muted: #5a6472;
-    --accent: #2c5282;
+  :root, [data-theme="light"] {
+    --bg-canvas: #ECEEF2;
+    --bg-surface: #F7F8FA;
+    --bg-elevated: #FFFFFF;
+    --ink-primary: #1E242B;
+    --ink-secondary: #525D6B;
+    --border: #CFD5DE;
+    --accent-active: #2563EB;
+    --accent-active-bg: #DBEAFE;
+    --accent-error: #DC2626;
+    --accent-error-bg: #FEE2E2;
+    --accent-warn: #D97706;
+    --accent-warn-bg: #FEF3C7;
+    --accent-info: #0369A1;
+    --accent-info-bg: #E0F2FE;
   }
   [data-theme="dark"] {
-    --bg: #171a1f;
-    --surface: #20242b;
-    --surface-alt: #282d36;
-    --border: #363c48;
-    --text: #e5e7eb;
-    --muted: #9aa4b2;
-    --accent: #60a5fa;
+    --bg-canvas: #1C2026;
+    --bg-surface: #252B33;
+    --bg-elevated: #2D3540;
+    --ink-primary: #E2E6EC;
+    --ink-secondary: #98A2B3;
+    --border: #38414D;
+    --accent-active: #2563EB;
+    --accent-active-bg: rgba(37, 99, 235, 0.24);
+    --accent-error: #DC2626;
+    --accent-error-bg: rgba(220, 38, 38, 0.22);
+    --accent-warn: #D97706;
+    --accent-warn-bg: rgba(217, 119, 6, 0.22);
+    --accent-info: #0369A1;
+    --accent-info-bg: rgba(3, 105, 161, 0.24);
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: var(--bg);
-    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    background: var(--bg-canvas);
+    color: var(--ink-primary);
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    font-size: 13px;
   }
   header {
-    background: var(--surface);
+    height: 49px;
+    background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
-    padding: 10px 18px;
+    padding: 0 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    flex-wrap: wrap;
     gap: 10px;
+    flex-wrap: nowrap;
   }
-  .title { font-weight: 700; font-size: 16px; }
-  .subtitle { font-size: 12px; color: var(--muted); }
-  .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-  .pill-group { display: inline-flex; border: 1px solid var(--border); border-radius: 5px; overflow: hidden; }
-  .pill-group .btn { border: 0; border-radius: 0; padding: 5px 9px; font-size: 12px; }
+  .hdr-left { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; }
+  .title { font-weight: 700; font-size: 15px; color: var(--ink-primary); white-space: nowrap; }
+  .gh-link {
+    font-size: 12px;
+    color: var(--accent-active);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .gh-link:hover { text-decoration: underline; }
+  .privacy-pill {
+    background: var(--accent-info-bg);
+    color: var(--accent-info);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  [data-theme="dark"] .privacy-pill { color: var(--ink-primary); }
+  .actions { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; flex-shrink: 0; }
+  .pill-group { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .pill-group .btn { border: 0; border-radius: 0; padding: 4px 9px; font-size: 12px; }
   .btn {
     border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text);
-    padding: 6px 10px;
-    border-radius: 5px;
+    background: var(--bg-elevated);
+    color: var(--ink-primary);
+    padding: 4px 10px;
+    border-radius: 4px;
     cursor: pointer;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 500;
+    white-space: nowrap;
   }
-  .btn:hover { border-color: var(--accent); }
-  .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .container { padding: 12px 18px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .btn:hover { border-color: var(--accent-active); }
+  .btn.active { background: var(--accent-active); color: #fff; border-color: var(--accent-active); }
+  .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+  .container { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 
-  /* Classic (sibling-parity) layout: compact single-row toolbar + immediate viewer */
+  /* Classic (open-awl / open-zap exact geometry): full-bleed Row 2 utility bar + seamless viewer */
   [data-layout="classic"] .toolbar-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 8px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 8px 12px;
+    gap: 10px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    padding: 7px 16px;
   }
+  [data-layout="classic"] .demo-strip { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .demo-label { font-size: 12px; font-weight: 600; color: var(--ink-secondary); margin-right: 2px; }
   [data-layout="classic"] #dropzone {
+    flex: 1;
+    min-width: 240px;
+    max-width: 480px;
     border: 1px dashed var(--border);
-    border-radius: 5px;
-    background: var(--bg);
-    padding: 6px 12px;
+    border-radius: 4px;
+    background: var(--bg-elevated);
+    padding: 5px 12px;
     cursor: pointer;
-    font-size: 12.5px;
+    font-size: 12px;
+    text-align: center;
+    color: var(--ink-secondary);
   }
+  [data-layout="classic"] #dropzone strong { font-weight: 500; color: var(--ink-primary); }
   [data-layout="classic"] .dropzone-sub { display: none; }
-  [data-layout="classic"] .demo-strip { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .export-strip { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  [data-layout="classic"] .status {
+    display: none;
+  }
+  [data-layout="classic"] #viewer {
+    flex: 1;
+    width: 100%;
+    min-height: calc(100vh - 49px - 44px - 36px);
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+    background: var(--bg-canvas);
+    display: none;
+  }
 
-  /* Compact (clean workspace) layout: hero dropzone + demo pills below */
+  /* Compact (open-smc2-only sidebar workspace) */
+  [data-layout="compact"] .container { padding: 12px 18px; gap: 10px; }
   [data-layout="compact"] .toolbar-bar {
     display: flex;
     flex-direction: column;
@@ -560,40 +618,48 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   [data-layout="compact"] #dropzone {
     border: 2px dashed var(--border);
     border-radius: 8px;
-    background: var(--surface);
-    padding: 32px 20px;
+    background: var(--bg-elevated);
+    padding: 28px 20px;
     text-align: center;
     cursor: pointer;
   }
-  [data-layout="compact"] .dropzone-sub { display: block; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
-  [data-layout="compact"] .demo-strip { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-
-  #dropzone.dragover { border-color: var(--accent); }
-  .status { font-size: 12.5px; color: var(--muted); }
-  #viewer {
+  [data-layout="compact"] .dropzone-sub { display: block; margin-top: 6px; font-size: 12.5px; color: var(--ink-secondary); }
+  [data-layout="compact"] .demo-strip { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; align-items: center; }
+  [data-layout="compact"] .export-strip { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  [data-layout="compact"] #viewer {
     flex: 1;
     width: 100%;
     min-height: 72vh;
     border: 1px solid var(--border);
     border-radius: 6px;
-    background: var(--surface);
+    background: var(--bg-elevated);
     display: none;
   }
+
+  #dropzone.dragover { border-color: var(--accent-active); background: var(--accent-active-bg); }
+  .status { font-size: 12px; color: var(--ink-secondary); }
   footer {
-    padding: 8px 18px 14px;
-    font-size: 12px;
-    color: var(--muted);
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border);
+    padding: 8px 16px;
+    font-size: 11.5px;
+    color: var(--ink-secondary);
     text-align: center;
   }
-  footer a { color: var(--accent); text-decoration: none; }
+  footer a { color: var(--accent-active); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  @media (max-width: 960px) {
+    .privacy-pill { display: none; }
+  }
 </style>
 </head>
 <body>
 <input type="file" id="file-input" accept=".smc2,.zip" hidden>
 <header>
-  <div>
+  <div class="hdr-left">
     <div class="title">open-smc2</div>
-    <div class="subtitle" id="hdr-subtitle">100% client-side, offline-first Omron Sysmac Studio (.smc2) inspector (Pyodide WebAssembly)</div>
+    <a class="gh-link" href="https://github.com/siegzeon0079/open-smc2" target="_blank" rel="noopener">GitHub</a>
+    <span class="privacy-pill" id="hdr-subtitle">100% Local in Your Browser (WebAssembly) — Files Never Leave Your Device</span>
   </div>
   <div class="actions">
     <div class="pill-group" aria-label="Layout">
@@ -605,21 +671,24 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       <button type="button" class="btn" data-lang="es">ES</button>
     </div>
     <button type="button" class="btn" id="theme-toggle">Toggle Theme</button>
-    <button type="button" class="btn" id="open-3d" hidden>Open in 3D Viewer</button>
-    <button type="button" class="btn" id="dl-html" disabled>Download HTML</button>
-    <button type="button" class="btn" id="dl-json" disabled>Download JSON</button>
   </div>
 </header>
 <main class="container">
   <div class="toolbar-bar">
-    <div id="dropzone" role="button" tabindex="0">
-      <strong id="dropzone-label">Drop a .smc2 archive here or click to browse</strong>
-      <div class="dropzone-sub" id="dropzone-sub">Files stay entirely inside your browser — nothing is uploaded.</div>
-    </div>
     <div class="demo-strip">
+      <span class="demo-label" id="demo-label">Instant Demos:</span>
       <button type="button" class="btn" data-demo="demos/st_only.html" id="demo-st">ST Only</button>
       <button type="button" class="btn" data-demo="demos/ld_only.html" id="demo-ld">LD Only</button>
       <button type="button" class="btn active" data-demo="demos/mixed_3d.html" id="demo-mixed">Mixed + 3D</button>
+    </div>
+    <div id="dropzone" role="button" tabindex="0">
+      <strong id="dropzone-label">Drop a .smc2 archive here, or click to select</strong>
+      <div class="dropzone-sub" id="dropzone-sub">Files stay entirely inside your browser — nothing is uploaded.</div>
+    </div>
+    <div class="export-strip">
+      <button type="button" class="btn" id="open-3d" hidden>3D Viewer</button>
+      <button type="button" class="btn" id="dl-html" disabled>dossier.html</button>
+      <button type="button" class="btn" id="dl-json" disabled>project.json</button>
     </div>
   </div>
   <div class="status" id="status">Ready. Select a built-in demo or drop a .smc2 file (Pyodide loads on first file inspection).</div>
@@ -636,14 +705,15 @@ _INDEX_HTML = r"""<!DOCTYPE html>
 (function() {
   var UI_TEXT = {
     en: {
-      subtitle: '100% client-side, offline-first Omron Sysmac Studio (.smc2) inspector (Pyodide WebAssembly)',
+      subtitle: '100% Local in Your Browser (WebAssembly) — Files Never Leave Your Device',
       classic: 'Classic',
       compact: 'Compact',
       themeToggle: 'Toggle Theme',
-      open3d: 'Open in 3D Viewer',
-      dlHtml: 'Download HTML',
-      dlJson: 'Download JSON',
-      dropLabel: 'Drop a .smc2 archive here or click to browse',
+      demoLabel: 'Instant Demos:',
+      open3d: '3D Viewer',
+      dlHtml: 'dossier.html',
+      dlJson: 'project.json',
+      dropLabel: 'Drop a .smc2 archive here, or click to select',
       dropSub: 'Files stay entirely inside your browser — nothing is uploaded.',
       demoSt: 'ST Only',
       demoLd: 'LD Only',
@@ -651,14 +721,15 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       ready: 'Ready. Select a built-in demo or drop a .smc2 file (Pyodide loads on first file inspection).'
     },
     es: {
-      subtitle: 'Inspector Omron Sysmac Studio (.smc2) 100% del lado del cliente y offline (Pyodide WebAssembly)',
+      subtitle: '100% local en tu navegador (WebAssembly) — Los archivos nunca salen de tu dispositivo',
       classic: 'Clásico',
       compact: 'Compacto',
       themeToggle: 'Cambiar tema',
-      open3d: 'Abrir en visor 3D',
-      dlHtml: 'Descargar HTML',
-      dlJson: 'Descargar JSON',
-      dropLabel: 'Arrastre un archivo .smc2 aquí o haga clic para buscar',
+      demoLabel: 'Demos instantáneas:',
+      open3d: 'Visor 3D',
+      dlHtml: 'dossier.html',
+      dlJson: 'project.json',
+      dropLabel: 'Arrastre un archivo .smc2 aquí o haga clic para seleccionar',
       dropSub: 'Los archivos permanecen en su navegador — no se sube nada.',
       demoSt: 'Solo ST',
       demoLd: 'Solo LD',
@@ -675,7 +746,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   var lastFilename = '';
   var selectedLang = 'en';
   var selectedLayout = 'classic';
-  var selectedTheme = 'dark';
+  var selectedTheme = 'light';
   var currentDemoBase = 'demos/mixed_3d.html';
   var hasLoadedContent = false;
   var isViewingUserFile = false;
@@ -739,6 +810,8 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     document.getElementById('btn-layout-classic').textContent = t.classic;
     document.getElementById('btn-layout-compact').textContent = t.compact;
     if (themeToggleBtn) themeToggleBtn.textContent = t.themeToggle;
+    var demoLabelEl = document.getElementById('demo-label');
+    if (demoLabelEl) demoLabelEl.textContent = t.demoLabel;
     open3dBtn.textContent = t.open3d;
     dlHtmlBtn.textContent = t.dlHtml;
     dlJsonBtn.textContent = t.dlJson;

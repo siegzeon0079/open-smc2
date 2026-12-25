@@ -6,10 +6,12 @@ import html
 
 from .ladder_ast import LadderNode, LadderRung
 
+MIN_LAD_WIDTH = 760
 _CELL_W = 112
 _CELL_H = 68
 _PAD_X = 28
 _PAD_Y = 18
+_COIL_MARGIN = 48
 
 
 def _esc(val: str) -> str:
@@ -61,11 +63,15 @@ def _render_lad_svg(rung: LadderRung) -> str:
     rows = max_y + 1
     extra_h = max((_node_box_extra_h(n) for n in rung.nodes), default=0)
     row_h = _CELL_H + extra_h
-    width = max(320, _PAD_X * 2 + cols * _CELL_W)
+    width = max(MIN_LAD_WIDTH, _PAD_X * 2 + cols * _CELL_W)
     height = max(84, _PAD_Y * 2 + rows * row_h)
 
     left_rail_x = _PAD_X - 8
     right_rail_x = width - _PAD_X + 8
+    row_max_x: dict[int, int] = {}
+    for n in rung.nodes:
+        if n.kind != "wire":
+            row_max_x[n.y] = max(row_max_x.get(n.y, -1), n.x)
     parts: list[str] = [
         (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
         f'width="{width}" height="{height}" class="ladder-svg ladder-lad" role="img" '
@@ -123,6 +129,8 @@ def _render_lad_svg(rung: LadderRung) -> str:
         elif node.kind == "coil":
             sym = _coil_symbol(node)
             label = _esc(node.var or "?")
+            if node.x == row_max_x.get(node.y, -1):
+                cx = max(cx, right_rail_x - _COIL_MARGIN)
             parts.append(
                 f'<rect x="{cx - 24}" y="{cy - 13}" width="48" height="26" '
                 'fill="var(--surface, #ffffff)"/>'

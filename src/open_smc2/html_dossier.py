@@ -1032,6 +1032,11 @@ body {
 
 _JS = """
 (function() {
+  if (window.parent && window.parent !== window) {
+    document.querySelectorAll('.footer').forEach(function(el) {
+      el.style.display = 'none';
+    });
+  }
   var themeBtn = document.getElementById('theme-toggle');
   if (themeBtn) {
     themeBtn.addEventListener('click', function() {

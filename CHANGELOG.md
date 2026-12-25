@@ -2,6 +2,13 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.4.5] - 2026-12-25
+
+### Fixed
+- `OS4.4`: Enforced consistent `MIN_LAD_WIDTH = 760` in `src/open_smc2/ladder_svg.py` so every rung's right power rail aligns vertically, and right-aligned trailing output coils near the right power rail.
+- Hid duplicate inner dossier `.footer` when embedded inside an iframe (`window.parent !== window`) while preserving it for offline exported `.html` dossiers.
+- Styled the GitHub Pages shell `<footer>` as a single slim flex bar (disclaimer left, companion links right).
+
 ## [0.4.4] - 2026-12-25
 
 ### Added

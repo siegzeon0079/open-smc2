@@ -243,5 +243,28 @@ def test_dossier_smooth_scroll_and_theme_postmessage() -> None:
     assert "setDossierTheme" in dossier
     assert "setDossierLayout" in dossier
     assert "not affiliated with or endorsed by OMRON Corporation" in dossier
+    assert "window.parent !== window" in dossier
+    assert "el.style.display = 'none'" in dossier
     dossier_es = render_html_dossier(_sample_nj301_project(), lang="es")
     assert "no está afiliado ni respaldado por OMRON Corporation" in dossier_es
+
+
+def test_lad_svg_min_width_and_right_aligned_coil() -> None:
+    import xml.etree.ElementTree as ET
+
+    from open_smc2.ladder_ast import LadderNode, LadderRung
+    from open_smc2.ladder_svg import MIN_LAD_WIDTH, render_rung_svg
+
+    rung = LadderRung(
+        number=1,
+        nodes=[
+            LadderNode(kind="contact", var="StartBtn", x=0, y=0),
+            LadderNode(kind="coil", var="MotorOut", x=1, y=0),
+        ],
+    )
+    svg = render_rung_svg(rung, mode="lad")
+    root = ET.fromstring(svg)
+    assert root.tag.endswith("svg")
+    assert int(root.attrib["width"]) >= MIN_LAD_WIDTH
+    assert MIN_LAD_WIDTH == 760
+    assert "MotorOut" in svg

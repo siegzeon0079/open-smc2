@@ -744,14 +744,19 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   footer {
     background: var(--bg-surface);
     border-top: 1px solid var(--border);
-    padding: 8px 16px;
-    font-size: 11.5px;
+    padding: 6px 14px;
+    font-size: 11px;
     color: var(--ink-secondary);
-    text-align: center;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
   }
   footer a { color: var(--accent-active); text-decoration: none; }
   footer a:hover { text-decoration: underline; }
-  .footer-disclaimer { margin-top: 4px; font-size: 11px; color: var(--ink-secondary); opacity: 0.9; }
+  .footer-disclaimer { color: var(--ink-secondary); text-align: left; }
+  .footer-links { white-space: nowrap; }
   @media (max-width: 960px) {
     .privacy-pill { display: none; }
   }
@@ -809,13 +814,12 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   <iframe id="viewer" sandbox="allow-scripts allow-same-origin" title="open-smc2 dossier"></iframe>
 </main>
 <footer>
-  <div>
-    MIT clean-room companions:
+  <div class="footer-disclaimer" id="footer-disclaimer">open-smc2 is an independent clean-room open-source project and is not affiliated with or endorsed by OMRON Corporation, Siemens AG, or PLCopen. OMRON, Sysmac Studio, NA-Series, Siemens, SIMATIC, TIA Portal, and PLCopen are trademarks of their respective owners.</div>
+  <div class="footer-links">
     <a href="https://github.com/siegzeon0079/open-zap">open-zap</a> ·
     <a href="https://github.com/siegzeon0079/open-awl">open-awl</a> ·
     <a href="https://github.com/siegzeon0079/smc2-3d-viewer">smc2-3d-viewer</a>
   </div>
-  <div class="footer-disclaimer" id="footer-disclaimer">open-smc2 is an independent clean-room open-source project and is not affiliated with or endorsed by OMRON Corporation, Siemens AG, or PLCopen. OMRON, Sysmac Studio, NA-Series, Siemens, SIMATIC, TIA Portal, and PLCopen are trademarks of their respective owners.</div>
 </footer>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script>

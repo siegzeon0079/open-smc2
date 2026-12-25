@@ -15,7 +15,7 @@ PKG_DIR = SRC_DIR / "open_smc2"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from open_smc2 import (  # noqa: E402
+from open_smc2 import (
     AxisInfo,
     DataTypeInfo,
     DeviceInfo,
@@ -473,10 +473,20 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   :root {
     --bg: #f3f4f6;
     --surface: #ffffff;
+    --surface-alt: #e9ecf0;
     --border: #d0d5dd;
     --text: #1f242c;
     --muted: #5a6472;
     --accent: #2c5282;
+  }
+  [data-theme="dark"] {
+    --bg: #171a1f;
+    --surface: #20242b;
+    --surface-alt: #282d36;
+    --border: #363c48;
+    --text: #e5e7eb;
+    --muted: #9aa4b2;
+    --accent: #60a5fa;
   }
   * { box-sizing: border-box; }
   body {
@@ -663,6 +673,8 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   var selectedLang = 'en';
   var selectedLayout = 'classic';
   var hasLoadedContent = false;
+  var isViewingUserFile = false;
+  var lastBlobUrl = null;
 
   try {
     var saved = localStorage.getItem('open_smc2_layout');
@@ -676,6 +688,21 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   var open3dBtn = document.getElementById('open-3d');
   var dlHtmlBtn = document.getElementById('dl-html');
   var dlJsonBtn = document.getElementById('dl-json');
+
+  function clearBlobUrl() {
+    if (lastBlobUrl) {
+      URL.revokeObjectURL(lastBlobUrl);
+      lastBlobUrl = null;
+    }
+  }
+
+  function showLoadedHtml() {
+    clearBlobUrl();
+    lastBlobUrl = URL.createObjectURL(new Blob([lastHtml], { type: 'text/html;charset=utf-8' }));
+    viewer.removeAttribute('srcdoc');
+    viewer.removeAttribute('src');
+    viewer.src = lastBlobUrl;
+  }
 
   function applyLang(lang) {
     selectedLang = UI_TEXT[lang] ? lang : 'en';
@@ -695,6 +722,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     document.querySelectorAll('[data-lang]').forEach(function(b) {
       b.classList.toggle('active', b.getAttribute('data-lang') === selectedLang);
     });
+    if (isViewingUserFile && lastBuffer) renderLoadedBuffer();
   }
 
   function applyLayout(layout) {
@@ -712,6 +740,8 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   }
 
   function loadDemo(src) {
+    clearBlobUrl();
+    isViewingUserFile = false;
     hasLoadedContent = true;
     viewer.removeAttribute('srcdoc');
     viewer.src = src;
@@ -752,36 +782,41 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   async function handleFile(file) {
     if (!file) return;
     lastBaseName = file.name.replace(/\.[^.]+$/, '') || 'dossier';
+    isViewingUserFile = true;
     try {
-      var pyodide = await initPyodide();
       setStatus('Inspecting ' + file.name + '...');
       var rawBuf = await file.arrayBuffer();
       lastBuffer = rawBuf;
       lastFilename = file.name;
-      var buf = new Uint8Array(rawBuf);
-      pyodide.globals.set('_smc2_bytes', buf);
-      pyodide.globals.set('_selected_lang', selectedLang);
-      var resultJson = await pyodide.runPythonAsync(
-        '_proj = load_smc2(bytes(_smc2_bytes))\n' +
-        '_html = render_html_dossier(_proj, lang=str(_selected_lang))\n' +
-        '_data = json.dumps(_proj.to_dict(), indent=2)\n' +
-        'json.dumps({"html": _html, "json": _data, "has3d": bool(_proj.scene_3d.present)})\n'
-      );
-      var parsed = JSON.parse(resultJson);
-      lastHtml = parsed.html;
-      lastJson = parsed.json;
-      hasLoadedContent = true;
-      viewer.removeAttribute('src');
-      viewer.srcdoc = lastHtml;
-      viewer.style.display = 'block';
-      document.querySelectorAll('[data-demo]').forEach(function(b) { b.classList.remove('active'); });
-      if (open3dBtn) open3dBtn.hidden = !parsed.has3d;
-      dlHtmlBtn.disabled = false;
-      dlJsonBtn.disabled = false;
+      await renderLoadedBuffer();
       setStatus('Loaded ' + file.name + ' successfully.');
     } catch (err) {
       setStatus('Error: ' + err.message);
     }
+  }
+
+  async function renderLoadedBuffer() {
+    var pyodide = await initPyodide();
+    setStatus('Rendering ' + (lastFilename || 'dossier') + '...');
+    var buf = new Uint8Array(lastBuffer);
+    pyodide.globals.set('_smc2_bytes', buf);
+    pyodide.globals.set('_selected_lang', selectedLang);
+    var resultJson = await pyodide.runPythonAsync(
+      '_proj = load_smc2(bytes(_smc2_bytes))\n' +
+      '_html = render_html_dossier(_proj, lang=str(_selected_lang))\n' +
+      '_data = json.dumps(_proj.to_dict(), indent=2)\n' +
+      'json.dumps({"html": _html, "json": _data, "has3d": bool(_proj.scene_3d.present)})\n'
+    );
+    var parsed = JSON.parse(resultJson);
+    lastHtml = parsed.html;
+    lastJson = parsed.json;
+    hasLoadedContent = true;
+    showLoadedHtml();
+    viewer.style.display = 'block';
+    document.querySelectorAll('[data-demo]').forEach(function(b) { b.classList.remove('active'); });
+    if (open3dBtn) open3dBtn.hidden = !parsed.has3d;
+    dlHtmlBtn.disabled = false;
+    dlJsonBtn.disabled = false;
   }
 
   function downloadText(content, filename, mime) {
@@ -807,6 +842,10 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   });
 
   window.addEventListener('message', function(ev) {
+    if (ev.data && ev.data.type === 'dossierThemeChanged') {
+      document.documentElement.setAttribute('data-theme', ev.data.theme === 'dark' ? 'dark' : 'light');
+      return;
+    }
     if (ev.data && ev.data.type === 'requestSmc2Buffer' && lastBuffer && viewer.contentWindow) {
       viewer.contentWindow.postMessage(
         { type: 'loadSmc2Buffer', buffer: lastBuffer, filename: lastFilename },
@@ -814,6 +853,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       );
     }
   });
+  window.addEventListener('beforeunload', clearBlobUrl);
 
   if (open3dBtn) {
     open3dBtn.addEventListener('click', function() {

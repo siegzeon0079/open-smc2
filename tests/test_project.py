@@ -200,24 +200,9 @@ def _modern_nx1p2_fixture() -> bytes:
         ]
     )
 
-    slwd_vars = "\n".join(
-        [
-            "[SLWD version=1.0]",
-            "_EN=Variables",
-            "+GN=VAR_INPUT\tGA=InputOutput\tGVT=EdgeInputOutputGroup",
-            "++D=BOOL\tN=Enable\tOrd=0\tRO=1\tG=VAR_INPUT\tCom=Enable command",
-            "++D=INT\tN=Setpoint\tOrd=1\tG=VAR_INPUT\tIV=42",
-        ]
-    )
+    slwd_vars = "[SLWD version=1.0]\n_EN=Variables\n+GN=VAR_INPUT\tGA=InputOutput\tGVT=EdgeInputOutputGroup\n++D=BOOL\tN=Enable\tOrd=0\tRO=1\tG=VAR_INPUT\tCom=Enable command\n++D=INT\tN=Setpoint\tOrd=1\tG=VAR_INPUT\tIV=42"
 
-    slwd_non_vars = "\n".join(
-        [
-            "[SLWD version=1.0]",
-            "_EN=It",
-            "+GN=IGNORED",
-            "++D=INT\tN=ShouldSkip\tG=IGNORED",
-        ]
-    )
+    slwd_non_vars = "[SLWD version=1.0]\n_EN=It\n+GN=IGNORED\n++D=INT\tN=ShouldSkip\tG=IGNORED"
 
     st_fb_xml = """<?xml version="1.0" encoding="utf-8"?>
 <StructuredTextModel>

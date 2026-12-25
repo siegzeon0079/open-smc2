@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.3.3] - 2026-12-25
+
+### Fixed
+- Prevented GitHub Pages iframe inception by rendering loaded dossiers from Blob URLs, synchronized outer dark theme state with dossier theme changes, and enabled live EN/ES re-rendering for loaded `.smc2` buffers.
+
 ## [0.3.2] - 2026-12-25
 
 ### Added

@@ -1,9 +1,14 @@
 """Clean-room, stdlib-only offline inspector for Omron Sysmac Studio (.smc2) projects."""
 
 from .csv_export import export_hardware_csv, export_variables_csv, export_xref_csv
-from .diff import ChangeItem, Smc2DiffResult, diff_projects, render_diff_html, render_diff_markdown
+from .diff import (
+    ChangeItem,
+    Smc2DiffResult,
+    diff_projects,
+    render_diff_html,
+    render_diff_markdown,
+)
 from .html_dossier import render_html_dossier
-from .plcopen import export_plcopen_xml
 from .ladder_ast import (
     LadderBranch,
     LadderNode,
@@ -13,7 +18,7 @@ from .ladder_ast import (
     parse_pou_ladder,
 )
 from .ladder_svg import render_rung_svg, render_section_svgs
-from .xref import XRefEntry, XRefUse, build_xref
+from .plcopen import export_plcopen_xml
 from .project import (
     AxisInfo,
     DataTypeInfo,
@@ -28,11 +33,11 @@ from .project import (
     VariableInfo,
     load_smc2,
 )
+from .xref import XRefEntry, XRefUse, build_xref
 
-__version__ = "0.3.2"
+__version__ = "0.3.3"
 
 __all__ = [
-    "__version__",
     "AxisInfo",
     "ChangeItem",
     "DataTypeInfo",
@@ -52,6 +57,7 @@ __all__ = [
     "VariableInfo",
     "XRefEntry",
     "XRefUse",
+    "__version__",
     "build_xref",
     "diff_projects",
     "export_hardware_csv",

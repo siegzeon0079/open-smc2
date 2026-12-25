@@ -6,6 +6,8 @@ import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from test_project import _classic_nj301_fixture, _modern_nx1p2_fixture
+
 from open_smc2 import (
     AxisInfo,
     DataTypeInfo,
@@ -25,7 +27,6 @@ from open_smc2 import (
     render_diff_html,
     render_diff_markdown,
 )
-from test_project import _classic_nj301_fixture, _modern_nx1p2_fixture
 
 
 def _sample_project() -> Smc2Project:

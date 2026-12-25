@@ -8,11 +8,12 @@ import tempfile
 from html.parser import HTMLParser
 from pathlib import Path
 
+from test_project import _classic_nj301_fixture, _modern_nx1p2_fixture
+
 from open_smc2 import (
     AxisInfo,
     DataTypeInfo,
     DeviceInfo,
-    HmiInventory,
     PouInfo,
     Scene3DInfo,
     ServoInfo,
@@ -22,7 +23,6 @@ from open_smc2 import (
     cli,
     render_html_dossier,
 )
-from test_project import _classic_nj301_fixture, _modern_nx1p2_fixture
 
 
 def _sample_nj301_project() -> Smc2Project:
@@ -192,6 +192,9 @@ def test_generated_pages_index_has_valid_inline_javascript(tmp_path: Path) -> No
     index = (out_dir / "index.html").read_text(encoding="utf-8")
 
     assert "'import json, sys, zipfile\\n'" in index
+    assert "URL.createObjectURL" in index
+    assert "viewer.srcdoc =" not in index
+    assert "dossierThemeChanged" in index
 
     parser = _PagesHTMLParser()
     parser.feed(index)
@@ -207,3 +210,11 @@ def test_generated_pages_index_has_valid_inline_javascript(tmp_path: Path) -> No
                 subprocess.run([node, "--check", str(js_path)], capture_output=True, text=True, check=True)
             finally:
                 js_path.unlink(missing_ok=True)
+
+
+def test_dossier_smooth_scroll_and_theme_postmessage() -> None:
+    dossier = render_html_dossier(Smc2Project(solution_name="Synthetic"), lang="en")
+
+    assert ".sidebar a[href^=\"#\"]" in dossier
+    assert "scrollIntoView" in dossier
+    assert "dossierThemeChanged" in dossier

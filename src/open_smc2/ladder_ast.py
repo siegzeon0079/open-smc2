@@ -22,7 +22,7 @@ def _local_tag(tag: str) -> str:
 
 def _elem_type_attr(elem: ET.Element) -> str:
     for key, val in elem.attrib.items():
-        if key == "type" or key.endswith("}type") or key.endswith(":type"):
+        if key == "type" or key.endswith(("}type", ":type")):
             return val
     return ""
 

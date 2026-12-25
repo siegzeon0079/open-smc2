@@ -35,7 +35,7 @@ def _parse_bool(value: str | None) -> bool:
 def _elem_type_attr(elem: ET.Element) -> str:
     """Return an XML Schema instance type attribute (e.g. i:type or xsi:type)."""
     for key, val in elem.attrib.items():
-        if key == "type" or key.endswith("}type") or key.endswith(":type"):
+        if key == "type" or key.endswith(("}type", ":type")):
             return val
     return ""
 
@@ -402,7 +402,7 @@ def _parse_slwd_variables(text: str) -> list[VariableInfo]:
             return []
         if not is_variables:
             # Guard against non-variable SLWD files that never declare _EN=Variables.
-            if line.startswith("+") or line.startswith("++"):
+            if line.startswith(("+", "++")):
                 return []
             continue
         if line.startswith("+GN="):

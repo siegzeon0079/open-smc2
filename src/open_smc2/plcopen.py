@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .ladder_ast import parse_pou_ladder
 from .project import DataTypeInfo, PouInfo, Smc2Project, VariableInfo
@@ -180,7 +180,7 @@ def export_plcopen_xml(project: Smc2Project) -> str:
     ET.register_namespace("xhtml", XHTML_NS)
 
     root = ET.Element(f"{{{PLCOPEN_NS}}}project")
-    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    now_iso = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S")
 
     _el(
         root,

@@ -8,7 +8,6 @@ from typing import Any
 
 from .ladder_ast import parse_pou_ladder
 from .ladder_svg import render_rung_svg
-from .xref import XRefEntry, build_xref
 from .project import (
     AxisInfo,
     DataTypeInfo,
@@ -19,6 +18,7 @@ from .project import (
     TaskInfo,
     VariableInfo,
 )
+from .xref import XRefEntry, build_xref
 
 I18N: dict[str, dict[str, str]] = {
     "en": {
@@ -752,9 +752,23 @@ _JS = """
   if (themeBtn) {
     themeBtn.addEventListener('click', function() {
       var cur = document.documentElement.getAttribute('data-theme') || 'light';
-      document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+      var next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'dossierThemeChanged', theme: next }, '*');
+      }
     });
   }
+
+  document.querySelectorAll('.sidebar a[href^="#"]').forEach(function(link) {
+    link.addEventListener('click', function(e) {
+      var id = link.getAttribute('href').slice(1);
+      var target = document.getElementById(id);
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
 
   var pouKind = 'All';
   var pouSearch = '';

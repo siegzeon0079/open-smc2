@@ -67,14 +67,14 @@ def _render_lad_svg(rung: LadderRung) -> str:
     left_rail_x = _PAD_X - 8
     right_rail_x = width - _PAD_X + 8
     parts: list[str] = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
+        (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
         f'width="{width}" height="{height}" class="ladder-svg ladder-lad" role="img" '
-        f'aria-label="Rung {rung.number} LAD">',
+        f'aria-label="Rung {rung.number} LAD">'),
         f'<rect x="0" y="0" width="{width}" height="{height}" fill="var(--surface, #ffffff)" rx="4"/>',
-        f'<line x1="{left_rail_x}" y1="10" x2="{left_rail_x}" y2="{height - 10}" '
-        'stroke="var(--ink, #1f242c)" stroke-width="2.5"/>',
-        f'<line x1="{right_rail_x}" y1="10" x2="{right_rail_x}" y2="{height - 10}" '
-        'stroke="var(--ink, #1f242c)" stroke-width="2.5"/>',
+        (f'<line x1="{left_rail_x}" y1="10" x2="{left_rail_x}" y2="{height - 10}" '
+        'stroke="var(--ink, #1f242c)" stroke-width="2.5"/>'),
+        (f'<line x1="{right_rail_x}" y1="10" x2="{right_rail_x}" y2="{height - 10}" '
+        'stroke="var(--ink, #1f242c)" stroke-width="2.5"/>'),
     ]
 
     # Parallel branch rails (VLs)
@@ -219,9 +219,9 @@ def _render_fbd_svg(rung: LadderRung) -> str:
     mid_y = height // 2
 
     parts: list[str] = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
+        (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
         f'width="{width}" height="{height}" class="ladder-svg ladder-fbd" role="img" '
-        f'aria-label="Rung {rung.number} FBD">',
+        f'aria-label="Rung {rung.number} FBD">'),
         f'<rect x="0" y="0" width="{width}" height="{height}" fill="var(--surface, #ffffff)" rx="4"/>',
     ]
 

@@ -337,6 +337,7 @@ _INDEX_HTML = """<!DOCTYPE html>
       <button type="button" class="btn" data-lang="es">ES</button>
     </div>
     <a class="link-btn" href="demo.html">Open Demo Dossier</a>
+    <button type="button" class="btn" id="open-3d" hidden>Open in 3D Viewer</button>
     <button type="button" class="btn" id="dl-html" disabled>Download HTML</button>
     <button type="button" class="btn" id="dl-json" disabled>Download JSON</button>
   </div>
@@ -363,12 +364,15 @@ _INDEX_HTML = """<!DOCTYPE html>
   var lastHtml = '';
   var lastJson = '';
   var lastBaseName = 'dossier';
+  var lastBuffer = null;
+  var lastFilename = '';
   var selectedLang = 'en';
 
   var dropzone = document.getElementById('dropzone');
   var fileInput = document.getElementById('file-input');
   var statusEl = document.getElementById('status');
   var viewer = document.getElementById('viewer');
+  var open3dBtn = document.getElementById('open-3d');
   var dlHtmlBtn = document.getElementById('dl-html');
   var dlJsonBtn = document.getElementById('dl-json');
 
@@ -395,8 +399,7 @@ _INDEX_HTML = """<!DOCTYPE html>
       var pkgBytes = new Uint8Array(await resp.arrayBuffer());
       pyodide.FS.writeFile('/tmp/open_smc2_pkg.zip', pkgBytes);
       await pyodide.runPythonAsync(
-        'import json
-import sys, zipfile\n' +
+        'import json, sys, zipfile\n' +
         'with zipfile.ZipFile("/tmp/open_smc2_pkg.zip", "r") as zf:\n' +
         '    zf.extractall("/tmp/open_smc2_src")\n' +
         'if "/tmp/open_smc2_src" not in sys.path:\n' +
@@ -415,20 +418,24 @@ import sys, zipfile\n' +
     try {
       var pyodide = await initPyodide();
       setStatus('Inspecting ' + file.name + '...');
-      var buf = new Uint8Array(await file.arrayBuffer());
+      var rawBuf = await file.arrayBuffer();
+      lastBuffer = rawBuf;
+      lastFilename = file.name;
+      var buf = new Uint8Array(rawBuf);
       pyodide.globals.set('_smc2_bytes', buf);
       pyodide.globals.set('_selected_lang', selectedLang);
       var resultJson = await pyodide.runPythonAsync(
         '_proj = load_smc2(bytes(_smc2_bytes))\n' +
         '_html = render_html_dossier(_proj, lang=str(_selected_lang))\n' +
         '_data = json.dumps(_proj.to_dict(), indent=2)\n' +
-        'json.dumps({"html": _html, "json": _data})\n'
+        'json.dumps({"html": _html, "json": _data, "has3d": bool(_proj.scene_3d.present)})\n'
       );
       var parsed = JSON.parse(resultJson);
       lastHtml = parsed.html;
       lastJson = parsed.json;
       viewer.srcdoc = lastHtml;
       viewer.style.display = 'block';
+      if (open3dBtn) open3dBtn.hidden = !parsed.has3d;
       dlHtmlBtn.disabled = false;
       dlJsonBtn.disabled = false;
       setStatus('Loaded ' + file.name + ' successfully.');
@@ -447,6 +454,27 @@ import sys, zipfile\n' +
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+  }
+
+  window.addEventListener('message', function(ev) {
+    if (ev.data && ev.data.type === 'requestSmc2Buffer' && lastBuffer && viewer.contentWindow) {
+      viewer.contentWindow.postMessage(
+        { type: 'loadSmc2Buffer', buffer: lastBuffer, filename: lastFilename },
+        '*'
+      );
+    }
+  });
+
+  if (open3dBtn) {
+    open3dBtn.addEventListener('click', function() {
+      if (!viewer.contentWindow || !lastBuffer) return;
+      var launch = viewer.contentDocument && viewer.contentDocument.getElementById('launch-3d-btn');
+      if (launch && !launch.disabled) launch.click();
+      viewer.contentWindow.postMessage(
+        { type: 'loadSmc2Buffer', buffer: lastBuffer, filename: lastFilename },
+        '*'
+      );
+    });
   }
 
   dlHtmlBtn.addEventListener('click', function() {

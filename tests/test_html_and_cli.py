@@ -76,7 +76,7 @@ def test_render_html_dossier_sections_and_escaping() -> None:
     assert "R88D-KN01H-ECT" in html_out
     assert "PrimaryTask" in html_out
     assert "3D Scene Inventory" in html_out
-    assert "Wave 2" in html_out
+    assert "Launch 3D Viewer" in html_out
     assert "Sample non-fatal warning" in html_out
 
 

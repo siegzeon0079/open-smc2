@@ -15,7 +15,7 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 
 ## OS2 — Symbols, POUs & Structure
 - [x] `OS2.1` — Dual XML/NDJSON Ladder AST, LAD/FBD SVG renderer, and multi-section POUs
-- [ ] `OS2.2` — Program organization units (POU) and task metadata
+- [x] `OS2.2` — Cross-Reference matrix and lazy 3D viewer postMessage bridge
 
 ## OS3 — Static Site & Parity Release
 - [ ] `OS3.1` — Static site builder (`scripts/build_pages.py`) for GitHub Pages

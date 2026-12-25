@@ -10,6 +10,7 @@ from .ladder_ast import (
     parse_pou_ladder,
 )
 from .ladder_svg import render_rung_svg, render_section_svgs
+from .xref import XRefEntry, XRefUse, build_xref
 from .project import (
     AxisInfo,
     DataTypeInfo,
@@ -44,6 +45,9 @@ __all__ = [
     "Smc2Project",
     "TaskInfo",
     "VariableInfo",
+    "XRefEntry",
+    "XRefUse",
+    "build_xref",
     "load_smc2",
     "parse_ladder",
     "parse_pou_ladder",

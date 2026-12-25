@@ -653,7 +653,6 @@ def _parse_xml_member(
         return
 
     if root_tag.endswith("MachinePersistRootModel"):
-        project.scene_3d.present = True
         for el in root.iter():
             if _local_tag(el.tag) == "AxisNames":
                 for child in el:
@@ -774,16 +773,12 @@ def load_smc2(source: str | Path | bytes | BinaryIO) -> Smc2Project:
             elif suffix == ".cxil2":
                 continue
             elif suffix == ".obj":
-                project.scene_3d.present = True
                 project.scene_3d.obj_count += 1
             elif suffix == ".mtl":
-                project.scene_3d.present = True
                 project.scene_3d.mtl_count += 1
             elif suffix == ".extobj":
-                project.scene_3d.present = True
                 project.scene_3d.extobj_count += 1
             elif suffix == ".hulobj":
-                project.scene_3d.present = True
                 project.scene_3d.hulobj_count += 1
             elif suffix == ".xaml":
                 project.hmi.present = True
@@ -829,5 +824,9 @@ def load_smc2(source: str | Path | bytes | BinaryIO) -> Smc2Project:
                 zipfile.BadZipFile,
             ) as exc:
                 project.warnings.append(f"Failed to parse member {info.filename}: {exc}")
+
+        project.scene_3d.present = (
+            project.scene_3d.obj_count > 0 or bool(project.scene_3d.axis_names)
+        )
 
     return project

@@ -7,6 +7,7 @@ from typing import Any
 
 from .ladder_ast import parse_pou_ladder
 from .ladder_svg import render_rung_svg
+from .xref import XRefEntry, build_xref
 from .project import (
     AxisInfo,
     DataTypeInfo,
@@ -27,6 +28,7 @@ I18N: dict[str, dict[str, str]] = {
         "nav_pous": "POUs",
         "nav_globals": "Global Variables",
         "nav_datatypes": "Data Types",
+        "nav_xref": "Cross-Reference",
         "nav_hardware": "Hardware & Motion",
         "nav_tasks": "Tasks",
         "nav_hmi": "NA-HMI",
@@ -108,6 +110,13 @@ I18N: dict[str, dict[str, str]] = {
         "scene_hulobj": ".hulobj Hulls",
         "scene_axes": "Scene Axis Names",
         "scene_wave2_note": "Interactive 3D scene embedding arrives in Wave 2 via smc2-3d-viewer.",
+        "sec_xref": "Cross-Reference (XRef)",
+        "xref_search_placeholder": "Filter symbols, POUs, or scope...",
+        "xref_reads": "R",
+        "xref_writes": "W",
+        "xref_calls": "CALL",
+        "launch_3d_viewer": "Launch 3D Viewer",
+        "focus_in_3d": "Focus in 3D",
         "sec_warnings": "Parser Warnings",
         "empty_none": "No items recorded.",
         "flag_retain": "RETAIN",
@@ -469,6 +478,57 @@ def _render_axes_table(axes: list[AxisInfo], t: dict[str, str]) -> str:
     )
 
 
+def _render_xref_section(xref_entries: list[XRefEntry], t: dict[str, str]) -> str:
+    if not xref_entries:
+        body = f'<p class="empty-msg">{_esc(t.get("empty_none", "No items recorded."))}</p>'
+    else:
+        rows: list[str] = []
+        for entry in xref_entries:
+            search_val = _esc(
+                f"{entry.symbol} {entry.data_type} {entry.scope} "
+                f"{' '.join(u.pou_name for u in entry.uses)}".lower()
+            )
+            use_items = "".join(
+                f'<li class="mono">{_esc(u.pou_name)} &middot; {_esc(u.section_name)} '
+                f'&middot; {_esc(u.rung_or_line)} &middot; '
+                f'<span class="badge {"badge-warn" if u.access in ("W", "RW") else ("badge-accent" if u.access == "CALL" else "badge-info")}">'
+                f'{_esc(u.access)}</span></li>'
+                for u in entry.uses
+            )
+            rows.append(
+                f'<tr data-search="{search_val}">'
+                f'<td class="mono"><strong>{_esc(entry.symbol)}</strong></td>'
+                f'<td class="mono">{_esc(entry.data_type) or "-"}</td>'
+                f'<td class="mono">{_esc(entry.scope) or "-"}</td>'
+                f'<td><span class="badge badge-info">{_esc(t.get("xref_reads", "R"))} {entry.reads}</span> '
+                f'<span class="badge badge-warn">{_esc(t.get("xref_writes", "W"))} {entry.writes}</span> '
+                f'<span class="badge badge-accent">{_esc(t.get("xref_calls", "CALL"))} {entry.calls}</span></td>'
+                f'<td><details class="disclosure"><summary>{len(entry.uses)} uses</summary>'
+                f'<ul class="xref-uses">{use_items}</ul></details></td>'
+                "</tr>"
+            )
+        body = (
+            '<div class="table-wrap"><table class="data-table" id="xref-table">'
+            "<thead><tr>"
+            f'<th>{_esc(t["col_name"])}</th>'
+            f'<th>{_esc(t["col_type"])}</th>'
+            "<th>Scope</th>"
+            "<th>Counts</th>"
+            "<th>Usages</th>"
+            "</tr></thead>"
+            f'<tbody>{"".join(rows)}</tbody></table></div>'
+        )
+    return (
+        '<section class="section" id="xref">'
+        f'<h2>{_esc(t.get("sec_xref", "Cross-Reference (XRef)"))} ({len(xref_entries)})</h2>'
+        '<div class="toolbar">'
+        f'<input type="search" class="search-input" id="xref-search" placeholder="{_esc(t.get("xref_search_placeholder", "Filter symbols, POUs, or scope..."))}">'
+        "</div>"
+        f"{body}"
+        "</section>"
+    )
+
+
 def _render_tasks_table(tasks: list[TaskInfo], t: dict[str, str]) -> str:
     if not tasks:
         return f'<p class="empty-msg">{_esc(t["empty_none"])}</p>'
@@ -663,6 +723,10 @@ body {
 .rung-comment { font-size: 12px; color: var(--muted); font-style: italic; }
 .rung-svg-wrap { overflow-x: auto; }
 .ladder-svg { max-width: 100%; height: auto; display: block; }
+.xref-uses { margin: 4px 0 0; padding-left: 16px; font-size: 12px; }
+.xref-uses li { margin-bottom: 2px; }
+.viewer3d-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.viewer3d-frame { width: 100%; height: 520px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); margin-top: 10px; }
 @media (max-width: 820px) {
   .layout { grid-template-columns: 1fr; }
   .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
@@ -728,6 +792,64 @@ _JS = """
   }
   wireTableFilter('globals-table', 'globals-search', 'toggle-ctrl-vars');
   wireTableFilter('datatypes-table', 'datatypes-search', 'toggle-ctrl-types');
+  wireTableFilter('xref-table', 'xref-search', null);
+
+  var viewerFrame = null;
+  var pendingBufferMsg = null;
+  var launchBtn = document.getElementById('launch-3d-btn');
+  var mountEl = document.getElementById('viewer3d-mount');
+
+  function sendToViewer(msg) {
+    if (viewerFrame && viewerFrame.contentWindow) {
+      viewerFrame.contentWindow.postMessage(msg, '*');
+    }
+  }
+
+  window.addEventListener('message', function(ev) {
+    var data = ev.data;
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'smc2ViewerReady' && pendingBufferMsg) {
+      sendToViewer(pendingBufferMsg);
+      pendingBufferMsg = null;
+    } else if (data.type === 'loadSmc2Buffer' && data.buffer) {
+      if (viewerFrame && viewerFrame.contentWindow) {
+        sendToViewer(data);
+      } else {
+        pendingBufferMsg = data;
+      }
+    }
+  });
+
+  if (launchBtn && mountEl) {
+    launchBtn.addEventListener('click', function() {
+      var url = launchBtn.getAttribute('data-viewer-url');
+      if (!viewerFrame && url) {
+        viewerFrame = document.createElement('iframe');
+        viewerFrame.src = url;
+        viewerFrame.className = 'viewer3d-frame';
+        viewerFrame.title = 'smc2-3d-viewer';
+        viewerFrame.addEventListener('load', function() {
+          if (pendingBufferMsg) {
+            sendToViewer(pendingBufferMsg);
+            pendingBufferMsg = null;
+          }
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'requestSmc2Buffer' }, '*');
+          }
+        });
+        mountEl.innerHTML = '';
+        mountEl.appendChild(viewerFrame);
+        launchBtn.disabled = true;
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-focus-axis]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var axisName = btn.getAttribute('data-focus-axis');
+      if (axisName) sendToViewer({ type: 'focusAxis', axisName: axisName });
+    });
+  });
 
   document.querySelectorAll('.ladder-section').forEach(function(sec) {
     var btns = sec.querySelectorAll('[data-lad-mode]');
@@ -746,10 +868,15 @@ _JS = """
 """
 
 
-def render_html_dossier(project: Smc2Project, lang: str = "en") -> str:
+def render_html_dossier(
+    project: Smc2Project,
+    lang: str = "en",
+    viewer_url: str = "https://siegzeon0079.github.io/smc2-3d-viewer/",
+) -> str:
     """Render a self-contained, offline ISA-101 HTML dossier for an Smc2Project."""
     t = _tr(lang)
     all_pous = list(project.programs) + list(project.function_blocks) + list(project.functions)
+    xref_entries = build_xref(project)
     total_rungs = sum(p.rung_count for p in all_pous)
     pou_var_count = sum(len(p.variables) for p in all_pous)
     user_dt_count = sum(1 for dt in project.data_types if not dt.is_controller_defined)
@@ -806,6 +933,11 @@ def render_html_dossier(project: Smc2Project, lang: str = "en") -> str:
     scene_section = ""
     if project.scene_3d.present:
         axis_list = ", ".join(project.scene_3d.axis_names) or "-"
+        focus_buttons = "".join(
+            f'<button type="button" class="btn" data-focus-axis="{_esc(ax)}">'
+            f'{_esc(t.get("focus_in_3d", "Focus in 3D"))}: {_esc(ax)}</button>'
+            for ax in project.scene_3d.axis_names
+        )
         scene_section = (
             '<section class="section" id="scene3d">'
             f'<h2>{_esc(t["sec_scene3d"])}</h2>'
@@ -816,7 +948,12 @@ def render_html_dossier(project: Smc2Project, lang: str = "en") -> str:
             f'<div class="stat-box"><div class="kpi-label">{_esc(t["scene_hulobj"])}</div><div class="kpi-value">{project.scene_3d.hulobj_count}</div></div>'
             "</div>"
             f'<p><strong>{_esc(t["scene_axes"])}:</strong> <span class="mono">{_esc(axis_list)}</span></p>'
-            f'<p class="muted">{_esc(t["scene_wave2_note"])}</p>'
+            '<div class="viewer3d-actions">'
+            f'<button type="button" class="btn active" id="launch-3d-btn" data-viewer-url="{_esc(viewer_url)}">'
+            f'{_esc(t.get("launch_3d_viewer", "Launch 3D Viewer"))}</button>'
+            f"{focus_buttons}"
+            "</div>"
+            '<div id="viewer3d-mount"></div>'
             "</section>"
         )
 
@@ -855,6 +992,7 @@ def render_html_dossier(project: Smc2Project, lang: str = "en") -> str:
       <a href="#pous">{_esc(t["nav_pous"])} ({len(all_pous)})</a>
       <a href="#globals">{_esc(t["nav_globals"])} ({len(project.global_variables)})</a>
       <a href="#datatypes">{_esc(t["nav_datatypes"])} ({user_dt_count})</a>
+      <a href="#xref">{_esc(t.get("nav_xref", "Cross-Reference"))} ({len(xref_entries)})</a>
       <a href="#hardware">{_esc(t["nav_hardware"])}</a>
       <a href="#tasks">{_esc(t["nav_tasks"])} ({len(project.tasks)})</a>
       {nav_hmi}
@@ -911,6 +1049,8 @@ def render_html_dossier(project: Smc2Project, lang: str = "en") -> str:
       </div>
       {datatypes_html}
     </section>
+
+    {_render_xref_section(xref_entries, t)}
 
     <section class="section" id="hardware">
       <h2>{_esc(t["sec_hardware"])}</h2>

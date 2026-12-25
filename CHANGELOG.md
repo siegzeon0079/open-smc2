@@ -2,6 +2,12 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.4.3] - 2026-12-25
+
+### Added
+- `OS4.2`: Added browser-side `Semantic Diff (2 Files)` header button and collapsible `#diff-bar` drawer (`Before .smc2` / `After .smc2`, `Compare`, `Close`) powered by Pyodide `diff_projects` and `render_diff_html` with full EN/ES UI translations.
+- Added Row 2 `plcopen.xml` (`#dl-plcopen`) export pill powered by `export_plcopen_xml` (downloads `<base>_plcopen.xml`).
+
 ## [0.4.2] - 2026-12-25
 
 ### Added

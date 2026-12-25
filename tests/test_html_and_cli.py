@@ -202,6 +202,11 @@ def test_generated_pages_index_has_valid_inline_javascript(tmp_path: Path) -> No
     assert "URL.createObjectURL" in index
     assert "viewer.srcdoc =" not in index
     assert "dossierThemeChanged" in index
+    assert 'id="btn-diff"' in index
+    assert 'id="dl-plcopen"' in index
+    assert "diff_projects" in index
+    assert "render_diff_html" in index
+    assert "export_plcopen_xml" in index
 
     parser = _PagesHTMLParser()
     parser.feed(index)

@@ -714,6 +714,32 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   }
 
   #dropzone.dragover { border-color: var(--accent-active); background: var(--accent-active-bg); }
+  #diff-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+  }
+  #diff-bar.open { display: flex; }
+  .diff-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-secondary); }
+  .diff-field input[type="file"] { font-size: 12px; color: var(--ink-primary); max-width: 220px; }
+  .diff-actions { display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary {
+    border: 1px solid var(--accent-active);
+    background: var(--accent-active);
+    color: #fff;
+    padding: 4px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn-primary:hover { filter: brightness(0.95); }
   .status { font-size: 12px; color: var(--ink-secondary); }
   footer {
     background: var(--bg-surface);
@@ -739,6 +765,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     <span class="privacy-pill" id="hdr-subtitle">100% Local in Your Browser (WebAssembly) — Files Never Leave Your Device</span>
   </div>
   <div class="actions">
+    <button type="button" class="btn hdr-btn" id="btn-diff">Semantic Diff (2 Files)</button>
     <div class="pill-group" aria-label="Layout">
       <button type="button" class="btn active" data-layout-btn="classic" id="btn-layout-classic">Classic</button>
       <button type="button" class="btn" data-layout-btn="compact" id="btn-layout-compact">Compact</button>
@@ -766,6 +793,15 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       <button type="button" class="btn" id="open-3d" hidden>3D Viewer</button>
       <button type="button" class="btn" id="dl-html" disabled>dossier.html</button>
       <button type="button" class="btn" id="dl-json" disabled>project.json</button>
+      <button type="button" class="btn export-btn" id="dl-plcopen" disabled>plcopen.xml</button>
+    </div>
+  </div>
+  <div id="diff-bar" aria-label="Semantic Diff">
+    <label class="diff-field"><span id="diff-before-label">Before .smc2</span> <input type="file" id="diff-before" accept=".smc2,.zip"></label>
+    <label class="diff-field"><span id="diff-after-label">After .smc2</span> <input type="file" id="diff-after" accept=".smc2,.zip"></label>
+    <div class="diff-actions">
+      <button type="button" class="btn-primary" id="btn-run-diff">Compare</button>
+      <button type="button" class="btn hdr-btn" id="btn-close-diff">Close</button>
     </div>
   </div>
   <div class="status" id="status">Ready. Select a built-in demo or drop a .smc2 file (Pyodide loads on first file inspection).</div>
@@ -790,6 +826,12 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       open3d: '3D Viewer',
       dlHtml: 'dossier.html',
       dlJson: 'project.json',
+      dlPlcopen: 'plcopen.xml',
+      diffBtn: 'Semantic Diff (2 Files)',
+      diffBefore: 'Before .smc2',
+      diffAfter: 'After .smc2',
+      diffRun: 'Compare',
+      diffClose: 'Close',
       dropLabel: 'Drop a .smc2 archive here, or click to select',
       dropSub: 'Files stay entirely inside your browser — nothing is uploaded.',
       demoSt: 'ST Only',
@@ -806,6 +848,12 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       open3d: 'Visor 3D',
       dlHtml: 'dossier.html',
       dlJson: 'project.json',
+      dlPlcopen: 'plcopen.xml',
+      diffBtn: 'Diferencia semántica (2 archivos)',
+      diffBefore: 'Antes .smc2',
+      diffAfter: 'Después .smc2',
+      diffRun: 'Comparar',
+      diffClose: 'Cerrar',
       dropLabel: 'Arrastre un archivo .smc2 aquí o haga clic para seleccionar',
       dropSub: 'Los archivos permanecen en su navegador — no se sube nada.',
       demoSt: 'Solo ST',
@@ -818,6 +866,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   var pyodideReady = null;
   var lastHtml = '';
   var lastJson = '';
+  var lastPlcopen = '';
   var lastBaseName = 'dossier';
   var lastBuffer = null;
   var lastFilename = '';
@@ -844,6 +893,13 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   var open3dBtn = document.getElementById('open-3d');
   var dlHtmlBtn = document.getElementById('dl-html');
   var dlJsonBtn = document.getElementById('dl-json');
+  var dlPlcopenBtn = document.getElementById('dl-plcopen');
+  var btnDiff = document.getElementById('btn-diff');
+  var diffBar = document.getElementById('diff-bar');
+  var diffBeforeInput = document.getElementById('diff-before');
+  var diffAfterInput = document.getElementById('diff-after');
+  var btnRunDiff = document.getElementById('btn-run-diff');
+  var btnCloseDiff = document.getElementById('btn-close-diff');
 
   function syncViewerPrefs() {
     if (!viewer.contentWindow) return;
@@ -892,6 +948,14 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     open3dBtn.textContent = t.open3d;
     dlHtmlBtn.textContent = t.dlHtml;
     dlJsonBtn.textContent = t.dlJson;
+    if (dlPlcopenBtn) dlPlcopenBtn.textContent = t.dlPlcopen;
+    if (btnDiff) btnDiff.textContent = t.diffBtn;
+    var diffBeforeLbl = document.getElementById('diff-before-label');
+    if (diffBeforeLbl) diffBeforeLbl.textContent = t.diffBefore;
+    var diffAfterLbl = document.getElementById('diff-after-label');
+    if (diffAfterLbl) diffAfterLbl.textContent = t.diffAfter;
+    if (btnRunDiff) btnRunDiff.textContent = t.diffRun;
+    if (btnCloseDiff) btnCloseDiff.textContent = t.diffClose;
     document.getElementById('dropzone-label').textContent = t.dropLabel;
     document.getElementById('dropzone-sub').textContent = t.dropSub;
     document.getElementById('demo-st').textContent = t.demoSt;
@@ -958,7 +1022,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
         '    zf.extractall("/tmp/open_smc2_src")\n' +
         'if "/tmp/open_smc2_src" not in sys.path:\n' +
         '    sys.path.insert(0, "/tmp/open_smc2_src")\n' +
-        'from open_smc2 import load_smc2, render_html_dossier\n'
+        'from open_smc2 import diff_projects, export_plcopen_xml, load_smc2, render_diff_html, render_html_dossier\n'
       );
       return pyodide;
     })();
@@ -991,11 +1055,13 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       '_proj = load_smc2(bytes(_smc2_bytes))\n' +
       '_html = render_html_dossier(_proj, lang=str(_selected_lang))\n' +
       '_data = json.dumps(_proj.to_dict(), indent=2)\n' +
-      'json.dumps({"html": _html, "json": _data, "has3d": bool(_proj.scene_3d.present)})\n'
+      '_plcopen = export_plcopen_xml(_proj)\n' +
+      'json.dumps({"html": _html, "json": _data, "plcopen": _plcopen, "has3d": bool(_proj.scene_3d.present)})\n'
     );
     var parsed = JSON.parse(resultJson);
     lastHtml = parsed.html;
     lastJson = parsed.json;
+    lastPlcopen = parsed.plcopen;
     hasLoadedContent = true;
     showLoadedHtml();
     viewer.style.display = 'block';
@@ -1003,6 +1069,44 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     if (open3dBtn) open3dBtn.hidden = !parsed.has3d;
     dlHtmlBtn.disabled = false;
     dlJsonBtn.disabled = false;
+    if (dlPlcopenBtn) dlPlcopenBtn.disabled = false;
+  }
+
+  async function runSemanticDiff() {
+    var f1 = diffBeforeInput && diffBeforeInput.files ? diffBeforeInput.files[0] : null;
+    var f2 = diffAfterInput && diffAfterInput.files ? diffAfterInput.files[0] : null;
+    if (!f1 || !f2) {
+      setStatus('Select both Before and After .smc2 archives to compare.');
+      return;
+    }
+    try {
+      var pyodide = await initPyodide();
+      setStatus('Comparing ' + f1.name + ' vs ' + f2.name + '...');
+      var b1 = new Uint8Array(await f1.arrayBuffer());
+      var b2 = new Uint8Array(await f2.arrayBuffer());
+      pyodide.globals.set('_b1', b1);
+      pyodide.globals.set('_b2', b2);
+      pyodide.globals.set('_selected_lang', selectedLang);
+      var diffHtml = await pyodide.runPythonAsync(
+        'render_diff_html(diff_projects(load_smc2(bytes(_b1)), load_smc2(bytes(_b2))), lang=str(_selected_lang))\n'
+      );
+      lastHtml = diffHtml;
+      lastJson = '';
+      lastPlcopen = '';
+      lastBaseName = 'semantic_diff';
+      isViewingUserFile = false;
+      hasLoadedContent = true;
+      showLoadedHtml();
+      viewer.style.display = 'block';
+      document.querySelectorAll('[data-demo]').forEach(function(b) { b.classList.remove('active'); });
+      if (open3dBtn) open3dBtn.hidden = true;
+      dlHtmlBtn.disabled = false;
+      dlJsonBtn.disabled = true;
+      if (dlPlcopenBtn) dlPlcopenBtn.disabled = true;
+      setStatus('Semantic diff ready: ' + f1.name + ' -> ' + f2.name);
+    } catch (err) {
+      setStatus('Diff error: ' + err.message);
+    }
   }
 
   function downloadText(content, filename, mime) {
@@ -1065,6 +1169,28 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   dlJsonBtn.addEventListener('click', function() {
     if (lastJson) downloadText(lastJson, lastBaseName + '.json', 'application/json;charset=utf-8');
   });
+  if (dlPlcopenBtn) {
+    dlPlcopenBtn.addEventListener('click', function() {
+      if (lastPlcopen) downloadText(lastPlcopen, lastBaseName + '_plcopen.xml', 'application/xml;charset=utf-8');
+    });
+  }
+  if (btnDiff && diffBar) {
+    btnDiff.addEventListener('click', function() {
+      var isOpen = diffBar.classList.toggle('open');
+      btnDiff.classList.toggle('active', isOpen);
+    });
+  }
+  if (btnCloseDiff && diffBar) {
+    btnCloseDiff.addEventListener('click', function() {
+      diffBar.classList.remove('open');
+      if (btnDiff) btnDiff.classList.remove('active');
+    });
+  }
+  if (btnRunDiff) {
+    btnRunDiff.addEventListener('click', function() {
+      runSemanticDiff();
+    });
+  }
 
   dropzone.addEventListener('click', function() { fileInput.click(); });
   fileInput.addEventListener('change', function() {

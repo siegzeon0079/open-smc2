@@ -16,7 +16,8 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 ## OS2 — Symbols, POUs & Structure
 - [x] `OS2.1` — Dual XML/NDJSON Ladder AST, LAD/FBD SVG renderer, and multi-section POUs
 - [x] `OS2.2` — Cross-Reference matrix and lazy 3D viewer postMessage bridge
+- [x] `OS2.3` — Rolled into `OS3.2` final finishing sweep and release freeze
 
 ## OS3 — Static Site & Parity Release
 - [x] `OS3.1` — PLCopen TC6 XML 2.01, Semantic Diff, CSV exports, and offline `--embed-3d`
-- [ ] `OS3.2` — Rolling-parity verification and `v0.3.0` release freeze
+- [x] `OS3.2` — Rolling-parity verification and `v0.3.0` release freeze

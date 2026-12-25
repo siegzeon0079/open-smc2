@@ -8,6 +8,39 @@ from typing import Any
 
 from .project import Smc2Project
 
+DIFF_I18N = {
+    "en": {
+        "title": "open-smc2 Diff",
+        "no_changes": "No changes.",
+        "metadata": "Metadata",
+        "pous": "POUs",
+        "globals": "Global Variables",
+        "datatypes": "User Data Types",
+        "axes": "Axes",
+        "servos": "EtherCAT Servos",
+        "tasks": "Tasks",
+        "hmi": "NA-HMI Pages",
+        "status": "Status",
+        "name": "Name",
+        "details": "Details",
+    },
+    "es": {
+        "title": "Diferencias open-smc2",
+        "no_changes": "Sin cambios.",
+        "metadata": "Metadatos",
+        "pous": "POUs",
+        "globals": "Variables globales",
+        "datatypes": "Tipos de datos de usuario",
+        "axes": "Ejes",
+        "servos": "Servos EtherCAT",
+        "tasks": "Tareas",
+        "hmi": "Páginas NA-HMI",
+        "status": "Estado",
+        "name": "Nombre",
+        "details": "Detalles",
+    },
+}
+
 
 @dataclass
 class ChangeItem:
@@ -186,10 +219,10 @@ def render_diff_markdown(diff: Smc2DiffResult) -> str:
     return "\n".join(lines)
 
 
-def _html_section(title: str, items: list[ChangeItem]) -> str:
+def _html_section(title: str, items: list[ChangeItem], t: dict[str, str]) -> str:
     esc = html.escape
     if not items:
-        return f'<section class="card"><h2>{esc(title)} (0)</h2><p class="muted">No changes.</p></section>'
+        return f'<section class="card"><h2>{esc(title)} (0)</h2><p class="muted">{esc(t["no_changes"])}</p></section>'
     rows = "".join(
         f'<tr><td><span class="badge badge-{esc(it.status)}">{esc(it.status.upper())}</span></td>'
         f'<td class="mono">{esc(it.name)}</td>'
@@ -198,7 +231,7 @@ def _html_section(title: str, items: list[ChangeItem]) -> str:
     )
     return (
         f'<section class="card"><h2>{esc(title)} ({len(items)})</h2>'
-        f'<table><thead><tr><th>Status</th><th>Name</th><th>Details</th></tr></thead>'
+        f'<table><thead><tr><th>{esc(t["status"])}</th><th>{esc(t["name"])}</th><th>{esc(t["details"])}</th></tr></thead>'
         f"<tbody>{rows}</tbody></table></section>"
     )
 
@@ -206,20 +239,22 @@ def _html_section(title: str, items: list[ChangeItem]) -> str:
 def render_diff_html(diff: Smc2DiffResult, lang: str = "en") -> str:
     """Render a self-contained offline ISA-101 HTML report for Smc2DiffResult."""
     esc = html.escape
+    safe_lang = lang if lang in DIFF_I18N else "en"
+    t = DIFF_I18N[safe_lang]
     sections = "".join(
         [
-            _html_section("Metadata", diff.metadata_changes),
-            _html_section("POUs", diff.pous),
-            _html_section("Global Variables", diff.global_variables),
-            _html_section("User Data Types", diff.data_types),
-            _html_section("Axes", diff.axes),
-            _html_section("EtherCAT Servos", diff.servos),
-            _html_section("Tasks", diff.tasks),
-            _html_section("NA-HMI Pages", diff.hmi_pages),
+            _html_section(t["metadata"], diff.metadata_changes, t),
+            _html_section(t["pous"], diff.pous, t),
+            _html_section(t["globals"], diff.global_variables, t),
+            _html_section(t["datatypes"], diff.data_types, t),
+            _html_section(t["axes"], diff.axes, t),
+            _html_section(t["servos"], diff.servos, t),
+            _html_section(t["tasks"], diff.tasks, t),
+            _html_section(t["hmi"], diff.hmi_pages, t),
         ]
     )
     return f"""<!DOCTYPE html>
-<html lang="{esc(lang)}">
+<html lang="{esc(safe_lang)}">
 <head>
 <meta charset="utf-8">
 <title>open-smc2 Diff — {esc(diff.before_name)} vs {esc(diff.after_name)}</title>
@@ -239,7 +274,7 @@ def render_diff_html(diff: Smc2DiffResult, lang: str = "en") -> str:
 </style>
 </head>
 <body>
-<h1>open-smc2 Diff: <span class="mono">{esc(diff.before_name)}</span> &rarr; <span class="mono">{esc(diff.after_name)}</span></h1>
+<h1>{esc(t["title"])}: <span class="mono">{esc(diff.before_name)}</span> &rarr; <span class="mono">{esc(diff.after_name)}</span></h1>
 {sections}
 </body>
 </html>

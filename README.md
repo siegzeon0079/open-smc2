@@ -4,6 +4,20 @@ Clean-room, Python 3.11+ stdlib-only offline inspector for Omron Sysmac Studio (
 
 Live GitHub Pages: https://siegzeon0079.github.io/open-smc2/
 
+## v0.3.0 features
+
+- Dual XML/NDJSON Ladder AST and LAD/FBD SVG viewing.
+- Cross-Reference (XRef) symbol matrix.
+- Lazy `smc2-3d-viewer` 3D `<iframe>` integration using the `postMessage` bridge; `--embed-3d` produces an air-gapped HTML dossier.
+- PLCopen TC6 XML 2.01 export.
+- Semantic diff for two archives with `open-smc2 diff`.
+- CSV exports with `--csv-dir`.
+- NA-HMI inventory.
+
+## Rolling-parity policy
+
+v0.3.0 is the baseline feature-complete release. Documentation and feature parity are maintained on a rolling basis and updated only when major sibling features land in `open-awl` or `open-zap`; routine patch releases do not trigger a parity sweep.
+
 ## Installation
 
 ```bash
@@ -15,6 +29,8 @@ pip install -e .
 ```bash
 open-smc2 inspect path/to/project.smc2
 open-smc2 inspect path/to/project.smc2 --html dossier.html --lang es
+open-smc2 diff before.smc2 after.smc2 --html diff.html
+open-smc2 inspect path/to/project.smc2 --html dossier.html --embed-3d
 ```
 
 ## Python API

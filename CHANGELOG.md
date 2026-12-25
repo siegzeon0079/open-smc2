@@ -7,6 +7,14 @@ All notable changes to `open-smc2` will be documented in this file.
 ### Added
 - `OS0.2`: Initialized clean-room `open-smc2` repository with MIT license, `.gitignore`, `pyproject.toml` (Python 3.11+, stdlib-only), `src/open_smc2` package skeleton, smoke tests, GitHub Actions CI, GitHub Pages workflow, `README.md`, `TODO.md`, and `docs/SMC2_FORMAT.md`.
 
+## [0.3.0] - 2026-12-25
+
+### Added
+- Wave 2: dual XML/NDJSON Ladder AST, LAD/FBD SVG viewer, multi-section POUs, Cross-Reference matrix, and lazy `smc2-3d-viewer` iframe `postMessage` integration.
+- Wave 3: PLCopen TC6 XML 2.01 export, semantic two-archive diff, CSV exports, offline `--embed-3d` HTML dossiers, and NA-HMI inventory.
+- Complete English/Spanish i18n parity, including dossier and semantic-diff UI translations.
+- Release finishing sweep edge-case tests and bilingual documentation sync.
+
 ## [0.1.0] - 2026-12-25
 
 ### Added

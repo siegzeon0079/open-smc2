@@ -4,6 +4,20 @@ Inspector limpio y offline, basado únicamente en la biblioteca estándar de Pyt
 
 GitHub Pages en vivo: https://siegzeon0079.github.io/open-smc2/
 
+## Funciones de v0.3.0
+
+- AST de escalera dual XML/NDJSON y visualización SVG LAD/FBD.
+- Matriz de referencias cruzadas (XRef).
+- Integración diferida de `smc2-3d-viewer` mediante `<iframe>` y el puente `postMessage`; `--embed-3d` genera un dossier HTML aislado.
+- Exportación PLCopen TC6 XML 2.01.
+- Diferencia semántica de dos archivos con `open-smc2 diff`.
+- Exportaciones CSV con `--csv-dir`.
+- Inventario NA-HMI.
+
+## Política de mantenimiento por paridad
+
+v0.3.0 es la versión base completa. La documentación y la paridad se mantienen de forma continua y se actualizan únicamente cuando se incorporan funciones principales importantes en `open-awl` o `open-zap`; las versiones de corrección rutinarias no requieren barrido de paridad.
+
 ## Instalación
 
 ```bash
@@ -15,6 +29,8 @@ pip install -e .
 ```bash
 open-smc2 inspect ruta/al/proyecto.smc2
 open-smc2 inspect ruta/al/proyecto.smc2 --html dossier.html --lang es
+open-smc2 diff antes.smc2 despues.smc2 --html diff.html
+open-smc2 inspect ruta/al/proyecto.smc2 --html dossier.html --embed-3d
 ```
 
 ## API de Python

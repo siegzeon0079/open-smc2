@@ -31,8 +31,227 @@ from open_smc2 import (  # noqa: E402
 )
 
 
+def _build_st_demo_project() -> Smc2Project:
+    """Return a clean-room synthetic ST-only Smc2Project (BatchMixer_ST)."""
+    return Smc2Project(
+        solution_name="BatchMixer_ST",
+        solution_id="00000000-0000-0000-0000-000000000101",
+        controller_model="NX102-9000",
+        firmware_version="1.50",
+        features=["V102Project", "SetUnit NX102-9000 Ver. 1.50"],
+        devices=[
+            DeviceInfo(
+                name="Controller_NX",
+                entity_id="00000000-0000-0000-0000-000000000110",
+                device_type="Device",
+                subtype="NX102",
+            )
+        ],
+        programs=[
+            PouInfo(
+                name="BatchSequence",
+                entity_id="00000000-0000-0000-0000-000000000120",
+                kind="Program",
+                language="ST",
+                st_source=(
+                    "// Clean-room batch mixer state machine\n"
+                    "CASE MixState OF\n"
+                    "    0: (* Idle *)\n"
+                    "        MixerValve := FALSE;\n"
+                    "        IF StartBatch THEN\n"
+                    "            MixState := 10;\n"
+                    "        END_IF;\n"
+                    "    10: (* Fill & Agitate *)\n"
+                    "        MixerValve := TRUE;\n"
+                    "        ScaledLevel := ScaleAnalog(RawIn := TankRaw, Gain := 0.25);\n"
+                    "        IF ScaledLevel >= TargetLevel THEN\n"
+                    "            MixState := 0;\n"
+                    "        END_IF;\n"
+                    "END_CASE;\n"
+                ),
+                variables=[
+                    VariableInfo(name="MixState", data_type="INT", group="VAR", initial_value="0", source_format="slwd"),
+                    VariableInfo(name="ScaledLevel", data_type="REAL", group="VAR", initial_value="0.0", source_format="slwd"),
+                ],
+            )
+        ],
+        function_blocks=[
+            PouInfo(
+                name="AgitatorCtrl",
+                entity_id="00000000-0000-0000-0000-000000000130",
+                kind="FunctionBlock",
+                language="ST",
+                st_source=(
+                    "IF RunCmd AND NOT FaultIn THEN\n"
+                    "    MotorOut := TRUE;\n"
+                    "ELSE\n"
+                    "    MotorOut := FALSE;\n"
+                    "END_IF;\n"
+                ),
+                variables=[
+                    VariableInfo(name="RunCmd", data_type="BOOL", group="VAR_INPUT", source_format="slwd"),
+                    VariableInfo(name="FaultIn", data_type="BOOL", group="VAR_INPUT", source_format="slwd"),
+                    VariableInfo(name="MotorOut", data_type="BOOL", group="VAR_OUTPUT", source_format="slwd"),
+                ],
+            )
+        ],
+        functions=[
+            PouInfo(
+                name="ScaleAnalog",
+                entity_id="00000000-0000-0000-0000-000000000140",
+                kind="Function",
+                language="ST",
+                st_source="ScaleAnalog := RawIn * Gain;\n",
+                variables=[
+                    VariableInfo(name="RawIn", data_type="REAL", group="VAR_INPUT", source_format="slwd"),
+                    VariableInfo(name="Gain", data_type="REAL", group="VAR_INPUT", source_format="slwd"),
+                ],
+            )
+        ],
+        global_variables=[
+            VariableInfo(name="StartBatch", data_type="BOOL", group="VAR_GLOBAL", address="%I0.0", comment="Batch start command", source_format="slwd"),
+            VariableInfo(name="MixerValve", data_type="BOOL", group="VAR_GLOBAL", address="%Q0.0", comment="Inlet valve solenoid", source_format="slwd"),
+            VariableInfo(name="TankRaw", data_type="REAL", group="VAR_GLOBAL", comment="Raw tank level sensor", source_format="slwd"),
+            VariableInfo(name="TargetLevel", data_type="REAL", group="VAR_GLOBAL", initial_value="85.0", comment="Target fill level", source_format="slwd"),
+        ],
+        data_types=[
+            DataTypeInfo(
+                name="BatchRecipe",
+                base_type="STRUCT",
+                is_controller_defined=False,
+                comment="Batch mixer recipe parameters",
+                members=[
+                    DataTypeInfo(name="FillSetpoint", base_type="REAL", initial_value="85.0"),
+                    DataTypeInfo(name="MixSeconds", base_type="INT", initial_value="45"),
+                ],
+            )
+        ],
+        tasks=[
+            TaskInfo(
+                name="PrimaryTask",
+                entity_id="00000000-0000-0000-0000-000000000170",
+                programs=["BatchSequence"],
+                details={"Period": "4000"},
+            )
+        ],
+        entities_count=9,
+        warnings=[],
+    )
+
+
+def _build_ld_demo_project() -> Smc2Project:
+    """Return a clean-room synthetic LD-only Smc2Project (ConveyorLatch_LD)."""
+    sec_latch = "\n".join(
+        [
+            json.dumps(
+                {
+                    "CLs": [
+                        {"__type": "LD", "Var": "StartPB", "X": 0, "Y": 0},
+                        {"__type": "LD", "Var": "StopPB", "X": 1, "Y": 0, "Not": True},
+                        {"__type": "ST", "Var": "BeltLatch", "X": 2, "Y": 0, "S": True},
+                    ],
+                    "VLs": [],
+                    "CMT": "Latch conveyor run request",
+                }
+            ),
+            json.dumps(
+                {
+                    "CLs": [
+                        {"__type": "LD", "Var": "StopPB", "X": 0, "Y": 0},
+                        {"__type": "ST", "Var": "BeltLatch", "X": 1, "Y": 0, "RS": True},
+                    ],
+                    "VLs": [],
+                    "CMT": "Reset conveyor latch on stop",
+                }
+            ),
+        ]
+    )
+    sec_out = "\n".join(
+        [
+            json.dumps(
+                {
+                    "CLs": [
+                        {"__type": "LD", "Var": "BeltLatch", "X": 0, "Y": 0},
+                        {
+                            "__type": "FB",
+                            "Name": "TON_StartDelay",
+                            "X": 1,
+                            "Y": 0,
+                            "In": [{"__type": "PF", "Arg": "EN"}],
+                            "Out": [{"__type": "PF", "Arg": "ENO"}],
+                        },
+                        {"__type": "ST", "Var": "BeltMotor", "X": 2, "Y": 0},
+                    ],
+                    "VLs": [],
+                    "CMT": "Delayed conveyor motor output",
+                }
+            ),
+        ]
+    )
+    return Smc2Project(
+        solution_name="ConveyorLatch_LD",
+        solution_id="00000000-0000-0000-0000-000000000201",
+        controller_model="NJ301-1100",
+        firmware_version="1.09",
+        features=["V100Project", "SetUnit NJ301-1100 Ver. 1.09"],
+        devices=[
+            DeviceInfo(
+                name="Controller_NJ",
+                entity_id="00000000-0000-0000-0000-000000000210",
+                device_type="Device",
+                subtype="NJ301",
+            )
+        ],
+        programs=[
+            PouInfo(
+                name="ConveyorControl",
+                entity_id="00000000-0000-0000-0000-000000000220",
+                kind="Program",
+                language="LAD",
+                ladder_format="ndjson",
+                rung_count=3,
+                raw_ladder_payload=sec_latch,
+                sections=[
+                    LadderSection(
+                        name="LatchSection",
+                        entity_id="00000000-0000-0000-0000-000000000221",
+                        ladder_format="ndjson",
+                        rung_count=2,
+                        raw_payload=sec_latch,
+                    ),
+                    LadderSection(
+                        name="OutputSection",
+                        entity_id="00000000-0000-0000-0000-000000000222",
+                        ladder_format="ndjson",
+                        rung_count=1,
+                        raw_payload=sec_out,
+                    ),
+                ],
+                variables=[
+                    VariableInfo(name="BeltLatch", data_type="BOOL", group="VAR", comment="Internal run latch", source_format="xml"),
+                ],
+            )
+        ],
+        global_variables=[
+            VariableInfo(name="StartPB", data_type="BOOL", group="VAR_GLOBAL", address="%I0.0", comment="Start pushbutton", source_format="xml"),
+            VariableInfo(name="StopPB", data_type="BOOL", group="VAR_GLOBAL", address="%I0.1", comment="Stop pushbutton", source_format="xml"),
+            VariableInfo(name="BeltMotor", data_type="BOOL", group="VAR_GLOBAL", address="%Q0.0", comment="Conveyor motor contactor", source_format="xml"),
+        ],
+        tasks=[
+            TaskInfo(
+                name="PrimaryTask",
+                entity_id="00000000-0000-0000-0000-000000000270",
+                programs=["ConveyorControl"],
+                details={"Period": "2000"},
+            )
+        ],
+        entities_count=7,
+        warnings=[],
+    )
+
+
 def _build_demo_project() -> Smc2Project:
-    """Return a clean-room synthetic Smc2Project for the instant demo dossier."""
+    """Return a clean-room synthetic Mixed + 3D Smc2Project (ServoStation_Demo)."""
     demo_ndjson = "\n".join(
         [
             json.dumps(
@@ -69,15 +288,15 @@ def _build_demo_project() -> Smc2Project:
     return Smc2Project(
         solution_name="ServoStation_Demo",
         solution_id="00000000-0000-0000-0000-000000000001",
-        controller_model="NX1P2-1040DT1",
-        firmware_version="1.60",
-        features=["V102Project", "SetUnit NX1P2-1040DT1 Ver. 1.60"],
+        controller_model="NJ301-1100",
+        firmware_version="1.09",
+        features=["V100Project", "SetUnit NJ301-1100 Ver. 1.09"],
         devices=[
             DeviceInfo(
                 name="Controller_0",
                 entity_id="00000000-0000-0000-0000-000000000010",
                 device_type="Device",
-                subtype="NX1P2",
+                subtype="NJ301",
             )
         ],
         programs=[
@@ -244,8 +463,8 @@ def _package_wheel_zip(out_zip: Path) -> None:
             zf.write(py_file, arcname=arcname)
 
 
-_INDEX_HTML = """<!DOCTYPE html>
-<html lang="en">
+_INDEX_HTML = r"""<!DOCTYPE html>
+<html lang="en" data-layout="classic">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -272,7 +491,7 @@ _INDEX_HTML = """<!DOCTYPE html>
   header {
     background: var(--surface);
     border-bottom: 1px solid var(--border);
-    padding: 12px 20px;
+    padding: 10px 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -280,75 +499,119 @@ _INDEX_HTML = """<!DOCTYPE html>
     gap: 10px;
   }
   .title { font-weight: 700; font-size: 16px; }
-  .subtitle { font-size: 12.5px; color: var(--muted); }
-  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .btn, .link-btn {
+  .subtitle { font-size: 12px; color: var(--muted); }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pill-group { display: inline-flex; border: 1px solid var(--border); border-radius: 5px; overflow: hidden; }
+  .pill-group .btn { border: 0; border-radius: 0; padding: 5px 9px; font-size: 12px; }
+  .btn {
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
-    padding: 6px 12px;
+    padding: 6px 10px;
     border-radius: 5px;
     cursor: pointer;
-    font-size: 13px;
-    text-decoration: none;
+    font-size: 12.5px;
     font-weight: 500;
   }
-  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn:hover { border-color: var(--accent); }
+  .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .lang-toggle { display: inline-flex; }
-  .lang-toggle .btn { border-radius: 0; }
-  .lang-toggle .btn:first-child { border-radius: 5px 0 0 5px; }
-  .lang-toggle .btn:last-child { border-radius: 0 5px 5px 0; }
-  .lang-toggle .active { background: var(--accent); color: #fff; border-color: var(--accent); }
-  footer { padding: 8px 20px; color: var(--muted); font-size: 11px; text-align: center; }
-  footer a { color: var(--muted); }
-  .container { padding: 16px 20px; flex: 1; display: flex; flex-direction: column; gap: 12px; }
-  .dropzone {
+  .container { padding: 12px 18px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+
+  /* Classic (sibling-parity) layout: compact single-row toolbar + immediate viewer */
+  [data-layout="classic"] .toolbar-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+  }
+  [data-layout="classic"] #dropzone {
+    border: 1px dashed var(--border);
+    border-radius: 5px;
+    background: var(--bg);
+    padding: 6px 12px;
+    cursor: pointer;
+    font-size: 12.5px;
+  }
+  [data-layout="classic"] .dropzone-sub { display: none; }
+  [data-layout="classic"] .demo-strip { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+  /* Compact (clean workspace) layout: hero dropzone + demo pills below */
+  [data-layout="compact"] .toolbar-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  [data-layout="compact"] #dropzone {
     border: 2px dashed var(--border);
     border-radius: 8px;
     background: var(--surface);
-    padding: 28px 20px;
+    padding: 32px 20px;
     text-align: center;
     cursor: pointer;
-    transition: border-color 0.15s;
   }
-  .dropzone.dragover { border-color: var(--accent); }
-  .status { font-size: 13px; color: var(--muted); }
+  [data-layout="compact"] .dropzone-sub { display: block; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+  [data-layout="compact"] .demo-strip { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+  #dropzone.dragover { border-color: var(--accent); }
+  .status { font-size: 12.5px; color: var(--muted); }
   #viewer {
     flex: 1;
     width: 100%;
-    min-height: 70vh;
+    min-height: 72vh;
     border: 1px solid var(--border);
     border-radius: 6px;
     background: var(--surface);
     display: none;
   }
+  footer {
+    padding: 8px 18px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
 </style>
 </head>
 <body>
+<input type="file" id="file-input" accept=".smc2,.zip" hidden>
 <header>
   <div>
     <div class="title">open-smc2</div>
-    <div class="subtitle">100% client-side, offline-first Omron Sysmac Studio (.smc2) inspector (Pyodide WebAssembly)</div>
+    <div class="subtitle" id="hdr-subtitle">100% client-side, offline-first Omron Sysmac Studio (.smc2) inspector (Pyodide WebAssembly)</div>
   </div>
   <div class="actions">
-    <div class="lang-toggle" aria-label="Language">
+    <div class="pill-group" aria-label="Layout">
+      <button type="button" class="btn active" data-layout-btn="classic" id="btn-layout-classic">Classic</button>
+      <button type="button" class="btn" data-layout-btn="compact" id="btn-layout-compact">Compact</button>
+    </div>
+    <div class="pill-group" aria-label="Language">
       <button type="button" class="btn active" data-lang="en">EN</button>
       <button type="button" class="btn" data-lang="es">ES</button>
     </div>
-    <a class="link-btn" href="demo.html">Open Demo Dossier</a>
     <button type="button" class="btn" id="open-3d" hidden>Open in 3D Viewer</button>
     <button type="button" class="btn" id="dl-html" disabled>Download HTML</button>
     <button type="button" class="btn" id="dl-json" disabled>Download JSON</button>
   </div>
 </header>
 <main class="container">
-  <div class="dropzone" id="dropzone">
-    <strong>Drop a <code>.smc2</code> archive here</strong> or click to browse.
-    <div class="subtitle" style="margin-top:6px;">Files stay entirely inside your browser — nothing is uploaded.</div>
+  <div class="toolbar-bar">
+    <div id="dropzone" role="button" tabindex="0">
+      <strong id="dropzone-label">Drop a .smc2 archive here or click to browse</strong>
+      <div class="dropzone-sub" id="dropzone-sub">Files stay entirely inside your browser — nothing is uploaded.</div>
+    </div>
+    <div class="demo-strip">
+      <button type="button" class="btn" data-demo="demos/st_only.html" id="demo-st">ST Only</button>
+      <button type="button" class="btn" data-demo="demos/ld_only.html" id="demo-ld">LD Only</button>
+      <button type="button" class="btn active" data-demo="demos/mixed_3d.html" id="demo-mixed">Mixed + 3D</button>
+    </div>
   </div>
-  <input type="file" id="file-input" accept=".smc2,.zip" hidden>
-  <div class="status" id="status">Pyodide loads automatically on first file inspection.</div>
+  <div class="status" id="status">Ready. Select a built-in demo or drop a .smc2 file (Pyodide loads on first file inspection).</div>
   <iframe id="viewer" sandbox="allow-scripts allow-same-origin" title="open-smc2 dossier"></iframe>
 </main>
 <footer>
@@ -360,6 +623,37 @@ _INDEX_HTML = """<!DOCTYPE html>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script>
 (function() {
+  var UI_TEXT = {
+    en: {
+      subtitle: '100% client-side, offline-first Omron Sysmac Studio (.smc2) inspector (Pyodide WebAssembly)',
+      classic: 'Classic',
+      compact: 'Compact',
+      open3d: 'Open in 3D Viewer',
+      dlHtml: 'Download HTML',
+      dlJson: 'Download JSON',
+      dropLabel: 'Drop a .smc2 archive here or click to browse',
+      dropSub: 'Files stay entirely inside your browser — nothing is uploaded.',
+      demoSt: 'ST Only',
+      demoLd: 'LD Only',
+      demoMixed: 'Mixed + 3D',
+      ready: 'Ready. Select a built-in demo or drop a .smc2 file (Pyodide loads on first file inspection).'
+    },
+    es: {
+      subtitle: 'Inspector Omron Sysmac Studio (.smc2) 100% del lado del cliente y offline (Pyodide WebAssembly)',
+      classic: 'Clásico',
+      compact: 'Compacto',
+      open3d: 'Abrir en visor 3D',
+      dlHtml: 'Descargar HTML',
+      dlJson: 'Descargar JSON',
+      dropLabel: 'Arrastre un archivo .smc2 aquí o haga clic para buscar',
+      dropSub: 'Los archivos permanecen en su navegador — no se sube nada.',
+      demoSt: 'Solo ST',
+      demoLd: 'Solo LD',
+      demoMixed: 'Mixto + 3D',
+      ready: 'Listo. Seleccione una demo integrada o arrastre un archivo .smc2 (Pyodide se carga al inspeccionar).'
+    }
+  };
+
   var pyodideReady = null;
   var lastHtml = '';
   var lastJson = '';
@@ -367,6 +661,13 @@ _INDEX_HTML = """<!DOCTYPE html>
   var lastBuffer = null;
   var lastFilename = '';
   var selectedLang = 'en';
+  var selectedLayout = 'classic';
+  var hasLoadedContent = false;
+
+  try {
+    var saved = localStorage.getItem('open_smc2_layout');
+    if (saved === 'classic' || saved === 'compact') selectedLayout = saved;
+  } catch (e) {}
 
   var dropzone = document.getElementById('dropzone');
   var fileInput = document.getElementById('file-input');
@@ -376,13 +677,50 @@ _INDEX_HTML = """<!DOCTYPE html>
   var dlHtmlBtn = document.getElementById('dl-html');
   var dlJsonBtn = document.getElementById('dl-json');
 
-  document.querySelectorAll('[data-lang]').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      selectedLang = btn.getAttribute('data-lang');
-      document.querySelectorAll('[data-lang]').forEach(function(b) { b.classList.remove('active'); });
-      btn.classList.add('active');
+  function applyLang(lang) {
+    selectedLang = UI_TEXT[lang] ? lang : 'en';
+    var t = UI_TEXT[selectedLang];
+    document.getElementById('hdr-subtitle').textContent = t.subtitle;
+    document.getElementById('btn-layout-classic').textContent = t.classic;
+    document.getElementById('btn-layout-compact').textContent = t.compact;
+    open3dBtn.textContent = t.open3d;
+    dlHtmlBtn.textContent = t.dlHtml;
+    dlJsonBtn.textContent = t.dlJson;
+    document.getElementById('dropzone-label').textContent = t.dropLabel;
+    document.getElementById('dropzone-sub').textContent = t.dropSub;
+    document.getElementById('demo-st').textContent = t.demoSt;
+    document.getElementById('demo-ld').textContent = t.demoLd;
+    document.getElementById('demo-mixed').textContent = t.demoMixed;
+    if (!hasLoadedContent) statusEl.textContent = t.ready;
+    document.querySelectorAll('[data-lang]').forEach(function(b) {
+      b.classList.toggle('active', b.getAttribute('data-lang') === selectedLang);
     });
-  });
+  }
+
+  function applyLayout(layout) {
+    selectedLayout = (layout === 'compact') ? 'compact' : 'classic';
+    document.documentElement.setAttribute('data-layout', selectedLayout);
+    try { localStorage.setItem('open_smc2_layout', selectedLayout); } catch (e) {}
+    document.querySelectorAll('[data-layout-btn]').forEach(function(b) {
+      b.classList.toggle('active', b.getAttribute('data-layout-btn') === selectedLayout);
+    });
+    if (selectedLayout === 'classic' && !hasLoadedContent) {
+      loadDemo('demos/mixed_3d.html');
+    } else if (selectedLayout === 'compact' && !hasLoadedContent) {
+      viewer.style.display = 'none';
+    }
+  }
+
+  function loadDemo(src) {
+    hasLoadedContent = true;
+    viewer.removeAttribute('srcdoc');
+    viewer.src = src;
+    viewer.style.display = 'block';
+    document.querySelectorAll('[data-demo]').forEach(function(b) {
+      b.classList.toggle('active', b.getAttribute('data-demo') === src);
+    });
+    statusEl.textContent = 'Demo: ' + src;
+  }
 
   function setStatus(msg) {
     statusEl.textContent = msg;
@@ -399,13 +737,12 @@ _INDEX_HTML = """<!DOCTYPE html>
       var pkgBytes = new Uint8Array(await resp.arrayBuffer());
       pyodide.FS.writeFile('/tmp/open_smc2_pkg.zip', pkgBytes);
       await pyodide.runPythonAsync(
-        'import json, sys, zipfile\\n' +
-        'with zipfile.ZipFile("/tmp/open_smc2_pkg.zip", "r") as zf:\\n' +
-        '    zf.extractall("/tmp/open_smc2_src")\\n' +
-        'if "/tmp/open_smc2_src" not in sys.path:\\n' +
-        '    sys.path.insert(0, "/tmp/open_smc2_src")\\n' +
-        'from open_smc2 import load_smc2, render_html_dossier\\n' +
-        'import json\\n'
+        'import json, sys, zipfile\n' +
+        'with zipfile.ZipFile("/tmp/open_smc2_pkg.zip", "r") as zf:\n' +
+        '    zf.extractall("/tmp/open_smc2_src")\n' +
+        'if "/tmp/open_smc2_src" not in sys.path:\n' +
+        '    sys.path.insert(0, "/tmp/open_smc2_src")\n' +
+        'from open_smc2 import load_smc2, render_html_dossier\n'
       );
       return pyodide;
     })();
@@ -414,7 +751,7 @@ _INDEX_HTML = """<!DOCTYPE html>
 
   async function handleFile(file) {
     if (!file) return;
-    lastBaseName = file.name.replace(/\\.[^.]+$/, '') || 'dossier';
+    lastBaseName = file.name.replace(/\.[^.]+$/, '') || 'dossier';
     try {
       var pyodide = await initPyodide();
       setStatus('Inspecting ' + file.name + '...');
@@ -425,16 +762,19 @@ _INDEX_HTML = """<!DOCTYPE html>
       pyodide.globals.set('_smc2_bytes', buf);
       pyodide.globals.set('_selected_lang', selectedLang);
       var resultJson = await pyodide.runPythonAsync(
-        '_proj = load_smc2(bytes(_smc2_bytes))\\n' +
-        '_html = render_html_dossier(_proj, lang=str(_selected_lang))\\n' +
-        '_data = json.dumps(_proj.to_dict(), indent=2)\\n' +
-        'json.dumps({"html": _html, "json": _data, "has3d": bool(_proj.scene_3d.present)})\\n'
+        '_proj = load_smc2(bytes(_smc2_bytes))\n' +
+        '_html = render_html_dossier(_proj, lang=str(_selected_lang))\n' +
+        '_data = json.dumps(_proj.to_dict(), indent=2)\n' +
+        'json.dumps({"html": _html, "json": _data, "has3d": bool(_proj.scene_3d.present)})\n'
       );
       var parsed = JSON.parse(resultJson);
       lastHtml = parsed.html;
       lastJson = parsed.json;
+      hasLoadedContent = true;
+      viewer.removeAttribute('src');
       viewer.srcdoc = lastHtml;
       viewer.style.display = 'block';
+      document.querySelectorAll('[data-demo]').forEach(function(b) { b.classList.remove('active'); });
       if (open3dBtn) open3dBtn.hidden = !parsed.has3d;
       dlHtmlBtn.disabled = false;
       dlJsonBtn.disabled = false;
@@ -455,6 +795,16 @@ _INDEX_HTML = """<!DOCTYPE html>
     a.remove();
     URL.revokeObjectURL(url);
   }
+
+  document.querySelectorAll('[data-lang]').forEach(function(btn) {
+    btn.addEventListener('click', function() { applyLang(btn.getAttribute('data-lang')); });
+  });
+  document.querySelectorAll('[data-layout-btn]').forEach(function(btn) {
+    btn.addEventListener('click', function() { applyLayout(btn.getAttribute('data-layout-btn')); });
+  });
+  document.querySelectorAll('[data-demo]').forEach(function(btn) {
+    btn.addEventListener('click', function() { loadDemo(btn.getAttribute('data-demo')); });
+  });
 
   window.addEventListener('message', function(ev) {
     if (ev.data && ev.data.type === 'requestSmc2Buffer' && lastBuffer && viewer.contentWindow) {
@@ -486,9 +836,7 @@ _INDEX_HTML = """<!DOCTYPE html>
 
   dropzone.addEventListener('click', function() { fileInput.click(); });
   fileInput.addEventListener('change', function() {
-    if (fileInput.files && fileInput.files.length) {
-      handleFile(fileInput.files[0]);
-    }
+    if (fileInput.files && fileInput.files.length) handleFile(fileInput.files[0]);
     fileInput.value = '';
   });
   dropzone.addEventListener('dragover', function(e) {
@@ -505,6 +853,9 @@ _INDEX_HTML = """<!DOCTYPE html>
       handleFile(e.dataTransfer.files[0]);
     }
   });
+
+  applyLang('en');
+  applyLayout(selectedLayout);
 })();
 </script>
 </body>
@@ -514,9 +865,19 @@ _INDEX_HTML = """<!DOCTYPE html>
 
 def build_pages(out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
+    demos_dir = out_dir / "demos"
+    demos_dir.mkdir(parents=True, exist_ok=True)
+
     _package_wheel_zip(out_dir / "open_smc2_pkg.zip")
-    demo_html = render_html_dossier(_build_demo_project(), lang="en")
-    (out_dir / "demo.html").write_text(demo_html, encoding="utf-8")
+
+    st_html = render_html_dossier(_build_st_demo_project(), lang="en")
+    ld_html = render_html_dossier(_build_ld_demo_project(), lang="en")
+    mixed_html = render_html_dossier(_build_demo_project(), lang="en")
+
+    (demos_dir / "st_only.html").write_text(st_html, encoding="utf-8")
+    (demos_dir / "ld_only.html").write_text(ld_html, encoding="utf-8")
+    (demos_dir / "mixed_3d.html").write_text(mixed_html, encoding="utf-8")
+    (out_dir / "demo.html").write_text(mixed_html, encoding="utf-8")
     (out_dir / "index.html").write_text(_INDEX_HTML, encoding="utf-8")
 
 

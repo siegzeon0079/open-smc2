@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.3.2] - 2026-12-25
+
+### Added
+- `OS3.3`: Upgraded `scripts/build_pages.py` to sibling-parity layout with a live `Classic` / `Compact` layout switcher (`localStorage` key `open_smc2_layout`), live `EN / ES` UI translations, and 3 built-in clean-room synthetic demos (`demos/st_only.html`, `demos/ld_only.html`, `demos/mixed_3d.html`, plus `demo.html`).
+
 ## [0.3.1] - 2026-12-25
 
 ### Fixed

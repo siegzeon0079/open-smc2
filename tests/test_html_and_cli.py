@@ -125,8 +125,17 @@ def test_build_pages_script_smoke(tmp_path: Path) -> None:
     assert res.returncode == 0
     assert (out_dir / "index.html").is_file()
     assert (out_dir / "demo.html").is_file()
+    assert (out_dir / "demos" / "st_only.html").is_file()
+    assert (out_dir / "demos" / "ld_only.html").is_file()
+    assert (out_dir / "demos" / "mixed_3d.html").is_file()
     assert (out_dir / "open_smc2_pkg.zip").is_file()
     assert "ServoStation_Demo" in (out_dir / "demo.html").read_text(encoding="utf-8")
+    assert "BatchMixer_ST" in (out_dir / "demos" / "st_only.html").read_text(encoding="utf-8")
+    assert "ConveyorLatch_LD" in (out_dir / "demos" / "ld_only.html").read_text(encoding="utf-8")
+    assert "ServoStation_Demo" in (out_dir / "demos" / "mixed_3d.html").read_text(encoding="utf-8")
+    index_text = (out_dir / "index.html").read_text(encoding="utf-8")
+    assert 'data-layout-btn="classic"' in index_text
+    assert 'data-layout-btn="compact"' in index_text
 
 
 class _PagesHTMLParser(HTMLParser):

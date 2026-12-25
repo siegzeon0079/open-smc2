@@ -11,7 +11,8 @@ Analysis and rendering modules remain Python 3.11+ standard-library-only and fee
 - `hmi_svg.py` — NA-HMI inline ISA-101 SVG screen wireframes (geometric shapes, adaptive captions, clipping).
 - `xref.py` — cross-reference symbol matrix.
 - `linter.py` — static PLC lint rules (`OS001`–`OS006`) with Markdown, JSON, and SARIF 2.1.0 export.
-- `plcopen.py` — PLCopen TC6 XML 2.01 export.
+- `st_export.py` — clean-room IEC 61131-3 `LAD -> ST` translator (`render_rung_st()`, `render_pou_st()`).
+- `plcopen.py` — OpenPLC/Beremiz-ready PLCopen TC6 XML 2.01 export (`<ST>` bodies via `render_pou_st()`, `<resource name="Res0">`).
 - `diff.py` — semantic two-archive comparison.
 - `csv_export.py` — variables, XRef, and hardware CSV exporters.
 

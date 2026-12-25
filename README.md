@@ -4,12 +4,13 @@ Clean-room, Python 3.11+ stdlib-only offline inspector for Omron Sysmac Studio (
 
 Live GitHub Pages: https://siegzeon0079.github.io/open-smc2/
 
-## v0.5.0 features
+## v0.5.1 features
 
-- ISA-101 Light/Dark + IEC 61131-3 `LAD | FBD` zero-gap SVG viewer (curved `<path>` coil arcs, shaded-header `EN`/`ENO` blocks, baked-in schematic headers, `Copy SVG` / `Download SVG`, global `Default | All LAD | All FBD` switcher) and open syntax-highlighted ST cards (`Copy` / `Download .st`).
+- ISA-101 Light/Dark + IEC 61131-3 `LAD | FBD | ST` zero-gap SVG viewer (curved `<path>` coil arcs, shaded-header `EN`/`ENO` blocks, baked-in schematic headers, `Copy SVG` / `Download SVG`, global `Default | All LAD | All FBD | All ST` switcher) and clean-room `LAD -> ST` translator (`st_export.py`) with open syntax-highlighted ST cards (`Copy` / `Download .st`).
+- Dedicated `PLCopen XML` dossier tab backed by OpenPLC/Beremiz-ready `PLCopen TC6 XML 2.01` export (`<ST>` bodies via `render_pou_st()`, `<resource name="Res0">`, `<task>` / `<pouInstance>` with default `MainTask` at `T#20ms`).
 - Static PLC Linter (`OS001`–`OS006`) with `open-smc2 lint [--format md|json|sarif] [--fail-on-error]`, `Lint` dossier tab, semantic `! Errors / ▲ Warnings / ◆ Info` KPI pills, and Pages `lint.sarif` export.
 - NA-HMI inventory + inline ISA-101 SVG screen wireframes (`hmi_svg.py`) with `Copy SVG` / `Download SVG`.
-- Browser 2-file `Semantic Diff`, `PLCopen TC6 XML 2.01`, CSV exports (`--csv-dir`), lazy `smc2-3d-viewer` bridge (`--embed-3d`), and SHA-256 cache-busted Pyodide GitHub Pages app.
+- Browser 2-file `Semantic Diff`, CSV exports (`--csv-dir`), lazy `smc2-3d-viewer` bridge (`--embed-3d`), and SHA-256 cache-busted Pyodide GitHub Pages app.
 - Companion visual specification in [`docs/design_guidelines.md`](docs/design_guidelines.md) (ISA-101 & IEC 61131-3 standard).
 
 ## Rolling-parity policy

@@ -4,12 +4,13 @@ Inspector limpio y offline, basado únicamente en la biblioteca estándar de Pyt
 
 GitHub Pages en vivo: https://siegzeon0079.github.io/open-smc2/
 
-## Funciones de v0.5.0
+## Funciones de v0.5.1
 
-- Visor SVG ISA-101 Claro/Oscuro e IEC 61131-3 `LAD | FBD` sin espacios en blanco (arcos `<path>` curvos para bobinas, bloques `EN`/`ENO` con encabezado sombreado, encabezados esquemáticos integrados, `Copiar SVG` / `Descargar SVG`, selector global `Predeterminado | Todo LAD | Todo FBD`) y tarjetas ST abiertas con resaltado de sintaxis (`Copiar` / `Descargar .st`).
+- Visor SVG ISA-101 Claro/Oscuro e IEC 61131-3 `LAD | FBD | ST` sin espacios en blanco (arcos `<path>` curvos para bobinas, bloques `EN`/`ENO` con encabezado sombreado, encabezados esquemáticos integrados, `Copiar SVG` / `Descargar SVG`, selector global `Predeterminado | Todo LAD | Todo FBD | Todo ST`) y traductor `LAD -> ST` (`st_export.py`) con tarjetas ST abiertas con resaltado de sintaxis (`Copiar` / `Descargar .st`).
+- Pestaña dedicada `PLCopen XML` en el dossier respaldada por exportación `PLCopen TC6 XML 2.01` compatible con OpenPLC/Beremiz (cuerpos `<ST>` mediante `render_pou_st()`, `<resource name="Res0">`, `<task>` / `<pouInstance>` con `MainTask` predeterminada a `T#20ms`).
 - Analizador estático PLC (`OS001`–`OS006`) con `open-smc2 lint [--format md|json|sarif] [--fail-on-error]`, pestaña `Diagnóstico` en el dossier, indicadores KPI semánticos (`! Errores / ▲ Advertencias / ◆ Info`) y exportación `lint.sarif` en Pages.
 - Inventario NA-HMI y bocetos de pantalla SVG ISA-101 integrados (`hmi_svg.py`) con `Copiar SVG` / `Descargar SVG`.
-- `Diferencia semántica` de 2 archivos en el navegador, `PLCopen TC6 XML 2.01`, exportaciones CSV (`--csv-dir`), puente diferido `smc2-3d-viewer` (`--embed-3d`) y aplicación Pyodide de GitHub Pages con invalidación de caché SHA-256.
+- `Diferencia semántica` de 2 archivos en el navegador, exportaciones CSV (`--csv-dir`), puente diferido `smc2-3d-viewer` (`--embed-3d`) y aplicación Pyodide de GitHub Pages con invalidación de caché SHA-256.
 - Especificación visual compartida en [`docs/design_guidelines.md`](docs/design_guidelines.md) (estándar ISA-101 e IEC 61131-3).
 
 ## Política de mantenimiento por paridad

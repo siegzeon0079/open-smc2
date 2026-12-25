@@ -8,7 +8,10 @@ from pathlib import Path
 from typing import Sequence
 
 from . import __version__
+from .csv_export import export_hardware_csv, export_variables_csv, export_xref_csv
+from .diff import diff_projects, render_diff_html, render_diff_markdown
 from .html_dossier import render_html_dossier
+from .plcopen import export_plcopen_xml
 from .project import Smc2Project, load_smc2
 
 
@@ -26,12 +29,31 @@ def build_parser() -> argparse.ArgumentParser:
 
     inspect_parser = subparsers.add_parser(
         "inspect",
-        help="Inspect a .smc2 archive and optionally export HTML/JSON.",
+        help="Inspect a .smc2 archive and optionally export HTML/JSON/PLCopen/CSV.",
     )
     inspect_parser.add_argument("file", help="Path to the .smc2 archive.")
     inspect_parser.add_argument("--html", dest="html_out", help="Write ISA-101 HTML dossier to path.")
     inspect_parser.add_argument("--json", dest="json_out", help="Write JSON summary to path.")
+    inspect_parser.add_argument("--plcopen", dest="plcopen_out", help="Write PLCopen TC6 XML 2.01 to path.")
+    inspect_parser.add_argument("--csv-dir", dest="csv_dir", help="Write variables.csv, xref.csv, hardware.csv into dir.")
+    inspect_parser.add_argument("--embed-3d", dest="embed_3d", help="Embed local single-file 3D viewer HTML for offline use.")
     inspect_parser.add_argument(
+        "--lang",
+        choices=("en", "es"),
+        default="en",
+        help="UI language code (default: en).",
+    )
+
+    diff_parser = subparsers.add_parser(
+        "diff",
+        help="Compute a semantic diff between two .smc2 archives.",
+    )
+    diff_parser.add_argument("before", help="Path to the baseline .smc2 archive.")
+    diff_parser.add_argument("after", help="Path to the updated .smc2 archive.")
+    diff_parser.add_argument("--md", dest="md_out", help="Write Markdown diff report to path.")
+    diff_parser.add_argument("--html", dest="html_out", help="Write HTML diff report to path.")
+    diff_parser.add_argument("--json", dest="json_out", help="Write JSON diff report to path.")
+    diff_parser.add_argument(
         "--lang",
         choices=("en", "es"),
         default="en",
@@ -69,16 +91,60 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"open-smc2 {__version__}")
         return 0
     if args.command == "inspect":
-        project = load_smc2(Path(args.file))
+        smc2_path = Path(args.file)
+        raw_bytes = smc2_path.read_bytes()
+        project = load_smc2(raw_bytes)
         _print_summary(project)
         if args.html_out:
             html_path = Path(args.html_out)
             html_path.parent.mkdir(parents=True, exist_ok=True)
-            html_path.write_text(render_html_dossier(project, lang=args.lang), encoding="utf-8")
+            embed_html = Path(args.embed_3d).read_text(encoding="utf-8") if args.embed_3d else None
+            embed_bytes = raw_bytes if args.embed_3d else None
+            html_path.write_text(
+                render_html_dossier(
+                    project,
+                    lang=args.lang,
+                    embed_3d_html=embed_html,
+                    smc2_bytes=embed_bytes,
+                ),
+                encoding="utf-8",
+            )
         if args.json_out:
             json_path = Path(args.json_out)
             json_path.parent.mkdir(parents=True, exist_ok=True)
             json_path.write_text(json.dumps(project.to_dict(), indent=2), encoding="utf-8")
+        if args.plcopen_out:
+            plc_path = Path(args.plcopen_out)
+            plc_path.parent.mkdir(parents=True, exist_ok=True)
+            plc_path.write_text(export_plcopen_xml(project), encoding="utf-8")
+        if args.csv_dir:
+            out_dir = Path(args.csv_dir)
+            out_dir.mkdir(parents=True, exist_ok=True)
+            (out_dir / "variables.csv").write_text(export_variables_csv(project), encoding="utf-8")
+            (out_dir / "xref.csv").write_text(export_xref_csv(project), encoding="utf-8")
+            (out_dir / "hardware.csv").write_text(export_hardware_csv(project), encoding="utf-8")
+        return 0
+    if args.command == "diff":
+        before = load_smc2(Path(args.before))
+        after = load_smc2(Path(args.after))
+        diff = diff_projects(before, after)
+        print(
+            f"Diff {diff.before_name} -> {diff.after_name}: "
+            f"{len(diff.pous)} POUs, {len(diff.global_variables)} globals, "
+            f"{len(diff.servos)} servos"
+        )
+        if args.md_out:
+            p = Path(args.md_out)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(render_diff_markdown(diff), encoding="utf-8")
+        if args.html_out:
+            p = Path(args.html_out)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(render_diff_html(diff, lang=args.lang), encoding="utf-8")
+        if args.json_out:
+            p = Path(args.json_out)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(json.dumps(diff.to_dict(), indent=2), encoding="utf-8")
         return 0
     parser.print_help()
     return 0

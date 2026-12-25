@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import html
 from typing import Any
 
@@ -823,9 +824,21 @@ _JS = """
   if (launchBtn && mountEl) {
     launchBtn.addEventListener('click', function() {
       var url = launchBtn.getAttribute('data-viewer-url');
-      if (!viewerFrame && url) {
+      var srcdocEl = document.getElementById('viewer3d-srcdoc');
+      var b64El = document.getElementById('viewer3d-b64');
+      if (b64El && b64El.value && !pendingBufferMsg) {
+        var binStr = atob(b64El.value.trim());
+        var bytes = new Uint8Array(binStr.length);
+        for (var i = 0; i < binStr.length; i++) { bytes[i] = binStr.charCodeAt(i); }
+        pendingBufferMsg = { type: 'loadSmc2Buffer', buffer: bytes.buffer, filename: b64El.getAttribute('data-filename') || 'embedded.smc2' };
+      }
+      if (!viewerFrame && (srcdocEl || url)) {
         viewerFrame = document.createElement('iframe');
-        viewerFrame.src = url;
+        if (srcdocEl && srcdocEl.value) {
+          viewerFrame.srcdoc = srcdocEl.value;
+        } else {
+          viewerFrame.src = url;
+        }
         viewerFrame.className = 'viewer3d-frame';
         viewerFrame.title = 'smc2-3d-viewer';
         viewerFrame.addEventListener('load', function() {
@@ -872,6 +885,8 @@ def render_html_dossier(
     project: Smc2Project,
     lang: str = "en",
     viewer_url: str = "https://siegzeon0079.github.io/smc2-3d-viewer/",
+    embed_3d_html: str | None = None,
+    smc2_bytes: bytes | None = None,
 ) -> str:
     """Render a self-contained, offline ISA-101 HTML dossier for an Smc2Project."""
     t = _tr(lang)
@@ -938,6 +953,13 @@ def render_html_dossier(
             f'{_esc(t.get("focus_in_3d", "Focus in 3D"))}: {_esc(ax)}</button>'
             for ax in project.scene_3d.axis_names
         )
+        embed_assets = ""
+        if embed_3d_html is not None:
+            embed_assets += f'<textarea id="viewer3d-srcdoc" hidden>{_esc(embed_3d_html)}</textarea>'
+        if smc2_bytes is not None:
+            b64_data = base64.b64encode(smc2_bytes).decode("ascii")
+            fname = _esc(f"{project.solution_name or 'embedded'}.smc2")
+            embed_assets += f'<textarea id="viewer3d-b64" data-filename="{fname}" hidden>{b64_data}</textarea>'
         scene_section = (
             '<section class="section" id="scene3d">'
             f'<h2>{_esc(t["sec_scene3d"])}</h2>'
@@ -953,6 +975,7 @@ def render_html_dossier(
             f'{_esc(t.get("launch_3d_viewer", "Launch 3D Viewer"))}</button>'
             f"{focus_buttons}"
             "</div>"
+            f"{embed_assets}"
             '<div id="viewer3d-mount"></div>'
             "</section>"
         )

@@ -18,5 +18,5 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 - [x] `OS2.2` — Cross-Reference matrix and lazy 3D viewer postMessage bridge
 
 ## OS3 — Static Site & Parity Release
-- [ ] `OS3.1` — Static site builder (`scripts/build_pages.py`) for GitHub Pages
+- [x] `OS3.1` — PLCopen TC6 XML 2.01, Semantic Diff, CSV exports, and offline `--embed-3d`
 - [ ] `OS3.2` — Rolling-parity verification and `v0.3.0` release freeze

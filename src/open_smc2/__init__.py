@@ -1,5 +1,6 @@
 """Clean-room, stdlib-only offline inspector for Omron Sysmac Studio (.smc2) projects."""
 
+from .html_dossier import render_html_dossier
 from .project import (
     AxisInfo,
     DataTypeInfo,
@@ -29,4 +30,5 @@ __all__ = [
     "TaskInfo",
     "VariableInfo",
     "load_smc2",
+    "render_html_dossier",
 ]

@@ -1,0 +1,783 @@
+"""Self-contained, offline ISA-101 HTML dossier renderer for Smc2Project."""
+
+from __future__ import annotations
+
+import html
+from typing import Any
+
+from .project import (
+    AxisInfo,
+    DataTypeInfo,
+    DeviceInfo,
+    PouInfo,
+    ServoInfo,
+    Smc2Project,
+    TaskInfo,
+    VariableInfo,
+)
+
+I18N: dict[str, dict[str, str]] = {
+    "en": {
+        "doc_suffix": "open-smc2 Dossier",
+        "brand_subtitle": "Offline .smc2 Inspector",
+        "theme_toggle": "Toggle Theme",
+        "nav_overview": "Overview",
+        "nav_pous": "POUs",
+        "nav_globals": "Global Variables",
+        "nav_datatypes": "Data Types",
+        "nav_hardware": "Hardware & Motion",
+        "nav_tasks": "Tasks",
+        "nav_hmi": "NA-HMI",
+        "nav_scene3d": "3D Scene",
+        "nav_warnings": "Warnings",
+        "kpi_solution": "Solution",
+        "kpi_controller": "Controller",
+        "kpi_pous": "POUs (Prog / FB / FN)",
+        "kpi_rungs": "Total Rungs",
+        "kpi_vars": "Variables (Global / POU)",
+        "kpi_datatypes": "User Data Types",
+        "kpi_motion": "Axes / Servos",
+        "kpi_hmi": "NA-HMI",
+        "kpi_scene3d": "3D Scene",
+        "kpi_warnings": "Warnings",
+        "present": "Present",
+        "absent": "None",
+        "unknown": "Unknown",
+        "sec_pous": "Program Organization Units (POUs)",
+        "filter_all": "All",
+        "filter_program": "Programs",
+        "filter_fb": "Function Blocks",
+        "filter_fn": "Functions",
+        "search_placeholder": "Filter by name, type, or comment...",
+        "col_name": "Name",
+        "col_kind": "Kind",
+        "col_lang": "Language",
+        "col_format": "Format",
+        "col_rungs": "Rungs",
+        "col_vars": "Vars",
+        "col_type": "Data Type",
+        "col_group": "Group",
+        "col_address": "Address",
+        "col_initial": "Initial",
+        "col_flags": "Flags",
+        "col_comment": "Comment",
+        "col_base": "Base Type",
+        "col_array": "Array",
+        "col_length": "Length",
+        "col_enum": "Enum",
+        "col_members": "Members",
+        "col_entity_type": "Entity Type",
+        "col_subtype": "Subtype",
+        "col_model": "Model",
+        "col_family": "Family",
+        "col_firmware": "Firmware",
+        "col_vendor": "Vendor / Product / Rev",
+        "col_sections": "Sections",
+        "col_programs": "Programs",
+        "col_details": "Details",
+        "toggle_st_source": "Structured Text Source",
+        "toggle_local_vars": "Local Variables",
+        "sec_globals": "Global Variables",
+        "sec_datatypes": "Data Types",
+        "show_controller_vars": "Show built-in controller variables",
+        "show_controller_types": "Show controller-defined data types",
+        "sec_hardware": "Hardware & Motion",
+        "sub_devices": "Devices",
+        "sub_servos": "EtherCAT Servos",
+        "sub_axes": "Motion Axes",
+        "sec_tasks": "Tasks",
+        "sec_hmi": "NA-HMI Inventory",
+        "hmi_graphical_pages": "Graphical Pages",
+        "hmi_vb_pages": "Visual Basic Pages",
+        "hmi_alarms": "Alarms",
+        "hmi_recipes": "Recipe Templates",
+        "hmi_datalogs": "Data Logs",
+        "hmi_xaml": "XAML Layouts",
+        "hmi_assets": "Image Assets",
+        "hmi_devices": "HMI Devices",
+        "sec_scene3d": "3D Scene Inventory",
+        "scene_obj": ".obj Meshes",
+        "scene_mtl": ".mtl Materials",
+        "scene_extobj": ".extobj Files",
+        "scene_hulobj": ".hulobj Hulls",
+        "scene_axes": "Scene Axis Names",
+        "scene_wave2_note": "Interactive 3D scene embedding arrives in Wave 2 via smc2-3d-viewer.",
+        "sec_warnings": "Parser Warnings",
+        "empty_none": "No items recorded.",
+        "flag_retain": "RETAIN",
+        "flag_const": "CONST",
+        "flag_ctrl": "SYS",
+        "badge_user": "USER",
+        "footer_note": "Generated offline by open-smc2 (MIT, stdlib-only).",
+    }
+}
+
+
+def _tr(lang: str) -> dict[str, str]:
+    return I18N.get(lang, I18N["en"])
+
+
+def _esc(value: Any) -> str:
+    return html.escape(str(value if value is not None else ""), quote=True)
+
+
+def _var_flags(v: VariableInfo, t: dict[str, str]) -> str:
+    badges: list[str] = []
+    if v.retained:
+        badges.append(f'<span class="badge badge-warn">{_esc(t["flag_retain"])}</span>')
+    if v.constant:
+        badges.append(f'<span class="badge badge-info">{_esc(t["flag_const"])}</span>')
+    if v.is_controller_var:
+        badges.append(f'<span class="badge badge-muted">{_esc(t["flag_ctrl"])}</span>')
+    return " ".join(badges) if badges else '<span class="muted">-</span>'
+
+
+def _render_var_table(
+    variables: list[VariableInfo],
+    t: dict[str, str],
+    table_id: str = "",
+    mark_controller: bool = False,
+) -> str:
+    if not variables:
+        return f'<p class="empty-msg">{_esc(t["empty_none"])}</p>'
+    id_attr = f' id="{_esc(table_id)}"' if table_id else ""
+    rows: list[str] = []
+    for v in variables:
+        ctrl_attr = ' data-ctrl="1"' if (mark_controller and v.is_controller_var) else ' data-ctrl="0"'
+        hidden_cls = ' class="is-ctrl-row hidden-row"' if (mark_controller and v.is_controller_var) else ""
+        search_val = _esc(f"{v.name} {v.data_type} {v.group} {v.address} {v.comment}".lower())
+        rows.append(
+            f'<tr{ctrl_attr}{hidden_cls} data-search="{search_val}">'
+            f'<td class="mono">{_esc(v.name)}</td>'
+            f'<td class="mono">{_esc(v.data_type)}</td>'
+            f'<td>{_esc(v.group)}</td>'
+            f'<td class="mono">{_esc(v.address)}</td>'
+            f'<td class="mono">{_esc(v.initial_value)}</td>'
+            f'<td>{_var_flags(v, t)}</td>'
+            f'<td>{_esc(v.comment)}</td>'
+            f"</tr>"
+        )
+    body = "\n".join(rows)
+    return (
+        f'<div class="table-wrap"><table class="data-table"{id_attr}>'
+        "<thead><tr>"
+        f'<th>{_esc(t["col_name"])}</th>'
+        f'<th>{_esc(t["col_type"])}</th>'
+        f'<th>{_esc(t["col_group"])}</th>'
+        f'<th>{_esc(t["col_address"])}</th>'
+        f'<th>{_esc(t["col_initial"])}</th>'
+        f'<th>{_esc(t["col_flags"])}</th>'
+        f'<th>{_esc(t["col_comment"])}</th>'
+        "</tr></thead>"
+        f"<tbody>{body}</tbody></table></div>"
+    )
+
+
+def _render_pou_card(pou: PouInfo, t: dict[str, str]) -> str:
+    fmt_label = pou.ladder_format.upper() if pou.ladder_format else "-"
+    lang_badge_cls = "badge-info" if pou.language == "LAD" else ("badge-accent" if pou.language == "ST" else "badge-muted")
+    search_val = _esc(f"{pou.name} {pou.kind} {pou.language} {pou.ladder_format}".lower())
+
+    extras: list[str] = []
+    if pou.st_source:
+        extras.append(
+            '<details class="disclosure">'
+            f'<summary>{_esc(t["toggle_st_source"])} ({len(pou.st_source.splitlines())} lines)</summary>'
+            f'<pre class="code-block"><code>{_esc(pou.st_source)}</code></pre>'
+            "</details>"
+        )
+    if pou.variables:
+        extras.append(
+            '<details class="disclosure">'
+            f'<summary>{_esc(t["toggle_local_vars"])} ({len(pou.variables)})</summary>'
+            f'{_render_var_table(pou.variables, t)}'
+            "</details>"
+        )
+
+    extras_html = "\n".join(extras)
+    return (
+        f'<article class="pou-card" data-kind="{_esc(pou.kind)}" data-search="{search_val}">'
+        '<div class="pou-header">'
+        '<div class="pou-title-row">'
+        f'<span class="pou-name mono">{_esc(pou.name)}</span>'
+        f'<span class="badge badge-muted">{_esc(pou.kind)}</span>'
+        f'<span class="badge {lang_badge_cls}">{_esc(pou.language)}</span>'
+        "</div>"
+        '<div class="pou-meta">'
+        f'<span><strong>{_esc(t["col_format"])}:</strong> {_esc(fmt_label)}</span>'
+        f'<span><strong>{_esc(t["col_rungs"])}:</strong> {pou.rung_count}</span>'
+        f'<span><strong>{_esc(t["col_vars"])}:</strong> {len(pou.variables)}</span>'
+        "</div>"
+        "</div>"
+        f"{extras_html}"
+        "</article>"
+    )
+
+
+def _render_datatype_table(data_types: list[DataTypeInfo], t: dict[str, str]) -> str:
+    if not data_types:
+        return f'<p class="empty-msg">{_esc(t["empty_none"])}</p>'
+    ordered = sorted(data_types, key=lambda d: (d.is_controller_defined, d.name.lower()))
+    rows: list[str] = []
+    for dt in ordered:
+        ctrl_attr = ' data-ctrl="1"' if dt.is_controller_defined else ' data-ctrl="0"'
+        hidden_cls = ' class="is-ctrl-row hidden-row"' if dt.is_controller_defined else ""
+        member_names = ", ".join(m.name for m in dt.members if m.name)
+        origin_badge = (
+            f'<span class="badge badge-muted">{_esc(t["flag_ctrl"])}</span>'
+            if dt.is_controller_defined
+            else f'<span class="badge badge-info">{_esc(t["badge_user"])}</span>'
+        )
+        search_val = _esc(f"{dt.name} {dt.base_type} {dt.comment} {member_names}".lower())
+        rows.append(
+            f'<tr{ctrl_attr}{hidden_cls} data-search="{search_val}">'
+            f'<td class="mono">{_esc(dt.name)} {origin_badge}</td>'
+            f'<td class="mono">{_esc(dt.base_type)}</td>'
+            f'<td class="mono">{_esc(dt.array_type)}</td>'
+            f'<td class="mono">{_esc(dt.length)}</td>'
+            f'<td class="mono">{_esc(dt.enum_value)}</td>'
+            f'<td class="mono">{_esc(member_names) if member_names else "-"}</td>'
+            f'<td>{_esc(dt.comment)}</td>'
+            "</tr>"
+        )
+    body = "\n".join(rows)
+    return (
+        '<div class="table-wrap"><table class="data-table" id="datatypes-table">'
+        "<thead><tr>"
+        f'<th>{_esc(t["col_name"])}</th>'
+        f'<th>{_esc(t["col_base"])}</th>'
+        f'<th>{_esc(t["col_array"])}</th>'
+        f'<th>{_esc(t["col_length"])}</th>'
+        f'<th>{_esc(t["col_enum"])}</th>'
+        f'<th>{_esc(t["col_members"])}</th>'
+        f'<th>{_esc(t["col_comment"])}</th>'
+        "</tr></thead>"
+        f"<tbody>{body}</tbody></table></div>"
+    )
+
+
+def _render_devices_table(devices: list[DeviceInfo], t: dict[str, str]) -> str:
+    if not devices:
+        return f'<p class="empty-msg">{_esc(t["empty_none"])}</p>'
+    rows = [
+        "<tr>"
+        f'<td class="mono">{_esc(d.name)}</td>'
+        f'<td>{_esc(d.device_type)}</td>'
+        f'<td class="mono">{_esc(d.subtype)}</td>'
+        f'<td class="mono muted">{_esc(d.entity_id)}</td>'
+        "</tr>"
+        for d in devices
+    ]
+    return (
+        '<div class="table-wrap"><table class="data-table">'
+        "<thead><tr>"
+        f'<th>{_esc(t["col_name"])}</th>'
+        f'<th>{_esc(t["col_entity_type"])}</th>'
+        f'<th>{_esc(t["col_subtype"])}</th>'
+        "<th>Entity ID</th>"
+        "</tr></thead>"
+        f'<tbody>{"".join(rows)}</tbody></table></div>'
+    )
+
+
+def _render_servos_table(servos: list[ServoInfo], t: dict[str, str]) -> str:
+    if not servos:
+        return f'<p class="empty-msg">{_esc(t["empty_none"])}</p>'
+    rows: list[str] = []
+    for s in servos:
+        vendor_triplet = f"{s.vendor_id or '-'} / {s.product_code or '-'} / {s.revision or '-'}"
+        rows.append(
+            "<tr>"
+            f'<td class="mono">{_esc(s.device_name)}</td>'
+            f'<td class="mono">{_esc(s.model or s.type_name)}</td>'
+            f'<td>{_esc(s.family)}</td>'
+            f'<td class="mono">{_esc(s.firmware)}</td>'
+            f'<td class="mono">{_esc(s.address)}</td>'
+            f'<td class="mono">{_esc(vendor_triplet)}</td>'
+            "</tr>"
+        )
+    return (
+        '<div class="table-wrap"><table class="data-table">'
+        "<thead><tr>"
+        f'<th>{_esc(t["col_name"])}</th>'
+        f'<th>{_esc(t["col_model"])}</th>'
+        f'<th>{_esc(t["col_family"])}</th>'
+        f'<th>{_esc(t["col_firmware"])}</th>'
+        f'<th>{_esc(t["col_address"])}</th>'
+        f'<th>{_esc(t["col_vendor"])}</th>'
+        "</tr></thead>"
+        f'<tbody>{"".join(rows)}</tbody></table></div>'
+    )
+
+
+def _render_axes_table(axes: list[AxisInfo], t: dict[str, str]) -> str:
+    if not axes:
+        return f'<p class="empty-msg">{_esc(t["empty_none"])}</p>'
+    rows: list[str] = []
+    for a in axes:
+        details_str = ", ".join(f"{k}={v}" for k, v in a.details.items())
+        rows.append(
+            "<tr>"
+            f'<td class="mono">{_esc(a.name)}</td>'
+            f'<td class="mono">{_esc(", ".join(a.sections))}</td>'
+            f'<td class="mono">{_esc(details_str) if details_str else "-"}</td>'
+            "</tr>"
+        )
+    return (
+        '<div class="table-wrap"><table class="data-table">'
+        "<thead><tr>"
+        f'<th>{_esc(t["col_name"])}</th>'
+        f'<th>{_esc(t["col_sections"])}</th>'
+        f'<th>{_esc(t["col_details"])}</th>'
+        "</tr></thead>"
+        f'<tbody>{"".join(rows)}</tbody></table></div>'
+    )
+
+
+def _render_tasks_table(tasks: list[TaskInfo], t: dict[str, str]) -> str:
+    if not tasks:
+        return f'<p class="empty-msg">{_esc(t["empty_none"])}</p>'
+    rows: list[str] = []
+    for task in tasks:
+        details_str = ", ".join(f"{k}={v}" for k, v in task.details.items())
+        rows.append(
+            "<tr>"
+            f'<td class="mono">{_esc(task.name)}</td>'
+            f'<td class="mono">{_esc(", ".join(task.programs))}</td>'
+            f'<td class="mono">{_esc(details_str) if details_str else "-"}</td>'
+            "</tr>"
+        )
+    return (
+        '<div class="table-wrap"><table class="data-table">'
+        "<thead><tr>"
+        f'<th>{_esc(t["col_name"])}</th>'
+        f'<th>{_esc(t["col_programs"])}</th>'
+        f'<th>{_esc(t["col_details"])}</th>'
+        "</tr></thead>"
+        f'<tbody>{"".join(rows)}</tbody></table></div>'
+    )
+
+
+_CSS = """
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --surface-alt: #e9ecf0;
+  --border: #d0d5dd;
+  --text: #1f242c;
+  --muted: #5a6472;
+  --accent: #2c5282;
+  --info-bg: #e0ecf8;
+  --info-fg: #1e40af;
+  --warn-bg: #fef3c7;
+  --warn-fg: #92400e;
+  --accent-bg: #e0f2fe;
+  --accent-fg: #0369a1;
+  --code-bg: #f6f8fa;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+[data-theme="dark"] {
+  --bg: #171a1f;
+  --surface: #20242b;
+  --surface-alt: #282d36;
+  --border: #363c48;
+  --text: #e5e7eb;
+  --muted: #9aa4b2;
+  --accent: #60a5fa;
+  --info-bg: #1e3a5f;
+  --info-fg: #93c5fd;
+  --warn-bg: #4a3511;
+  --warn-fg: #fcd34d;
+  --accent-bg: #12344d;
+  --accent-fg: #7dd3fc;
+  --code-bg: #14171c;
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12.5px; }
+.muted { color: var(--muted); }
+.layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 100vh; }
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 16px 14px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.brand-title { font-weight: 700; font-size: 16px; letter-spacing: -0.01em; }
+.brand-sub { font-size: 12px; color: var(--muted); }
+.nav-links { display: flex; flex-direction: column; gap: 2px; }
+.nav-links a {
+  color: var(--text);
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.nav-links a:hover { background: var(--surface-alt); }
+.btn {
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  padding: 6px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.main { padding: 20px 24px 40px; max-width: 1280px; width: 100%; }
+.top-header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.top-header h1 { margin: 0; font-size: 22px; }
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  box-shadow: var(--shadow);
+}
+.kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.kpi-value { font-size: 16px; font-weight: 600; margin-top: 3px; word-break: break-word; }
+.section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow);
+}
+.section h2 { margin: 0 0 12px; font-size: 16px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.section h3 { margin: 14px 0 8px; font-size: 13.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.search-input {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  padding: 6px 10px;
+  border-radius: 5px;
+  min-width: 220px;
+  font-size: 13px;
+}
+.checkbox-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.table-wrap { overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th, .data-table td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+.data-table th { background: var(--surface-alt); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+.pou-list { display: flex; flex-direction: column; gap: 10px; }
+.pou-card { border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; background: var(--bg); }
+.pou-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pou-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pou-name { font-weight: 600; font-size: 14px; }
+.pou-meta { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); }
+.disclosure { margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 6px; }
+.disclosure summary { cursor: pointer; font-size: 12.5px; font-weight: 500; color: var(--accent); }
+.code-block {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 10px;
+  overflow-x: auto;
+  font-size: 12px;
+  margin: 8px 0 0;
+}
+.badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.badge-info { background: var(--info-bg); color: var(--info-fg); }
+.badge-warn { background: var(--warn-bg); color: var(--warn-fg); }
+.badge-accent { background: var(--accent-bg); color: var(--accent-fg); }
+.badge-muted { background: var(--surface-alt); color: var(--muted); }
+.hidden-row { display: none; }
+.empty-msg { color: var(--muted); font-style: italic; margin: 6px 0; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 8px 10px; }
+.warn-list { margin: 0; padding-left: 18px; }
+.warn-list li { margin-bottom: 4px; }
+.footer { font-size: 12px; color: var(--muted); margin-top: 16px; }
+@media (max-width: 820px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+}
+"""
+
+_JS = """
+(function() {
+  var themeBtn = document.getElementById('theme-toggle');
+  if (themeBtn) {
+    themeBtn.addEventListener('click', function() {
+      var cur = document.documentElement.getAttribute('data-theme') || 'light';
+      document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+    });
+  }
+
+  var pouKind = 'All';
+  var pouSearch = '';
+  function applyPouFilters() {
+    var cards = document.querySelectorAll('.pou-card');
+    cards.forEach(function(card) {
+      var kindOk = (pouKind === 'All') || (card.getAttribute('data-kind') === pouKind);
+      var q = (card.getAttribute('data-search') || '');
+      var textOk = !pouSearch || q.indexOf(pouSearch) !== -1;
+      card.style.display = (kindOk && textOk) ? '' : 'none';
+    });
+  }
+  document.querySelectorAll('[data-pou-filter]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('[data-pou-filter]').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      pouKind = btn.getAttribute('data-pou-filter');
+      applyPouFilters();
+    });
+  });
+  var pouInput = document.getElementById('pou-search');
+  if (pouInput) {
+    pouInput.addEventListener('input', function() {
+      pouSearch = pouInput.value.trim().toLowerCase();
+      applyPouFilters();
+    });
+  }
+
+  function wireTableFilter(tableId, searchId, ctrlToggleId) {
+    var table = document.getElementById(tableId);
+    if (!table) return;
+    var searchEl = document.getElementById(searchId);
+    var toggleEl = document.getElementById(ctrlToggleId);
+    function update() {
+      var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+      var showCtrl = toggleEl ? toggleEl.checked : true;
+      var rows = table.querySelectorAll('tbody tr');
+      rows.forEach(function(row) {
+        var isCtrl = row.getAttribute('data-ctrl') === '1';
+        var hay = row.getAttribute('data-search') || '';
+        var ctrlOk = showCtrl || !isCtrl;
+        var textOk = !q || hay.indexOf(q) !== -1;
+        row.classList.toggle('hidden-row', !(ctrlOk && textOk));
+      });
+    }
+    if (searchEl) searchEl.addEventListener('input', update);
+    if (toggleEl) toggleEl.addEventListener('change', update);
+  }
+  wireTableFilter('globals-table', 'globals-search', 'toggle-ctrl-vars');
+  wireTableFilter('datatypes-table', 'datatypes-search', 'toggle-ctrl-types');
+})();
+"""
+
+
+def render_html_dossier(project: Smc2Project, lang: str = "en") -> str:
+    """Render a self-contained, offline ISA-101 HTML dossier for an Smc2Project."""
+    t = _tr(lang)
+    all_pous = list(project.programs) + list(project.function_blocks) + list(project.functions)
+    total_rungs = sum(p.rung_count for p in all_pous)
+    pou_var_count = sum(len(p.variables) for p in all_pous)
+    user_dt_count = sum(1 for dt in project.data_types if not dt.is_controller_defined)
+
+    sol_title = project.solution_name or t["unknown"]
+    ctrl_parts = [p for p in (project.controller_model, project.firmware_version) if p]
+    ctrl_label = " / ".join(ctrl_parts) if ctrl_parts else t["unknown"]
+    pou_summary = f"{len(project.programs)} / {len(project.function_blocks)} / {len(project.functions)}"
+    vars_summary = f"{len(project.global_variables)} / {pou_var_count}"
+    motion_summary = f"{len(project.axes)} / {len(project.servos)}"
+    hmi_badge = (
+        f'<span class="badge badge-info">{_esc(t["present"])}</span>'
+        if project.hmi.present
+        else f'<span class="badge badge-muted">{_esc(t["absent"])}</span>'
+    )
+    scene_badge = (
+        f'<span class="badge badge-info">{_esc(t["present"])}</span>'
+        if project.scene_3d.present
+        else f'<span class="badge badge-muted">{_esc(t["absent"])}</span>'
+    )
+    warn_cls = "badge-warn" if project.warnings else "badge-muted"
+    warn_badge = f'<span class="badge {warn_cls}">{len(project.warnings)}</span>'
+
+    pou_cards_html = "\n".join(_render_pou_card(p, t) for p in all_pous)
+    if not pou_cards_html:
+        pou_cards_html = f'<p class="empty-msg">{_esc(t["empty_none"])}</p>'
+
+    globals_html = _render_var_table(
+        project.global_variables, t, table_id="globals-table", mark_controller=True
+    )
+    datatypes_html = _render_datatype_table(project.data_types, t)
+
+    hmi_section = ""
+    if project.hmi.present:
+        gp_list = ", ".join(project.hmi.graphical_pages) or "-"
+        vb_list = ", ".join(project.hmi.vb_pages) or "-"
+        dev_list = ", ".join(project.hmi.devices) or "-"
+        hmi_section = (
+            '<section class="section" id="hmi">'
+            f'<h2>{_esc(t["sec_hmi"])}</h2>'
+            '<div class="stat-grid">'
+            f'<div class="stat-box"><div class="kpi-label">{_esc(t["hmi_alarms"])}</div><div class="kpi-value">{project.hmi.alarms_count}</div></div>'
+            f'<div class="stat-box"><div class="kpi-label">{_esc(t["hmi_recipes"])}</div><div class="kpi-value">{project.hmi.recipes_count}</div></div>'
+            f'<div class="stat-box"><div class="kpi-label">{_esc(t["hmi_datalogs"])}</div><div class="kpi-value">{project.hmi.data_logs_count}</div></div>'
+            f'<div class="stat-box"><div class="kpi-label">{_esc(t["hmi_xaml"])}</div><div class="kpi-value">{project.hmi.xaml_count}</div></div>'
+            f'<div class="stat-box"><div class="kpi-label">{_esc(t["hmi_assets"])}</div><div class="kpi-value">{project.hmi.asset_count}</div></div>'
+            "</div>"
+            f'<p><strong>{_esc(t["hmi_devices"])}:</strong> <span class="mono">{_esc(dev_list)}</span></p>'
+            f'<p><strong>{_esc(t["hmi_graphical_pages"])}:</strong> <span class="mono">{_esc(gp_list)}</span></p>'
+            f'<p><strong>{_esc(t["hmi_vb_pages"])}:</strong> <span class="mono">{_esc(vb_list)}</span></p>'
+            "</section>"
+        )
+
+    scene_section = ""
+    if project.scene_3d.present:
+        axis_list = ", ".join(project.scene_3d.axis_names) or "-"
+        scene_section = (
+            '<section class="section" id="scene3d">'
+            f'<h2>{_esc(t["sec_scene3d"])}</h2>'
+            '<div class="stat-grid">'
+            f'<div class="stat-box"><div class="kpi-label">{_esc(t["scene_obj"])}</div><div class="kpi-value">{project.scene_3d.obj_count}</div></div>'
+            f'<div class="stat-box"><div class="kpi-label">{_esc(t["scene_mtl"])}</div><div class="kpi-value">{project.scene_3d.mtl_count}</div></div>'
+            f'<div class="stat-box"><div class="kpi-label">{_esc(t["scene_extobj"])}</div><div class="kpi-value">{project.scene_3d.extobj_count}</div></div>'
+            f'<div class="stat-box"><div class="kpi-label">{_esc(t["scene_hulobj"])}</div><div class="kpi-value">{project.scene_3d.hulobj_count}</div></div>'
+            "</div>"
+            f'<p><strong>{_esc(t["scene_axes"])}:</strong> <span class="mono">{_esc(axis_list)}</span></p>'
+            f'<p class="muted">{_esc(t["scene_wave2_note"])}</p>'
+            "</section>"
+        )
+
+    warnings_section = ""
+    if project.warnings:
+        items = "".join(f"<li>{_esc(w)}</li>" for w in project.warnings)
+        warnings_section = (
+            '<section class="section" id="warnings">'
+            f'<h2>{_esc(t["sec_warnings"])} ({len(project.warnings)})</h2>'
+            f'<ul class="warn-list">{items}</ul>'
+            "</section>"
+        )
+
+    nav_hmi = f'<a href="#hmi">{_esc(t["nav_hmi"])}</a>' if project.hmi.present else ""
+    nav_scene = f'<a href="#scene3d">{_esc(t["nav_scene3d"])}</a>' if project.scene_3d.present else ""
+    nav_warn = f'<a href="#warnings">{_esc(t["nav_warnings"])} ({len(project.warnings)})</a>' if project.warnings else ""
+
+    safe_lang = _esc(lang if lang in I18N else "en")
+    doc = f"""<!DOCTYPE html>
+<html lang="{safe_lang}" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{_esc(sol_title)} — {_esc(t["doc_suffix"])}</title>
+<style>{_CSS}</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div>
+      <div class="brand-title">open-smc2</div>
+      <div class="brand-sub">{_esc(t["brand_subtitle"])}</div>
+    </div>
+    <nav class="nav-links">
+      <a href="#overview">{_esc(t["nav_overview"])}</a>
+      <a href="#pous">{_esc(t["nav_pous"])} ({len(all_pous)})</a>
+      <a href="#globals">{_esc(t["nav_globals"])} ({len(project.global_variables)})</a>
+      <a href="#datatypes">{_esc(t["nav_datatypes"])} ({user_dt_count})</a>
+      <a href="#hardware">{_esc(t["nav_hardware"])}</a>
+      <a href="#tasks">{_esc(t["nav_tasks"])} ({len(project.tasks)})</a>
+      {nav_hmi}
+      {nav_scene}
+      {nav_warn}
+    </nav>
+    <button type="button" class="btn" id="theme-toggle">{_esc(t["theme_toggle"])}</button>
+  </aside>
+  <main class="main">
+    <header class="top-header" id="overview">
+      <h1>{_esc(sol_title)}</h1>
+      <span class="badge badge-info mono">{_esc(ctrl_label)}</span>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">{_esc(t["kpi_solution"])}</div><div class="kpi-value">{_esc(sol_title)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">{_esc(t["kpi_controller"])}</div><div class="kpi-value mono">{_esc(ctrl_label)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">{_esc(t["kpi_pous"])}</div><div class="kpi-value">{_esc(pou_summary)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">{_esc(t["kpi_rungs"])}</div><div class="kpi-value">{total_rungs}</div></div>
+      <div class="kpi-card"><div class="kpi-label">{_esc(t["kpi_vars"])}</div><div class="kpi-value">{_esc(vars_summary)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">{_esc(t["kpi_datatypes"])}</div><div class="kpi-value">{user_dt_count}</div></div>
+      <div class="kpi-card"><div class="kpi-label">{_esc(t["kpi_motion"])}</div><div class="kpi-value">{_esc(motion_summary)}</div></div>
+      <div class="kpi-card"><div class="kpi-label">{_esc(t["kpi_hmi"])}</div><div class="kpi-value">{hmi_badge}</div></div>
+      <div class="kpi-card"><div class="kpi-label">{_esc(t["kpi_scene3d"])}</div><div class="kpi-value">{scene_badge}</div></div>
+      <div class="kpi-card"><div class="kpi-label">{_esc(t["kpi_warnings"])}</div><div class="kpi-value">{warn_badge}</div></div>
+    </div>
+
+    <section class="section" id="pous">
+      <h2>{_esc(t["sec_pous"])}</h2>
+      <div class="toolbar">
+        <button type="button" class="btn active" data-pou-filter="All">{_esc(t["filter_all"])}</button>
+        <button type="button" class="btn" data-pou-filter="Program">{_esc(t["filter_program"])}</button>
+        <button type="button" class="btn" data-pou-filter="FunctionBlock">{_esc(t["filter_fb"])}</button>
+        <button type="button" class="btn" data-pou-filter="Function">{_esc(t["filter_fn"])}</button>
+        <input type="search" class="search-input" id="pou-search" placeholder="{_esc(t["search_placeholder"])}">
+      </div>
+      <div class="pou-list">{pou_cards_html}</div>
+    </section>
+
+    <section class="section" id="globals">
+      <h2>{_esc(t["sec_globals"])}</h2>
+      <div class="toolbar">
+        <input type="search" class="search-input" id="globals-search" placeholder="{_esc(t["search_placeholder"])}">
+        <label class="checkbox-label"><input type="checkbox" id="toggle-ctrl-vars"> {_esc(t["show_controller_vars"])}</label>
+      </div>
+      {globals_html}
+    </section>
+
+    <section class="section" id="datatypes">
+      <h2>{_esc(t["sec_datatypes"])}</h2>
+      <div class="toolbar">
+        <input type="search" class="search-input" id="datatypes-search" placeholder="{_esc(t["search_placeholder"])}">
+        <label class="checkbox-label"><input type="checkbox" id="toggle-ctrl-types"> {_esc(t["show_controller_types"])}</label>
+      </div>
+      {datatypes_html}
+    </section>
+
+    <section class="section" id="hardware">
+      <h2>{_esc(t["sec_hardware"])}</h2>
+      <h3>{_esc(t["sub_devices"])}</h3>
+      {_render_devices_table(project.devices, t)}
+      <h3>{_esc(t["sub_servos"])}</h3>
+      {_render_servos_table(project.servos, t)}
+      <h3>{_esc(t["sub_axes"])}</h3>
+      {_render_axes_table(project.axes, t)}
+    </section>
+
+    <section class="section" id="tasks">
+      <h2>{_esc(t["sec_tasks"])}</h2>
+      {_render_tasks_table(project.tasks, t)}
+    </section>
+
+    {hmi_section}
+    {scene_section}
+    {warnings_section}
+
+    <footer class="footer">{_esc(t["footer_note"])}</footer>
+  </main>
+</div>
+<script>{_JS}</script>
+</body>
+</html>
+"""
+    return doc

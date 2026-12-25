@@ -4,19 +4,17 @@ Inspector limpio y offline, basado únicamente en la biblioteca estándar de Pyt
 
 GitHub Pages en vivo: https://siegzeon0079.github.io/open-smc2/
 
-## Funciones de v0.3.0
+## Funciones de v0.5.0
 
-- AST de escalera dual XML/NDJSON y visualización SVG LAD/FBD.
-- Matriz de referencias cruzadas (XRef).
-- Integración diferida de `smc2-3d-viewer` mediante `<iframe>` y el puente `postMessage`; `--embed-3d` genera un dossier HTML aislado.
-- Exportación PLCopen TC6 XML 2.01.
-- Diferencia semántica de dos archivos con `open-smc2 diff`.
-- Exportaciones CSV con `--csv-dir`.
-- Inventario NA-HMI.
+- Visor SVG ISA-101 Claro/Oscuro e IEC 61131-3 `LAD | FBD` sin espacios en blanco (arcos `<path>` curvos para bobinas, bloques `EN`/`ENO` con encabezado sombreado, encabezados esquemáticos integrados, `Copiar SVG` / `Descargar SVG`, selector global `Predeterminado | Todo LAD | Todo FBD`) y tarjetas ST abiertas con resaltado de sintaxis (`Copiar` / `Descargar .st`).
+- Analizador estático PLC (`OS001`–`OS006`) con `open-smc2 lint [--format md|json|sarif] [--fail-on-error]`, pestaña `Diagnóstico` en el dossier, indicadores KPI semánticos (`! Errores / ▲ Advertencias / ◆ Info`) y exportación `lint.sarif` en Pages.
+- Inventario NA-HMI y bocetos de pantalla SVG ISA-101 integrados (`hmi_svg.py`) con `Copiar SVG` / `Descargar SVG`.
+- `Diferencia semántica` de 2 archivos en el navegador, `PLCopen TC6 XML 2.01`, exportaciones CSV (`--csv-dir`), puente diferido `smc2-3d-viewer` (`--embed-3d`) y aplicación Pyodide de GitHub Pages con invalidación de caché SHA-256.
+- Especificación visual compartida en [`docs/design_guidelines.md`](docs/design_guidelines.md) (estándar ISA-101 e IEC 61131-3).
 
 ## Política de mantenimiento por paridad
 
-v0.3.0 es la versión base completa. La documentación y la paridad se mantienen de forma continua y se actualizan únicamente cuando se incorporan funciones principales importantes en `open-awl` o `open-zap`; las versiones de corrección rutinarias no requieren barrido de paridad.
+La documentación y la paridad de funciones se mantienen de forma continua a medida que avanzan los hitos compartidos entre `open-smc2`, `open-awl` y `open-zap`.
 
 ## Instalación
 
@@ -30,7 +28,8 @@ pip install -e .
 open-smc2 inspect ruta/al/proyecto.smc2
 open-smc2 inspect ruta/al/proyecto.smc2 --html dossier.html --lang es
 open-smc2 diff antes.smc2 despues.smc2 --html diff.html
-open-smc2 inspect ruta/al/proyecto.smc2 --html dossier.html --embed-3d
+open-smc2 lint ruta/al/proyecto.smc2 --format sarif -o lint.sarif --fail-on-error
+open-smc2 inspect ruta/al/proyecto.smc2 --html dossier.html --embed-3d viewer.html
 ```
 
 ## API de Python
@@ -46,6 +45,7 @@ html = render_html_dossier(project, lang="es")
 
 - [`docs/SMC2_FORMAT.md`](docs/SMC2_FORMAT.md)
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- [`docs/design_guidelines.md`](docs/design_guidelines.md)
 - [README en inglés](README.md)
 
 ## MIT de sala limpia y proyectos relacionados

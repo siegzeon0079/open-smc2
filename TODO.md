@@ -2,8 +2,6 @@
 
 Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 
-> **Note:** A rolling-parity freeze applies after `v0.3.0`.
-
 ## OS0 — Repository & Format Bootstrap
 - [x] `OS0.1` — Document initial `.smc2` format findings (`docs/SMC2_FORMAT.md`)
 - [x] `OS0.2` — Initialize `open-smc2` repository, Python 3.11+ package skeleton, CI, and Pages workflow
@@ -11,7 +9,7 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 ## OS1 — Core Reader & Documentation
 - [x] `OS1.1` — Archive / container reader and manifest extraction
 - [x] `OS1.2` — CLI inspection commands and structured JSON output
-- [x] `OS1.3` — Complete Wave 1 finishing sweep: Spanish i18n, edge-case tests, bilingual docs, and release v0.1.0
+- [x] `OS1.3` — Complete Wave 1 finishing sweep: Spanish i18n, edge-case tests, bilingual docs, and release `v0.1.0`
 
 ## OS2 — Symbols, POUs & Structure
 - [x] `OS2.1` — Dual XML/NDJSON Ladder AST, LAD/FBD SVG renderer, and multi-section POUs
@@ -21,3 +19,15 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 ## OS3 — Static Site & Parity Release
 - [x] `OS3.1` — PLCopen TC6 XML 2.01, Semantic Diff, CSV exports, and offline `--embed-3d`
 - [x] `OS3.2` — Rolling-parity verification and `v0.3.0` release freeze
+
+## OS4 — Visual Parity, NA-HMI Wireframes & Design Standard (`v0.4.0`–`v0.4.9`)
+- [x] `OS4.1` — Classic 2-pane Block Explorer, ISA-101 light/dark tokens, and NA-HMI SVG screen wireframes (`hmi_svg.py`)
+- [x] `OS4.2` — Browser 2-file `Semantic Diff` drawer and Row 2 `plcopen.xml` export pill
+- [x] `OS4.3` — Bilingual EN/ES trademark and non-affiliation disclaimer
+- [x] `OS4.4`–`OS4.8` — IEC 61131-3 zero-gap LD/FBD SVG parity (curved coil arcs, shaded-header `EN`/`ENO` blocks, baked-in schematic headers), per-rung/screen `Copy SVG` / `Download SVG`, open ST cards, SHA-256 cache busting, and `docs/design_guidelines.md`
+
+## OS5 — Static Analysis, Translation & Migration
+- [x] `OS5.1` (`v0.5.0`) — Static PLC Linter (`OS001`–`OS006`), SARIF 2.1.0 export, `open-smc2 lint`, semantic KPI pills, `Lint` / `Diagnóstico` tab, and Pages `lint.sarif` export
+- [ ] `OS5.2` (`v0.5.1`) — `LAD -> ST` translator (`st_export.py`), 3-way `LAD | FBD | ST` switcher, `PLCopen XML` dossier tab, and OpenPLC-ready `<resource>/<task>/<pouInstance>`
+- [ ] `OS5.3` (`v0.5.2`) — Air-gapped localhost UI (`open-smc2 ui` / `web_ui.py`), `export.zip` bundle, and `open-smc2 batch`
+- [ ] `OS5.4` (`v0.5.3`) — `TIA Portal Migration` (`tia_migration.py`, `.scl`/`.udt`/Tag Table/checklist + `tia_migration.zip`)

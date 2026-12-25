@@ -4,19 +4,17 @@ Clean-room, Python 3.11+ stdlib-only offline inspector for Omron Sysmac Studio (
 
 Live GitHub Pages: https://siegzeon0079.github.io/open-smc2/
 
-## v0.3.0 features
+## v0.5.0 features
 
-- Dual XML/NDJSON Ladder AST and LAD/FBD SVG viewing.
-- Cross-Reference (XRef) symbol matrix.
-- Lazy `smc2-3d-viewer` 3D `<iframe>` integration using the `postMessage` bridge; `--embed-3d` produces an air-gapped HTML dossier.
-- PLCopen TC6 XML 2.01 export.
-- Semantic diff for two archives with `open-smc2 diff`.
-- CSV exports with `--csv-dir`.
-- NA-HMI inventory.
+- ISA-101 Light/Dark + IEC 61131-3 `LAD | FBD` zero-gap SVG viewer (curved `<path>` coil arcs, shaded-header `EN`/`ENO` blocks, baked-in schematic headers, `Copy SVG` / `Download SVG`, global `Default | All LAD | All FBD` switcher) and open syntax-highlighted ST cards (`Copy` / `Download .st`).
+- Static PLC Linter (`OS001`–`OS006`) with `open-smc2 lint [--format md|json|sarif] [--fail-on-error]`, `Lint` dossier tab, semantic `! Errors / ▲ Warnings / ◆ Info` KPI pills, and Pages `lint.sarif` export.
+- NA-HMI inventory + inline ISA-101 SVG screen wireframes (`hmi_svg.py`) with `Copy SVG` / `Download SVG`.
+- Browser 2-file `Semantic Diff`, `PLCopen TC6 XML 2.01`, CSV exports (`--csv-dir`), lazy `smc2-3d-viewer` bridge (`--embed-3d`), and SHA-256 cache-busted Pyodide GitHub Pages app.
+- Companion visual specification in [`docs/design_guidelines.md`](docs/design_guidelines.md) (ISA-101 & IEC 61131-3 standard).
 
 ## Rolling-parity policy
 
-v0.3.0 is the baseline feature-complete release. Documentation and feature parity are maintained on a rolling basis and updated only when major sibling features land in `open-awl` or `open-zap`; routine patch releases do not trigger a parity sweep.
+Documentation and feature parity are maintained on a rolling basis as companion milestones land across `open-smc2`, `open-awl`, and `open-zap`.
 
 ## Installation
 
@@ -30,7 +28,8 @@ pip install -e .
 open-smc2 inspect path/to/project.smc2
 open-smc2 inspect path/to/project.smc2 --html dossier.html --lang es
 open-smc2 diff before.smc2 after.smc2 --html diff.html
-open-smc2 inspect path/to/project.smc2 --html dossier.html --embed-3d
+open-smc2 lint path/to/project.smc2 --format sarif -o lint.sarif --fail-on-error
+open-smc2 inspect path/to/project.smc2 --html dossier.html --embed-3d viewer.html
 ```
 
 ## Python API
@@ -46,6 +45,7 @@ html = render_html_dossier(project, lang="en")
 
 - [`docs/SMC2_FORMAT.md`](docs/SMC2_FORMAT.md)
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- [`docs/design_guidelines.md`](docs/design_guidelines.md)
 - [Spanish README](README.es.md)
 
 ## Clean-room and companions

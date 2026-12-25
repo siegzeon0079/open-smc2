@@ -1,0 +1,323 @@
+"""Offline ISA-101 dual LAD/FBD SVG renderer for LadderRung AST objects."""
+
+from __future__ import annotations
+
+import html
+
+from .ladder_ast import LadderNode, LadderRung
+
+_CELL_W = 112
+_CELL_H = 68
+_PAD_X = 28
+_PAD_Y = 18
+
+
+def _esc(val: str) -> str:
+    return html.escape(val or "", quote=True)
+
+
+def _node_box_extra_h(node: LadderNode) -> int:
+    if node.kind in ("fn", "fb"):
+        pin_rows = max(len(node.inputs), len(node.outputs), 1)
+        return max(0, pin_rows * 16 - 24)
+    if node.kind == "ist":
+        line_count = max(1, len((node.code or "").splitlines()))
+        return max(0, min(line_count, 6) * 14 - 16)
+    return 0
+
+
+def _contact_symbol(node: LadderNode) -> str:
+    if node.negated:
+        return "|/|"
+    if node.rising_edge:
+        return "|P|"
+    if node.falling_edge:
+        return "|N|"
+    return "| |"
+
+
+def _coil_symbol(node: LadderNode) -> str:
+    if node.set_coil:
+        return "(S)"
+    if node.reset_coil:
+        return "(R)"
+    if node.negated:
+        return "(/)"
+    if node.rising_edge:
+        return "(P)"
+    if node.falling_edge:
+        return "(N)"
+    return "( )"
+
+
+def _render_lad_svg(rung: LadderRung) -> str:
+    max_x = max((n.x for n in rung.nodes), default=0)
+    max_y = max((n.y for n in rung.nodes), default=0)
+    for br in rung.branches:
+        max_x = max(max_x, br.x1, br.x2)
+        max_y = max(max_y, br.y1, br.y2)
+
+    cols = max_x + 1
+    rows = max_y + 1
+    extra_h = max((_node_box_extra_h(n) for n in rung.nodes), default=0)
+    row_h = _CELL_H + extra_h
+    width = max(320, _PAD_X * 2 + cols * _CELL_W)
+    height = max(84, _PAD_Y * 2 + rows * row_h)
+
+    left_rail_x = _PAD_X - 8
+    right_rail_x = width - _PAD_X + 8
+    parts: list[str] = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
+        f'width="{width}" height="{height}" class="ladder-svg ladder-lad" role="img" '
+        f'aria-label="Rung {rung.number} LAD">',
+        f'<rect x="0" y="0" width="{width}" height="{height}" fill="var(--surface, #ffffff)" rx="4"/>',
+        f'<line x1="{left_rail_x}" y1="10" x2="{left_rail_x}" y2="{height - 10}" '
+        'stroke="var(--ink, #1f242c)" stroke-width="2.5"/>',
+        f'<line x1="{right_rail_x}" y1="10" x2="{right_rail_x}" y2="{height - 10}" '
+        'stroke="var(--ink, #1f242c)" stroke-width="2.5"/>',
+    ]
+
+    # Parallel branch rails (VLs)
+    for br in rung.branches:
+        bx = _PAD_X + br.x1 * _CELL_W
+        by1 = _PAD_Y + br.y1 * row_h + row_h // 2
+        by2 = _PAD_Y + br.y2 * row_h + row_h // 2
+        parts.append(
+            f'<line x1="{bx}" y1="{by1}" x2="{bx}" y2="{by2}" '
+            'stroke="var(--accent, #2c5282)" stroke-width="1.6"/>'
+        )
+
+    # Default horizontal bus per row that has nodes
+    rows_with_nodes = sorted({n.y for n in rung.nodes}) or [0]
+    for ry in rows_with_nodes:
+        cy = _PAD_Y + ry * row_h + row_h // 2
+        parts.append(
+            f'<line x1="{left_rail_x}" y1="{cy}" x2="{right_rail_x}" y2="{cy}" '
+            'stroke="var(--muted, #5a6472)" stroke-width="1.4"/>'
+        )
+
+    for node in rung.nodes:
+        cx = _PAD_X + node.x * _CELL_W + _CELL_W // 2
+        cy = _PAD_Y + node.y * row_h + row_h // 2
+
+        if node.kind == "wire":
+            continue
+
+        if node.kind == "contact":
+            sym = _contact_symbol(node)
+            label = _esc(node.var or "?")
+            parts.append(
+                f'<rect x="{cx - 24}" y="{cy - 13}" width="48" height="26" '
+                'fill="var(--surface, #ffffff)"/>'
+            )
+            parts.append(
+                f'<text x="{cx}" y="{cy + 5}" text-anchor="middle" '
+                'font-family="ui-monospace, monospace" font-size="14" font-weight="700" '
+                f'fill="var(--ink, #1f242c)">{_esc(sym)}</text>'
+            )
+            parts.append(
+                f'<text x="{cx}" y="{cy - 17}" text-anchor="middle" '
+                'font-family="ui-monospace, monospace" font-size="10.5" '
+                f'fill="var(--ink, #1f242c)">{label}</text>'
+            )
+        elif node.kind == "coil":
+            sym = _coil_symbol(node)
+            label = _esc(node.var or "?")
+            parts.append(
+                f'<rect x="{cx - 24}" y="{cy - 13}" width="48" height="26" '
+                'fill="var(--surface, #ffffff)"/>'
+            )
+            parts.append(
+                f'<text x="{cx}" y="{cy + 5}" text-anchor="middle" '
+                'font-family="ui-monospace, monospace" font-size="14" font-weight="700" '
+                f'fill="var(--accent, #2c5282)">{_esc(sym)}</text>'
+            )
+            parts.append(
+                f'<text x="{cx}" y="{cy - 17}" text-anchor="middle" '
+                'font-family="ui-monospace, monospace" font-size="10.5" '
+                f'fill="var(--ink, #1f242c)">{label}</text>'
+            )
+        elif node.kind in ("fn", "fb"):
+            pin_rows = max(len(node.inputs), len(node.outputs), 1)
+            box_w = _CELL_W - 14
+            box_h = 28 + pin_rows * 15
+            bx = cx - box_w // 2
+            by = cy - box_h // 2
+            title = _esc(node.name or node.kind.upper())
+            parts.append(
+                f'<rect x="{bx}" y="{by}" width="{box_w}" height="{box_h}" rx="3" '
+                'fill="var(--surface, #ffffff)" stroke="var(--accent, #2c5282)" stroke-width="1.6"/>'
+            )
+            parts.append(
+                f'<line x1="{bx}" y1="{by + 20}" x2="{bx + box_w}" y2="{by + 20}" '
+                'stroke="var(--accent, #2c5282)" stroke-width="1"/>'
+            )
+            parts.append(
+                f'<text x="{cx}" y="{by + 14}" text-anchor="middle" '
+                'font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" '
+                f'fill="var(--accent, #2c5282)">{title}</text>'
+            )
+            for idx, pin in enumerate(node.inputs):
+                py = by + 33 + idx * 15
+                pin_lbl = _esc(pin.arg or "IN")
+                parts.append(
+                    f'<text x="{bx + 5}" y="{py}" font-family="ui-monospace, monospace" '
+                    f'font-size="9.5" fill="var(--ink, #1f242c)">{pin_lbl}</text>'
+                )
+            for idx, pin in enumerate(node.outputs):
+                py = by + 33 + idx * 15
+                pin_lbl = _esc(pin.arg or "OUT")
+                parts.append(
+                    f'<text x="{bx + box_w - 5}" y="{py}" text-anchor="end" '
+                    f'font-family="ui-monospace, monospace" font-size="9.5" fill="var(--ink, #1f242c)">{pin_lbl}</text>'
+                )
+        elif node.kind == "ist":
+            code_lines = (node.code or "").splitlines()[:6] or ["/* ST */"]
+            box_w = _CELL_W - 10
+            box_h = 22 + len(code_lines) * 13
+            bx = cx - box_w // 2
+            by = cy - box_h // 2
+            parts.append(
+                f'<rect x="{bx}" y="{by}" width="{box_w}" height="{box_h}" rx="3" '
+                'fill="var(--surface, #ffffff)" stroke="var(--muted, #5a6472)" stroke-dasharray="3,2" stroke-width="1.4"/>'
+            )
+            parts.append(
+                f'<text x="{bx + 6}" y="{by + 14}" font-family="ui-monospace, monospace" '
+                'font-size="9.5" font-weight="700" fill="var(--muted, #5a6472)">INLINE ST</text>'
+            )
+            for idx, line in enumerate(code_lines):
+                parts.append(
+                    f'<text x="{bx + 6}" y="{by + 28 + idx * 13}" font-family="ui-monospace, monospace" '
+                    f'font-size="9" fill="var(--ink, #1f242c)">{_esc(line[:20])}</text>'
+                )
+        elif node.kind == "var":
+            parts.append(
+                f'<text x="{cx}" y="{cy + 4}" text-anchor="middle" '
+                'font-family="ui-monospace, monospace" font-size="10.5" '
+                f'fill="var(--ink, #1f242c)">{_esc(node.var)}</text>'
+            )
+
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def _render_fbd_svg(rung: LadderRung) -> str:
+    contacts = [n for n in rung.nodes if n.kind == "contact"]
+    blocks = [n for n in rung.nodes if n.kind in ("fn", "fb", "ist")]
+    coils = [n for n in rung.nodes if n.kind == "coil"]
+
+    has_or = bool(rung.branches) and len({n.y for n in contacts}) > 1
+    gate_label = "≥1" if has_or else "&amp;"
+
+    in_count = max(len(contacts), 1)
+    mid_count = max(len(blocks), 1)
+    out_count = max(len(coils), 1)
+    rows = max(in_count, mid_count, out_count)
+
+    width = 480 if blocks else 360
+    height = max(84, 34 + rows * 30)
+    mid_y = height // 2
+
+    parts: list[str] = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
+        f'width="{width}" height="{height}" class="ladder-svg ladder-fbd" role="img" '
+        f'aria-label="Rung {rung.number} FBD">',
+        f'<rect x="0" y="0" width="{width}" height="{height}" fill="var(--surface, #ffffff)" rx="4"/>',
+    ]
+
+    gate_x = 135
+    gate_w = 46
+    gate_h = max(36, rows * 22)
+    gate_y = mid_y - gate_h // 2
+
+    # Inputs -> Gate
+    if contacts:
+        for idx, c in enumerate(contacts):
+            iy = 24 + idx * 26
+            prefix = "NOT " if c.negated else ""
+            lbl = _esc(prefix + (c.var or "?"))
+            parts.append(
+                f'<text x="{gate_x - 14}" y="{iy + 4}" text-anchor="end" '
+                'font-family="ui-monospace, monospace" font-size="10.5" '
+                f'fill="var(--ink, #1f242c)">{lbl}</text>'
+            )
+            parts.append(
+                f'<line x1="{gate_x - 10}" y1="{iy}" x2="{gate_x}" y2="{iy}" '
+                'stroke="var(--muted, #5a6472)" stroke-width="1.4"/>'
+            )
+    else:
+        parts.append(
+            f'<text x="{gate_x - 14}" y="{mid_y + 4}" text-anchor="end" '
+            'font-family="ui-monospace, monospace" font-size="10" fill="var(--muted, #5a6472)">TRUE</text>'
+        )
+        parts.append(
+            f'<line x1="{gate_x - 10}" y1="{mid_y}" x2="{gate_x}" y2="{mid_y}" '
+            'stroke="var(--muted, #5a6472)" stroke-width="1.4"/>'
+        )
+
+    parts.append(
+        f'<rect x="{gate_x}" y="{gate_y}" width="{gate_w}" height="{gate_h}" rx="3" '
+        'fill="var(--surface, #ffffff)" stroke="var(--ink, #1f242c)" stroke-width="1.5"/>'
+    )
+    parts.append(
+        f'<text x="{gate_x + gate_w // 2}" y="{mid_y + 5}" text-anchor="middle" '
+        'font-family="ui-monospace, monospace" font-size="13" font-weight="700" '
+        f'fill="var(--ink, #1f242c)">{gate_label}</text>'
+    )
+
+    cursor_x = gate_x + gate_w
+    if blocks:
+        blk = blocks[0]
+        blk_x = cursor_x + 28
+        blk_w = 104
+        blk_h = max(36, 26 + max(len(blk.inputs), len(blk.outputs), 1) * 12)
+        blk_y = mid_y - blk_h // 2
+        blk_lbl = _esc(blk.name or blk.kind.upper())
+        parts.append(
+            f'<line x1="{cursor_x}" y1="{mid_y}" x2="{blk_x}" y2="{mid_y}" '
+            'stroke="var(--muted, #5a6472)" stroke-width="1.4"/>'
+        )
+        parts.append(
+            f'<rect x="{blk_x}" y="{blk_y}" width="{blk_w}" height="{blk_h}" rx="3" '
+            'fill="var(--surface, #ffffff)" stroke="var(--accent, #2c5282)" stroke-width="1.6"/>'
+        )
+        parts.append(
+            f'<text x="{blk_x + blk_w // 2}" y="{mid_y + 4}" text-anchor="middle" '
+            'font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" '
+            f'fill="var(--accent, #2c5282)">{blk_lbl}</text>'
+        )
+        cursor_x = blk_x + blk_w
+
+    out_x = cursor_x + 28
+    if coils:
+        for idx, coil in enumerate(coils):
+            oy = mid_y if len(coils) == 1 else (24 + idx * 26)
+            qual = " (S)" if coil.set_coil else (" (R)" if coil.reset_coil else (" (NOT)" if coil.negated else ""))
+            lbl = _esc((coil.var or "?") + qual)
+            parts.append(
+                f'<line x1="{cursor_x}" y1="{oy}" x2="{out_x}" y2="{oy}" '
+                'stroke="var(--accent, #2c5282)" stroke-width="1.4"/>'
+            )
+            parts.append(
+                f'<rect x="{out_x}" y="{oy - 11}" width="110" height="22" rx="3" '
+                'fill="var(--surface, #ffffff)" stroke="var(--accent, #2c5282)" stroke-width="1.2"/>'
+            )
+            parts.append(
+                f'<text x="{out_x + 6}" y="{oy + 4}" font-family="ui-monospace, monospace" '
+                f'font-size="10" fill="var(--ink, #1f242c)">{lbl}</text>'
+            )
+
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def render_rung_svg(rung: LadderRung, mode: str = "lad") -> str:
+    """Render a single LadderRung AST as an offline ISA-101 SVG ('lad' or 'fbd')."""
+    if (mode or "lad").strip().lower() == "fbd":
+        return _render_fbd_svg(rung)
+    return _render_lad_svg(rung)
+
+
+def render_section_svgs(rungs: list[LadderRung], mode: str = "lad") -> list[str]:
+    """Render a list of LadderRung AST objects to SVGs in 'lad' or 'fbd' mode."""
+    return [render_rung_svg(r, mode=mode) for r in rungs]

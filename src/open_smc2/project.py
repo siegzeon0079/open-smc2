@@ -95,6 +95,18 @@ class DataTypeInfo:
 
 
 @dataclass
+class LadderSection:
+    name: str = ""
+    entity_id: str = ""
+    ladder_format: str = ""
+    rung_count: int = 0
+    raw_payload: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
 class PouInfo:
     name: str = ""
     entity_id: str = ""
@@ -105,6 +117,7 @@ class PouInfo:
     st_source: str = ""
     variables: list[VariableInfo] = field(default_factory=list)
     raw_ladder_payload: str = ""
+    sections: list[LadderSection] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -546,6 +559,17 @@ def _parse_xml_member(
             pou.ladder_format = "ndjson"
             pou.rung_count += rung_count
             pou.raw_ladder_payload = text
+            section_name = node.name if node is not None and node.name else stem
+            section_id = node.entity_id if node is not None else stem
+            pou.sections.append(
+                LadderSection(
+                    name=section_name,
+                    entity_id=section_id,
+                    ladder_format="ndjson",
+                    rung_count=rung_count,
+                    raw_payload=text,
+                )
+            )
             if invalid_count:
                 project.warnings.append(
                     f"Invalid JSON line in Ladder member {name}: {invalid_count}"
@@ -577,6 +601,17 @@ def _parse_xml_member(
         pou.ladder_format = "xml"
         pou.rung_count += rung_count
         pou.raw_ladder_payload = text
+        section_name = node.name if node is not None and node.name else stem
+        section_id = node.entity_id if node is not None else stem
+        pou.sections.append(
+            LadderSection(
+                name=section_name,
+                entity_id=section_id,
+                ladder_format="xml",
+                rung_count=rung_count,
+                raw_payload=text,
+            )
+        )
         return
 
     if root_tag == "StructuredTextModel":

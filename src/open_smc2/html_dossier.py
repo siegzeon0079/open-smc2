@@ -5,6 +5,8 @@ from __future__ import annotations
 import html
 from typing import Any
 
+from .ladder_ast import parse_pou_ladder
+from .ladder_svg import render_rung_svg
 from .project import (
     AxisInfo,
     DataTypeInfo,
@@ -77,6 +79,10 @@ I18N: dict[str, dict[str, str]] = {
         "col_details": "Details",
         "toggle_st_source": "Structured Text Source",
         "toggle_local_vars": "Local Variables",
+        "ladder_sections": "Ladder Logic",
+        "view_lad": "LAD",
+        "view_fbd": "FBD",
+        "rung_label": "Rung",
         "sec_globals": "Global Variables",
         "sec_datatypes": "Data Types",
         "show_controller_vars": "Show built-in controller variables",
@@ -272,6 +278,42 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str]) -> str:
     search_val = _esc(f"{pou.name} {pou.kind} {pou.language} {pou.ladder_format}".lower())
 
     extras: list[str] = []
+    if pou.language == "LAD" and (pou.sections or pou.raw_ladder_payload):
+        parsed_sections = parse_pou_ladder(pou)
+        for sec_name, rungs in parsed_sections:
+            if not rungs:
+                continue
+            open_attr = "" if len(rungs) > 10 else " open"
+            rung_cards: list[str] = []
+            for rung in rungs:
+                lad_svg = render_rung_svg(rung, mode="lad")
+                fbd_svg = render_rung_svg(rung, mode="fbd")
+                comment_html = (
+                    f'<span class="rung-comment">{_esc(rung.comment)}</span>'
+                    if rung.comment
+                    else ""
+                )
+                rung_cards.append(
+                    '<div class="rung-card">'
+                    '<div class="rung-header">'
+                    f'<span class="badge badge-muted mono">{_esc(t.get("rung_label", "Rung"))} {rung.number}</span>'
+                    f"{comment_html}"
+                    "</div>"
+                    f'<div class="rung-svg-wrap" data-view="lad">{lad_svg}</div>'
+                    f'<div class="rung-svg-wrap" data-view="fbd" style="display:none">{fbd_svg}</div>'
+                    "</div>"
+                )
+            extras.append(
+                f'<details class="disclosure ladder-section"{open_attr}>'
+                f'<summary>{_esc(t.get("ladder_sections", "Ladder Logic"))}: '
+                f'<span class="mono">{_esc(sec_name)}</span> ({len(rungs)})</summary>'
+                '<div class="ladder-toolbar">'
+                f'<button type="button" class="btn active" data-lad-mode="lad">{_esc(t.get("view_lad", "LAD"))}</button>'
+                f'<button type="button" class="btn" data-lad-mode="fbd">{_esc(t.get("view_fbd", "FBD"))}</button>'
+                "</div>"
+                f'<div class="rung-list">{"".join(rung_cards)}</div>'
+                "</details>"
+            )
     if pou.st_source:
         extras.append(
             '<details class="disclosure">'
@@ -458,6 +500,7 @@ _CSS = """
   --surface-alt: #e9ecf0;
   --border: #d0d5dd;
   --text: #1f242c;
+  --ink: #1f242c;
   --muted: #5a6472;
   --accent: #2c5282;
   --info-bg: #e0ecf8;
@@ -475,6 +518,7 @@ _CSS = """
   --surface-alt: #282d36;
   --border: #363c48;
   --text: #e5e7eb;
+  --ink: #e5e7eb;
   --muted: #9aa4b2;
   --accent: #60a5fa;
   --info-bg: #1e3a5f;
@@ -612,6 +656,13 @@ body {
 .warn-list { margin: 0; padding-left: 18px; }
 .warn-list li { margin-bottom: 4px; }
 .footer { font-size: 12px; color: var(--muted); margin-top: 16px; }
+.ladder-toolbar { display: flex; gap: 6px; margin: 8px 0; }
+.rung-list { display: flex; flex-direction: column; gap: 8px; }
+.rung-card { border: 1px solid var(--border); border-radius: 5px; background: var(--surface); padding: 8px 10px; overflow-x: auto; }
+.rung-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.rung-comment { font-size: 12px; color: var(--muted); font-style: italic; }
+.rung-svg-wrap { overflow-x: auto; }
+.ladder-svg { max-width: 100%; height: auto; display: block; }
 @media (max-width: 820px) {
   .layout { grid-template-columns: 1fr; }
   .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
@@ -677,6 +728,20 @@ _JS = """
   }
   wireTableFilter('globals-table', 'globals-search', 'toggle-ctrl-vars');
   wireTableFilter('datatypes-table', 'datatypes-search', 'toggle-ctrl-types');
+
+  document.querySelectorAll('.ladder-section').forEach(function(sec) {
+    var btns = sec.querySelectorAll('[data-lad-mode]');
+    btns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var mode = btn.getAttribute('data-lad-mode');
+        btns.forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        sec.querySelectorAll('.rung-svg-wrap').forEach(function(wrap) {
+          wrap.style.display = (wrap.getAttribute('data-view') === mode) ? '' : 'none';
+        });
+      });
+    });
+  });
 })();
 """
 

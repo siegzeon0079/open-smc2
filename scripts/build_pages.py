@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import zipfile
 from pathlib import Path
@@ -19,6 +20,7 @@ from open_smc2 import (  # noqa: E402
     DataTypeInfo,
     DeviceInfo,
     HmiInventory,
+    LadderSection,
     PouInfo,
     Scene3DInfo,
     ServoInfo,
@@ -31,6 +33,39 @@ from open_smc2 import (  # noqa: E402
 
 def _build_demo_project() -> Smc2Project:
     """Return a clean-room synthetic Smc2Project for the instant demo dossier."""
+    demo_ndjson = "\n".join(
+        [
+            json.dumps(
+                {
+                    "CLs": [
+                        {"__type": "LD", "Var": "StartButton", "X": 0, "Y": 0},
+                        {"__type": "LD", "Var": "CycleReady", "X": 1, "Y": 0},
+                        {
+                            "__type": "FB",
+                            "Name": "ScaleSetpoint",
+                            "X": 2,
+                            "Y": 0,
+                            "In": [{"__type": "PF", "Arg": "EN"}],
+                            "Out": [{"__type": "PF", "Arg": "ENO"}],
+                        },
+                        {"__type": "ST", "Var": "ConveyorRun", "X": 3, "Y": 0},
+                    ],
+                    "VLs": [],
+                    "CMT": "Start conveyor when cycle ready",
+                }
+            ),
+            json.dumps(
+                {
+                    "CLs": [
+                        {"__type": "LD", "Var": "StartLatch", "X": 0, "Y": 0, "Not": True},
+                        {"__type": "ST", "Var": "ConveyorRun", "X": 1, "Y": 0, "RS": True},
+                    ],
+                    "VLs": [],
+                    "CMT": "Reset conveyor output",
+                }
+            ),
+        ]
+    )
     return Smc2Project(
         solution_name="ServoStation_Demo",
         solution_id="00000000-0000-0000-0000-000000000001",
@@ -52,7 +87,17 @@ def _build_demo_project() -> Smc2Project:
                 kind="Program",
                 language="LAD",
                 ladder_format="ndjson",
-                rung_count=6,
+                rung_count=2,
+                raw_ladder_payload=demo_ndjson,
+                sections=[
+                    LadderSection(
+                        name="MainSection",
+                        entity_id="00000000-0000-0000-0000-000000000021",
+                        ladder_format="ndjson",
+                        rung_count=2,
+                        raw_payload=demo_ndjson,
+                    )
+                ],
                 variables=[
                     VariableInfo(
                         name="StartLatch",
@@ -350,7 +395,8 @@ _INDEX_HTML = """<!DOCTYPE html>
       var pkgBytes = new Uint8Array(await resp.arrayBuffer());
       pyodide.FS.writeFile('/tmp/open_smc2_pkg.zip', pkgBytes);
       await pyodide.runPythonAsync(
-        'import sys, zipfile\n' +
+        'import json
+import sys, zipfile\n' +
         'with zipfile.ZipFile("/tmp/open_smc2_pkg.zip", "r") as zf:\n' +
         '    zf.extractall("/tmp/open_smc2_src")\n' +
         'if "/tmp/open_smc2_src" not in sys.path:\n' +

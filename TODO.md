@@ -14,7 +14,7 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 - [x] `OS1.3` — Complete Wave 1 finishing sweep: Spanish i18n, edge-case tests, bilingual docs, and release v0.1.0
 
 ## OS2 — Symbols, POUs & Structure
-- [ ] `OS2.1` — Variable / symbol table parsing
+- [x] `OS2.1` — Dual XML/NDJSON Ladder AST, LAD/FBD SVG renderer, and multi-section POUs
 - [ ] `OS2.2` — Program organization units (POU) and task metadata
 
 ## OS3 — Static Site & Parity Release

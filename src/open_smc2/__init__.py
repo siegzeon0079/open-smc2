@@ -1,11 +1,21 @@
 """Clean-room, stdlib-only offline inspector for Omron Sysmac Studio (.smc2) projects."""
 
 from .html_dossier import render_html_dossier
+from .ladder_ast import (
+    LadderBranch,
+    LadderNode,
+    LadderPin,
+    LadderRung,
+    parse_ladder,
+    parse_pou_ladder,
+)
+from .ladder_svg import render_rung_svg, render_section_svgs
 from .project import (
     AxisInfo,
     DataTypeInfo,
     DeviceInfo,
     HmiInventory,
+    LadderSection,
     PouInfo,
     Scene3DInfo,
     ServoInfo,
@@ -23,6 +33,11 @@ __all__ = [
     "DataTypeInfo",
     "DeviceInfo",
     "HmiInventory",
+    "LadderBranch",
+    "LadderNode",
+    "LadderPin",
+    "LadderRung",
+    "LadderSection",
     "PouInfo",
     "Scene3DInfo",
     "ServoInfo",
@@ -30,5 +45,9 @@ __all__ = [
     "TaskInfo",
     "VariableInfo",
     "load_smc2",
+    "parse_ladder",
+    "parse_pou_ladder",
     "render_html_dossier",
+    "render_rung_svg",
+    "render_section_svgs",
 ]

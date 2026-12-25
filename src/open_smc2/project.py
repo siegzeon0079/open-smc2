@@ -1,0 +1,792 @@
+"""Clean-room, stdlib-only, defensive loader for Omron Sysmac Studio (.smc2) archives."""
+
+from __future__ import annotations
+
+import io
+import json
+import re
+import xml.etree.ElementTree as ET
+import zipfile
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any, BinaryIO
+
+_SETUNIT_RE = re.compile(r"SetUnit\s+(\S+)\s+Ver\.\s*(\S+)")
+_HMI_JSON_KEYS = ("PageIndex", "ChildControls", "PageElementIdentifier", "serialData")
+_IMAGE_EXTS = (".png", ".gif", ".jpg")
+_BOOL_TRUE = frozenset({"1", "true", "yes"})
+
+
+def _local_tag(tag: str) -> str:
+    """Strip an XML namespace URI from an ElementTree tag name."""
+    if tag.startswith("{"):
+        idx = tag.find("}")
+        if idx != -1:
+            return tag[idx + 1 :]
+    return tag
+
+
+def _parse_bool(value: str | None) -> bool:
+    if not value:
+        return False
+    return value.strip().lower() in _BOOL_TRUE
+
+
+def _elem_type_attr(elem: ET.Element) -> str:
+    """Return an XML Schema instance type attribute (e.g. i:type or xsi:type)."""
+    for key, val in elem.attrib.items():
+        if key == "type" or key.endswith("}type") or key.endswith(":type"):
+            return val
+    return ""
+
+
+def _decode_text(raw: bytes) -> str:
+    """Decode UTF-8 (stripping BOM if present)."""
+    return raw.decode("utf-8-sig")
+
+
+def _member_stem(name: str) -> str:
+    """Return lowercase basename stem for matching ZIP members to .oem entity IDs."""
+    return Path(name).stem.lower()
+
+
+@dataclass
+class DeviceInfo:
+    name: str = ""
+    entity_id: str = ""
+    device_type: str = ""
+    subtype: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class VariableInfo:
+    name: str = ""
+    data_type: str = ""
+    group: str = ""
+    address: str = ""
+    initial_value: str = ""
+    retained: bool = False
+    constant: bool = False
+    comment: str = ""
+    is_controller_var: bool = False
+    source_format: str = "xml"
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class DataTypeInfo:
+    name: str = ""
+    base_type: str = ""
+    array_type: str = ""
+    length: str = ""
+    initial_value: str = ""
+    enum_value: str = ""
+    comment: str = ""
+    is_controller_defined: bool = False
+    members: list[DataTypeInfo] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class PouInfo:
+    name: str = ""
+    entity_id: str = ""
+    kind: str = "Program"
+    language: str = "Unknown"
+    ladder_format: str = ""
+    rung_count: int = 0
+    st_source: str = ""
+    variables: list[VariableInfo] = field(default_factory=list)
+    raw_ladder_payload: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class AxisInfo:
+    name: str = ""
+    entity_id: str = ""
+    sections: list[str] = field(default_factory=list)
+    details: dict[str, str] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class ServoInfo:
+    device_name: str = ""
+    model: str = ""
+    type_name: str = ""
+    family: str = ""
+    firmware: str = ""
+    vendor_id: str = ""
+    product_code: str = ""
+    revision: str = ""
+    address: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class TaskInfo:
+    name: str = ""
+    entity_id: str = ""
+    programs: list[str] = field(default_factory=list)
+    details: dict[str, str] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class HmiInventory:
+    present: bool = False
+    devices: list[str] = field(default_factory=list)
+    graphical_pages: list[str] = field(default_factory=list)
+    vb_pages: list[str] = field(default_factory=list)
+    alarms_count: int = 0
+    recipes_count: int = 0
+    data_logs_count: int = 0
+    xaml_count: int = 0
+    asset_count: int = 0
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class Scene3DInfo:
+    present: bool = False
+    obj_count: int = 0
+    mtl_count: int = 0
+    extobj_count: int = 0
+    hulobj_count: int = 0
+    axis_names: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class Smc2Project:
+    solution_name: str = ""
+    solution_id: str = ""
+    controller_model: str = ""
+    firmware_version: str = ""
+    features: list[str] = field(default_factory=list)
+    devices: list[DeviceInfo] = field(default_factory=list)
+    programs: list[PouInfo] = field(default_factory=list)
+    function_blocks: list[PouInfo] = field(default_factory=list)
+    functions: list[PouInfo] = field(default_factory=list)
+    global_variables: list[VariableInfo] = field(default_factory=list)
+    data_types: list[DataTypeInfo] = field(default_factory=list)
+    axes: list[AxisInfo] = field(default_factory=list)
+    servos: list[ServoInfo] = field(default_factory=list)
+    tasks: list[TaskInfo] = field(default_factory=list)
+    hmi: HmiInventory = field(default_factory=HmiInventory)
+    scene_3d: Scene3DInfo = field(default_factory=Scene3DInfo)
+    entities_count: int = 0
+    warnings: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class _OemEntity:
+    entity_id: str
+    name: str
+    entity_type: str
+    subtype: str
+    parent_id: str = ""
+    children: list[str] = field(default_factory=list)
+
+
+def _parse_manifest(text: str, project: Smc2Project) -> None:
+    root = ET.fromstring(text)
+    for elem in root.iter():
+        tag = _local_tag(elem.tag)
+        if tag == "Solution":
+            if not project.solution_name:
+                project.solution_name = elem.attrib.get("solutionName", "")
+            if not project.solution_id:
+                project.solution_id = elem.attrib.get("id", "")
+        elif tag == "ApplicationFeature":
+            feat_name = elem.attrib.get("name", "")
+            if feat_name and feat_name not in project.features:
+                project.features.append(feat_name)
+                match = _SETUNIT_RE.search(feat_name)
+                if match:
+                    if not project.controller_model:
+                        project.controller_model = match.group(1)
+                    if not project.firmware_version:
+                        project.firmware_version = match.group(2)
+
+
+def _walk_oem_entity(
+    elem: ET.Element,
+    parent_id: str,
+    entities: dict[str, _OemEntity],
+) -> None:
+    entity_id = elem.attrib.get("id", "").strip()
+    entity_key = entity_id.lower()
+    entity_type = elem.attrib.get("type", "")
+    subtype = elem.attrib.get("subtype", "")
+    name = elem.attrib.get("name", "")
+
+    if entity_key:
+        node = _OemEntity(
+            entity_id=entity_id,
+            name=name,
+            entity_type=entity_type,
+            subtype=subtype,
+            parent_id=parent_id,
+        )
+        entities[entity_key] = node
+        if parent_id and parent_id in entities:
+            entities[parent_id].children.append(entity_key)
+
+    next_parent = entity_key if entity_key else parent_id
+    for child in elem:
+        tag = _local_tag(child.tag)
+        if tag == "ChildEntities":
+            for grandchild in child:
+                if _local_tag(grandchild.tag) == "Entity":
+                    _walk_oem_entity(grandchild, next_parent, entities)
+        elif tag == "Entity":
+            _walk_oem_entity(child, next_parent, entities)
+
+
+def _parse_oem(text: str, project: Smc2Project) -> dict[str, _OemEntity]:
+    root = ET.fromstring(text)
+    entities: dict[str, _OemEntity] = {}
+    for child in root:
+        if _local_tag(child.tag) == "Entity":
+            _walk_oem_entity(child, "", entities)
+
+    project.entities_count = len(entities)
+
+    for node in entities.values():
+        etype = node.entity_type
+        esub = node.subtype
+
+        if etype == "Device":
+            project.devices.append(
+                DeviceInfo(
+                    name=node.name,
+                    entity_id=node.entity_id,
+                    device_type=etype,
+                    subtype=esub,
+                )
+            )
+        elif etype == "HmiPage" and esub == "GraphicalPage":
+            project.hmi.present = True
+            project.hmi.graphical_pages.append(node.name)
+        elif etype == "HmiPage" and esub == "VisualBasicPage":
+            project.hmi.present = True
+            project.hmi.vb_pages.append(node.name)
+        elif etype == "HmiAlarms":
+            project.hmi.present = True
+            project.hmi.alarms_count += 1
+        elif etype == "HmiRecipeTemplate":
+            project.hmi.present = True
+            project.hmi.recipes_count += 1
+        elif etype == "HmiDataLogging":
+            project.hmi.present = True
+            project.hmi.data_logs_count += 1
+        elif etype.startswith("Hmi"):
+            project.hmi.present = True
+
+    return entities
+
+
+def _pou_kind_for_entity(node: _OemEntity | None) -> str:
+    if node is None:
+        return "Program"
+    if node.entity_type == "FunctionBlock":
+        return "FunctionBlock"
+    if node.entity_type == "Function":
+        return "Function"
+    return "Program"
+
+
+def _find_owning_pou(
+    stem: str,
+    entities: dict[str, _OemEntity],
+) -> _OemEntity | None:
+    """Resolve a payload entity stem to its owning Program/FB/Function node."""
+    node = entities.get(stem)
+    if node is None:
+        return None
+    if node.entity_type in ("Program", "FunctionBlock", "Function"):
+        return node
+    if node.entity_type == "PouBody":
+        parent = entities.get(node.parent_id)
+        if parent is not None and parent.entity_type in ("Program", "FunctionBlock", "Function"):
+            return parent
+        return node
+    if node.entity_type == "Variables":
+        parent = entities.get(node.parent_id)
+        if parent is not None and parent.entity_type in ("Program", "FunctionBlock", "Function"):
+            return parent
+    return None
+
+
+def _get_or_create_pou(
+    pou_node: _OemEntity | None,
+    fallback_id: str,
+    pou_map: dict[str, PouInfo],
+    project: Smc2Project,
+) -> PouInfo:
+    key = pou_node.entity_id.lower() if pou_node is not None else fallback_id.lower()
+    if key in pou_map:
+        return pou_map[key]
+
+    kind = _pou_kind_for_entity(pou_node)
+    pou = PouInfo(
+        name=pou_node.name if pou_node is not None else fallback_id,
+        entity_id=pou_node.entity_id if pou_node is not None else fallback_id,
+        kind=kind,
+    )
+    pou_map[key] = pou
+    if kind == "FunctionBlock":
+        project.function_blocks.append(pou)
+    elif kind == "Function":
+        project.functions.append(pou)
+    else:
+        project.programs.append(pou)
+    return pou
+
+
+def _parse_slwd_variables(text: str) -> list[VariableInfo]:
+    """Parse [SLWD version=1.0] tab-delimited variable tables when _EN=Variables."""
+    lines = text.splitlines()
+    is_variables = False
+    current_group = ""
+    variables: list[VariableInfo] = []
+
+    for raw_line in lines:
+        line = raw_line.strip()
+        if not line:
+            continue
+        if line.startswith("[SLWD"):
+            continue
+        if line.startswith("_EN="):
+            en_value = line[4:].strip()
+            if en_value == "Variables":
+                is_variables = True
+                continue
+            return []
+        if not is_variables:
+            # Guard against non-variable SLWD files that never declare _EN=Variables.
+            if line.startswith("+") or line.startswith("++"):
+                return []
+            continue
+        if line.startswith("+GN="):
+            first_token = line.split("\t", 1)[0]
+            current_group = first_token[4:].strip()
+            continue
+        if line.startswith("++"):
+            fields: dict[str, str] = {}
+            payload = line[2:]
+            for token in payload.split("\t"):
+                if "=" in token:
+                    k, v = token.split("=", 1)
+                    fields[k.strip()] = v.strip()
+            name = fields.get("N", "")
+            if not name:
+                continue
+            variables.append(
+                VariableInfo(
+                    name=name,
+                    data_type=fields.get("D", ""),
+                    group=fields.get("G", current_group),
+                    address=fields.get("AT", ""),
+                    initial_value=fields.get("IV", ""),
+                    retained=_parse_bool(fields.get("Ret")),
+                    constant=_parse_bool(fields.get("Const")),
+                    comment=fields.get("Com", ""),
+                    is_controller_var=False,
+                    source_format="slwd",
+                )
+            )
+    return variables
+
+
+def _parse_xml_variable(elem: ET.Element, default_group: str = "") -> VariableInfo | None:
+    attrib = elem.attrib
+    name = attrib.get("Name", "")
+    if not name:
+        return None
+    return VariableInfo(
+        name=name,
+        data_type=attrib.get("DataTypeName", attrib.get("DataType", "")),
+        group=attrib.get("Group", default_group),
+        address=attrib.get("Address", ""),
+        initial_value=attrib.get("InitialValue", ""),
+        retained=_parse_bool(attrib.get("Retained")),
+        constant=_parse_bool(attrib.get("IsConstant")),
+        comment=attrib.get("Comment", ""),
+        is_controller_var=_parse_bool(attrib.get("IsControllerVariable")),
+        source_format="xml",
+    )
+
+
+def _parse_xml_datatype(elem: ET.Element) -> DataTypeInfo:
+    attrib = elem.attrib
+    members: list[DataTypeInfo] = []
+    for child in elem:
+        if _local_tag(child.tag) == "DataType":
+            members.append(_parse_xml_datatype(child))
+    return DataTypeInfo(
+        name=attrib.get("Name", ""),
+        base_type=attrib.get("BaseType", ""),
+        array_type=attrib.get("ArrayType", ""),
+        length=attrib.get("Length", ""),
+        initial_value=attrib.get("InitialValue", ""),
+        enum_value=attrib.get("EnumValue", ""),
+        comment=attrib.get("Comment", ""),
+        is_controller_defined=_parse_bool(attrib.get("IsControllerDefinedType")),
+        members=members,
+    )
+
+
+def _parse_servo_xml(root: ET.Element) -> ServoInfo:
+    def _find_text(tag_name: str) -> str:
+        for el in root.iter():
+            if _local_tag(el.tag) == tag_name:
+                val = el.attrib.get("Value", "")
+                if val:
+                    return val
+                if el.text:
+                    return el.text.strip()
+        return ""
+
+    return ServoInfo(
+        device_name=root.attrib.get("DeviceName", "") or _find_text("DeviceName"),
+        model=root.attrib.get("Model", "") or _find_text("Model"),
+        type_name=root.attrib.get("TypeName", "") or _find_text("TypeName"),
+        family=root.attrib.get("Family", "") or _find_text("Family"),
+        firmware=root.attrib.get("Firmware", "") or _find_text("Firmware"),
+        vendor_id=root.attrib.get("VendorId", "") or _find_text("VendorId"),
+        product_code=root.attrib.get("ProductCode", "") or _find_text("ProductCode"),
+        revision=root.attrib.get("Revision", "") or _find_text("Revision"),
+        address=_find_text("Address"),
+    )
+
+
+def _parse_ndjson_ladder(text: str) -> tuple[bool, int]:
+    """Return (is_ndjson_ladder, valid_rung_count) for a '{'-prefixed payload."""
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    if not lines:
+        return False, 0
+
+    first_obj = json.loads(lines[0])
+    if not isinstance(first_obj, dict):
+        return False, 0
+
+    if "CLs" not in first_obj:
+        return False, 0
+
+    rung_count = 0
+    for line in lines:
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict):
+            rung_count += 1
+    return True, rung_count
+
+
+def _parse_xml_member(
+    name: str,
+    text: str,
+    entities: dict[str, _OemEntity],
+    pou_map: dict[str, PouInfo],
+    project: Smc2Project,
+) -> None:
+    stripped = text.lstrip()
+    if not stripped:
+        return
+
+    stem = _member_stem(name)
+    node = entities.get(stem)
+
+    if stripped.startswith("[SLWD"):
+        variables = _parse_slwd_variables(stripped)
+        if not variables:
+            return
+        pou_node = _find_owning_pou(stem, entities) if node and node.entity_type == "Variables" else None
+        if pou_node is not None:
+            pou = _get_or_create_pou(pou_node, stem, pou_map, project)
+            pou.variables.extend(variables)
+        else:
+            project.global_variables.extend(variables)
+        return
+
+    if stripped.startswith("{"):
+        is_ladder, rung_count = _parse_ndjson_ladder(stripped)
+        if is_ladder:
+            pou_node = _find_owning_pou(stem, entities)
+            pou = _get_or_create_pou(pou_node, stem, pou_map, project)
+            pou.language = "LAD"
+            pou.ladder_format = "ndjson"
+            pou.rung_count += rung_count
+            pou.raw_ladder_payload = text
+            return
+
+        obj = json.loads(stripped)
+        if isinstance(obj, dict) and any(k in obj for k in _HMI_JSON_KEYS):
+            project.hmi.present = True
+            if node is not None and node.name and node.name not in project.hmi.graphical_pages:
+                project.hmi.graphical_pages.append(node.name)
+        return
+
+    if not stripped.startswith("<"):
+        return
+
+    root = ET.fromstring(stripped)
+    root_tag = _local_tag(root.tag)
+
+    if root_tag == "LadderDiagram":
+        rung_count = sum(
+            1
+            for el in root.iter()
+            if _local_tag(el.tag) == "DiagramElement" and _elem_type_attr(el) == "Rung"
+        )
+        pou_node = _find_owning_pou(stem, entities)
+        pou = _get_or_create_pou(pou_node, stem, pou_map, project)
+        pou.language = "LAD"
+        pou.ladder_format = "xml"
+        pou.rung_count += rung_count
+        pou.raw_ladder_payload = text
+        return
+
+    if root_tag == "StructuredTextModel":
+        st_text = ""
+        for el in root.iter():
+            if _local_tag(el.tag) == "Text" and el.text:
+                st_text = el.text
+                break
+        pou_node = _find_owning_pou(stem, entities)
+        pou = _get_or_create_pou(pou_node, stem, pou_map, project)
+        pou.language = "ST"
+        pou.st_source = st_text
+        return
+
+    if root_tag == "Variables":
+        variables: list[VariableInfo] = []
+        for el in root.iter():
+            if _local_tag(el.tag) == "Variable":
+                var = _parse_xml_variable(el)
+                if var is not None:
+                    variables.append(var)
+        pou_node = _find_owning_pou(stem, entities) if node and node.entity_type == "Variables" else None
+        if pou_node is not None:
+            pou = _get_or_create_pou(pou_node, stem, pou_map, project)
+            pou.variables.extend(variables)
+        else:
+            project.global_variables.extend(variables)
+        return
+
+    if root_tag == "Servo":
+        project.servos.append(_parse_servo_xml(root))
+        return
+
+    if root_tag == "DeviceHmiInfo":
+        project.hmi.present = True
+        dev_name = root.attrib.get("Name", "") or (node.name if node is not None else "")
+        if dev_name and dev_name not in project.hmi.devices:
+            project.hmi.devices.append(dev_name)
+        return
+
+    if root_tag.endswith("MachinePersistRootModel"):
+        project.scene_3d.present = True
+        for el in root.iter():
+            if _local_tag(el.tag) == "AxisNames":
+                for child in el:
+                    axis_name = (child.text or "").strip()
+                    if axis_name and axis_name not in project.scene_3d.axis_names:
+                        project.scene_3d.axis_names.append(axis_name)
+        return
+
+    if root_tag == "data":
+        _parse_data_xml(root, stem, node, entities, pou_map, project)
+
+
+def _parse_data_xml(
+    root: ET.Element,
+    stem: str,
+    node: _OemEntity | None,
+    entities: dict[str, _OemEntity],
+    pou_map: dict[str, PouInfo],
+    project: Smc2Project,
+) -> None:
+    var_groups = [el for el in root.iter() if _local_tag(el.tag) == "VariableGroup"]
+    if var_groups:
+        variables: list[VariableInfo] = []
+        for vg in var_groups:
+            vg_group = vg.attrib.get("Name", vg.attrib.get("Group", ""))
+            for child in vg:
+                if _local_tag(child.tag) == "Variable":
+                    var = _parse_xml_variable(child, default_group=vg_group)
+                    if var is not None:
+                        variables.append(var)
+        pou_node = _find_owning_pou(stem, entities) if node and node.entity_type == "Variables" else None
+        if pou_node is not None:
+            pou = _get_or_create_pou(pou_node, stem, pou_map, project)
+            pou.variables.extend(variables)
+        else:
+            project.global_variables.extend(variables)
+
+    for child in root:
+        if _local_tag(child.tag) == "DataType":
+            project.data_types.append(_parse_xml_datatype(child))
+
+    axis_sections: list[str] = []
+    axis_details: dict[str, str] = {}
+    for el in root.iter():
+        tag = _local_tag(el.tag)
+        if tag.startswith("NexAxis"):
+            if tag not in axis_sections:
+                axis_sections.append(tag)
+            for k, v in el.attrib.items():
+                axis_details[f"{tag}.{k}"] = v
+    if axis_sections:
+        project.axes.append(
+            AxisInfo(
+                name=node.name if node is not None else stem,
+                entity_id=node.entity_id if node is not None else stem,
+                sections=axis_sections,
+                details=axis_details,
+            )
+        )
+
+    programs_el = None
+    task_details: dict[str, str] = {}
+    for el in root.iter():
+        tag = _local_tag(el.tag)
+        if tag == "Programs":
+            programs_el = el
+        elif tag == "GeneralSettingsData":
+            for k, v in el.attrib.items():
+                task_details[k] = v
+    if programs_el is not None:
+        prog_names: list[str] = []
+        for child in programs_el:
+            pname = child.attrib.get("Name", "") or (child.text or "").strip()
+            if pname:
+                prog_names.append(pname)
+        project.tasks.append(
+            TaskInfo(
+                name=node.name if node is not None else stem,
+                entity_id=node.entity_id if node is not None else stem,
+                programs=prog_names,
+                details=task_details,
+            )
+        )
+
+
+def _open_zip(source: str | Path | bytes | BinaryIO) -> zipfile.ZipFile:
+    if isinstance(source, bytes):
+        return zipfile.ZipFile(io.BytesIO(source), mode="r")
+    if isinstance(source, (str, Path)):
+        return zipfile.ZipFile(Path(source), mode="r")
+    return zipfile.ZipFile(source, mode="r")
+
+
+def load_smc2(source: str | Path | bytes | BinaryIO) -> Smc2Project:
+    """Load an Omron Sysmac Studio (.smc2) archive from a path, bytes, or binary stream."""
+    project = Smc2Project()
+
+    with _open_zip(source) as zf:
+        infos = [info for info in zf.infolist() if not info.is_dir()]
+
+        manifest_members: list[zipfile.ZipInfo] = []
+        manifest2_members: list[zipfile.ZipInfo] = []
+        oem_members: list[zipfile.ZipInfo] = []
+        xml_members: list[zipfile.ZipInfo] = []
+
+        for info in infos:
+            lower = info.filename.lower()
+            suffix = Path(lower).suffix
+
+            if suffix == ".manifest":
+                manifest_members.append(info)
+            elif suffix == ".manifest2":
+                manifest2_members.append(info)
+            elif suffix == ".oem":
+                oem_members.append(info)
+            elif suffix == ".xml":
+                xml_members.append(info)
+            elif suffix == ".cxil2":
+                continue
+            elif suffix == ".obj":
+                project.scene_3d.present = True
+                project.scene_3d.obj_count += 1
+            elif suffix == ".mtl":
+                project.scene_3d.present = True
+                project.scene_3d.mtl_count += 1
+            elif suffix == ".extobj":
+                project.scene_3d.present = True
+                project.scene_3d.extobj_count += 1
+            elif suffix == ".hulobj":
+                project.scene_3d.present = True
+                project.scene_3d.hulobj_count += 1
+            elif suffix == ".xaml":
+                project.hmi.present = True
+                project.hmi.xaml_count += 1
+            elif suffix in _IMAGE_EXTS:
+                project.hmi.present = True
+                project.hmi.asset_count += 1
+            elif suffix == "":
+                # Extensionless UUID binary blob; skip cleanly.
+                continue
+
+        # 1. Parse .manifest (with .manifest2 fallback)
+        for info in manifest_members or manifest2_members:
+            try:
+                text = _decode_text(zf.read(info))
+                _parse_manifest(text, project)
+            except (ET.ParseError, UnicodeDecodeError, KeyError, zipfile.BadZipFile) as exc:
+                project.warnings.append(f"Failed to parse manifest {info.filename}: {exc}")
+
+        # 2. Parse .oem master entity tree
+        entities: dict[str, _OemEntity] = {}
+        for info in oem_members:
+            try:
+                text = _decode_text(zf.read(info))
+                entities.update(_parse_oem(text, project))
+            except (ET.ParseError, UnicodeDecodeError, KeyError, zipfile.BadZipFile) as exc:
+                project.warnings.append(f"Failed to parse .oem {info.filename}: {exc}")
+
+        # 3. Sniff and parse .xml payloads
+        pou_map: dict[str, PouInfo] = {}
+        for info in xml_members:
+            try:
+                raw = zf.read(info)
+                if not raw:
+                    continue
+                text = _decode_text(raw)
+                _parse_xml_member(info.filename, text, entities, pou_map, project)
+            except (
+                ET.ParseError,
+                json.JSONDecodeError,
+                UnicodeDecodeError,
+                KeyError,
+                zipfile.BadZipFile,
+            ) as exc:
+                project.warnings.append(f"Failed to parse member {info.filename}: {exc}")
+
+    return project

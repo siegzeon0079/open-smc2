@@ -9,7 +9,7 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 - [x] `OS0.2` — Initialize `open-smc2` repository, Python 3.11+ package skeleton, CI, and Pages workflow
 
 ## OS1 — Core Reader & Documentation
-- [ ] `OS1.1` — Archive / container reader and manifest extraction
+- [x] `OS1.1` — Archive / container reader and manifest extraction
 - [ ] `OS1.2` — CLI inspection commands and structured JSON output
 - [ ] `OS1.3` — Bilingual docs (`README.es.md`) and full user documentation
 

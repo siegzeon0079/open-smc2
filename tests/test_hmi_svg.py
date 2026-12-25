@@ -98,8 +98,10 @@ def test_load_smc2_extracts_hmi_screen_offsets_colors_and_localization() -> None
     screen = proj.hmi.screens[0]
     assert screen.name == "OperatorPage"
     assert screen.page_index == 1
-    assert screen.width == 1024.0
-    assert screen.height == 768.0
+    assert screen.width == 1024
+    assert screen.height == 768
+    assert isinstance(screen.width, int)
+    assert isinstance(screen.height, int)
     assert len(screen.controls) == 4
 
     by_name = {c.name: c for c in screen.controls}
@@ -150,11 +152,33 @@ def test_render_hmi_screen_svg_is_valid_xml_with_resolved_captions() -> None:
     )
     svg = render_hmi_screen_svg(screen)
     assert '<svg class="hmi-svg"' in svg
+    assert 'viewBox="0 0 800 480"' in svg
     assert "Confirm &lt;Run&gt; &amp; Go" in svg
     assert "Active Alarms: 0" in svg
     # Must be well-formed XML
     root = ET.fromstring(svg)
     assert root.tag.endswith("svg")
+
+    no_idx = HmiScreen(
+        name="PopupScreen",
+        page_index=None,
+        width=640,
+        height=360,
+        controls=[
+            HmiControl(
+                name="BtnClose",
+                resource_key="Button",
+                left=20,
+                top=20,
+                width=120,
+                height=36,
+                text="Close",
+            )
+        ],
+    )
+    no_idx_svg = render_hmi_screen_svg(no_idx)
+    assert 'viewBox="0 0 640 360"' in no_idx_svg
+    assert ET.fromstring(no_idx_svg).tag.endswith("svg")
 
 
 def test_built_mixed_demos_contain_hmi_svg_wireframe(tmp_path: Path) -> None:

@@ -910,6 +910,7 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  background: var(--bg-canvas);
 }
 [data-layout="classic"] .classic-dossier-header {
   display: flex;
@@ -1344,10 +1345,11 @@ def render_html_dossier(
                     f"<tbody>{ctrl_rows}</tbody></table></div>"
                     "</details>"
                 ) if scr.controls else ""
+                fallback_title = f"Page{scr.page_index}" if scr.page_index is not None else "Screen"
                 screen_cards.append(
                     '<article class="hmi-screen-card">'
                     '<div class="hmi-screen-header">'
-                    f'<span class="hmi-screen-title mono">{_esc(scr.name or f"Page{scr.page_index}")}</span>'
+                    f'<span class="hmi-screen-title mono">{_esc(scr.name or fallback_title)}</span>'
                     '<div class="hmi-screen-meta">'
                     f'<span class="badge badge-info mono">{w_int} &times; {h_int}</span>'
                     f'<span class="badge badge-muted">{len(scr.controls)} {_esc(t.get("hmi_controls", "controls"))}</span>'

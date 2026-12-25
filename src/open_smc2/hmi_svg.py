@@ -3,12 +3,21 @@
 from __future__ import annotations
 
 import html
+import re
 
 from .project import HmiControl, HmiScreen
+
+_ID_SAFE_RE = re.compile(r"[^a-zA-Z0-9_-]+")
 
 
 def _esc(value: str) -> str:
     return html.escape(value, quote=True)
+
+
+def _screen_id_prefix(screen: HmiScreen) -> str:
+    slug = _ID_SAFE_RE.sub("-", (screen.name or "screen").strip()).strip("-").lower() or "screen"
+    idx = str(screen.page_index) if screen.page_index is not None else "p"
+    return f"hmi-{slug}-{idx}"
 
 
 def _widget_kind(ctrl: HmiControl) -> str:
@@ -68,31 +77,23 @@ def render_hmi_screen_svg(screen: HmiScreen) -> str:
     """Render an HmiScreen as a clean, valid-XML ISA-101 inline SVG wireframe."""
     w = max(160, round(screen.width))
     h = max(120, round(screen.height))
-    title_h = 34
-    total_h = h + title_h
     bg = screen.background if screen.background else "#F7F8FA"
-    title_text = f"{screen.name or 'Screen'}  ({w} x {h} · {len(screen.controls)} controls)"
+    prefix = _screen_id_prefix(screen)
 
     parts: list[str] = [
         (
             f'<svg class="hmi-svg" xmlns="http://www.w3.org/2000/svg" '
-            f'viewBox="0 0 {w} {total_h}" width="{w}" height="{total_h}" role="img" '
+            f'viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" '
             f'aria-label="{_esc(screen.name or "HMI Screen")}">'
         ),
         (
-            f'<defs><clipPath id="hmi-screen-clip-{screen.page_index}">'
-            f'<rect x="0" y="{title_h}" width="{w}" height="{h}"/>'
+            f'<defs><clipPath id="{prefix}-clip">'
+            f'<rect x="0" y="0" width="{w}" height="{h}"/>'
             "</clipPath></defs>"
         ),
-        # Title bar
-        f'<rect x="0" y="0" width="{w}" height="{title_h}" fill="#252B33"/>',
-        (
-            f'<text x="12" y="22" font-family="Segoe UI, system-ui, sans-serif" '
-            f'font-size="14" font-weight="600" fill="#E2E6EC">{_esc(title_text)}</text>'
-        ),
         # Screen canvas
-        f'<rect x="0" y="{title_h}" width="{w}" height="{h}" fill="{_esc(bg)}" stroke="#38414D" stroke-width="2"/>',
-        f'<g clip-path="url(#hmi-screen-clip-{screen.page_index})">',
+        f'<rect x="0" y="0" width="{w}" height="{h}" fill="{_esc(bg)}" stroke="#38414D" stroke-width="2"/>',
+        f'<g clip-path="url(#{prefix}-clip)">',
     ]
 
     for idx, ctrl in enumerate(screen.controls):
@@ -101,7 +102,7 @@ def render_hmi_screen_svg(screen: HmiScreen) -> str:
         fill = ctrl.fill or fb_fill
         stroke = ctrl.stroke or fb_stroke
         x = round(ctrl.left, 1)
-        y = round(ctrl.top + title_h, 1)
+        y = round(ctrl.top, 1)
         cw = max(8.0, round(ctrl.width, 1))
         ch = max(8.0, round(ctrl.height, 1))
         stroke_w = "1.5" if kind in ("Button", "AlarmViewer", "Indicator") else "1"
@@ -117,7 +118,7 @@ def render_hmi_screen_svg(screen: HmiScreen) -> str:
         # Clip text safely inside each control box
         if cw >= 28 and ch >= 16:
             font_size = 13.0 if ch >= 32 else 10.5
-            clip_id = f"hmi-ctrl-{screen.page_index}-{idx}"
+            clip_id = f"{prefix}-ctrl-{idx}"
             label_main = ctrl.text or ctrl.name or kind
             clipped_main = _clip_label(label_main, cw, font_size)
             text_x = round(x + 6, 1)

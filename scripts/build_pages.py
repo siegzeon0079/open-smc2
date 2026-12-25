@@ -447,8 +447,8 @@ def _build_demo_project() -> Smc2Project:
                 HmiScreen(
                     name="MainScreen",
                     page_index=0,
-                    width=1280.0,
-                    height=800.0,
+                    width=1280,
+                    height=800,
                     background="#F7F8FA",
                     controls=[
                         HmiControl(
@@ -505,15 +505,6 @@ def _build_demo_project() -> Smc2Project:
                             text="Axis Ready",
                             fill="#FEF3C7",
                             stroke="#D97706",
-                        ),
-                        HmiControl(
-                            name="RecipeBox",
-                            resource_key="RecipeViewer",
-                            left=580,
-                            top=140,
-                            width=640,
-                            height=360,
-                            text="Active Recipe: AxisRecipe_Default",
                         ),
                         HmiControl(
                             name="AlarmBanner",

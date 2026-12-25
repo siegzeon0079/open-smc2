@@ -183,9 +183,9 @@ class HmiControl:
 @dataclass
 class HmiScreen:
     name: str = ""
-    page_index: int = 0
-    width: float = 1280.0
-    height: float = 800.0
+    page_index: int | None = None
+    width: int = 1280
+    height: int = 800
     background: str = ""
     controls: list[HmiControl] = field(default_factory=list)
 
@@ -705,16 +705,19 @@ def _parse_hmi_screen(
 
     raw_w = obj.get("Width")
     raw_h = obj.get("Height")
-    width = _as_float(raw_w, 0.0) if raw_w is not None else 0.0
-    height = _as_float(raw_h, 0.0) if raw_h is not None else 0.0
-    if width <= 0:
-        width = max(1280.0, max_right) if max_right > 0 else 1280.0
-    if height <= 0:
-        height = max(800.0, max_bottom) if max_bottom > 0 else 800.0
+    width_f = _as_float(raw_w, 0.0) if raw_w is not None else 0.0
+    height_f = _as_float(raw_h, 0.0) if raw_h is not None else 0.0
+    width = round(width_f) if width_f > 0 else (max(1280, round(max_right)) if max_right > 0 else 1280)
+    height = round(height_f) if height_f > 0 else (max(800, round(max_bottom)) if max_bottom > 0 else 800)
 
-    raw_idx = obj.get("PageIndex", 0)
-    page_index = int(raw_idx) if isinstance(raw_idx, (int, float)) and not isinstance(raw_idx, bool) else 0
-    screen_name = str(obj.get("Name") or fallback_name or f"Page{page_index}")
+    raw_idx = obj.get("PageIndex")
+    page_index = (
+        int(raw_idx)
+        if isinstance(raw_idx, (int, float)) and not isinstance(raw_idx, bool)
+        else None
+    )
+    fallback_label = f"Page{page_index}" if page_index is not None else "Screen"
+    screen_name = str(obj.get("Name") or fallback_name or fallback_label)
     background = _color_to_hex(obj.get("Background")) or _color_to_hex(obj.get("Fill"))
 
     return HmiScreen(

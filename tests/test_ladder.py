@@ -67,9 +67,14 @@ def test_parse_classic_xml_ladder_and_render_svgs() -> None:
     assert lad_svg.startswith("<svg")
     assert "StartBtn" in lad_svg
     assert "TON_Delay" in lad_svg
-    assert "(S)" in lad_svg
+    assert "<path " in lad_svg
+    assert ">S<" in lad_svg
+    assert "EN" in lad_svg
+    assert "ENO" in lad_svg
     assert fbd_svg.startswith("<svg")
     assert "TON_Delay" in fbd_svg
+    assert "EN" in fbd_svg
+    assert "ENO" in fbd_svg
 
 
 def test_parse_ndjson_ladder_all_node_types_and_escaping() -> None:
@@ -120,7 +125,8 @@ def test_parse_ndjson_ladder_all_node_types_and_escaping() -> None:
     assert len(fbd_svgs) == 1 and fbd_svgs[0].startswith("<svg")
     assert "A&lt;1&gt;" in lad_svgs[0]
     assert "Y := X &amp; Z;" in lad_svgs[0]
-    assert "(R)" in lad_svgs[0]
+    assert "<path " in lad_svgs[0]
+    assert ">R<" in lad_svgs[0]
     assert "A&lt;1&gt;" in fbd_svgs[0]
 
 

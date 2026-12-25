@@ -379,11 +379,13 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
     search_val = _esc(f"{pou.name} {pou.kind} {pou.language} {pou.ladder_format}".lower())
 
     extras: list[str] = []
+    has_ladder_rungs = False
     if pou.language == "LAD" and (pou.sections or pou.raw_ladder_payload):
         parsed_sections = parse_pou_ladder(pou)
         for sec_name, rungs in parsed_sections:
             if not rungs:
                 continue
+            has_ladder_rungs = True
             open_attr = "" if len(rungs) > 10 else " open"
             rung_cards: list[str] = []
             for rung in rungs:
@@ -403,7 +405,7 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
                     '<div class="rung-actions">'
                     '<span class="badge badge-accent mono rung-mode-badge">LAD</span>'
                     f'<button type="button" class="btn btn-sm" data-copy-svg data-copied-label="{copied_lbl}">{_esc(t.get("copy_svg", "Copy SVG"))}</button>'
-                    f'<button type="button" class="btn btn-sm" data-dl-svg="{svg_fname}">{_esc(t.get("download_svg", "Download SVG"))}</button>'
+                    f'<button type="button" class="btn btn-sm btn-primary" data-dl-svg="{svg_fname}">{_esc(t.get("download_svg", "Download SVG"))}</button>'
                     "</div>"
                     "</div>"
                     f'<div class="rung-svg-wrap" data-view="lad">{lad_svg}</div>'
@@ -414,10 +416,6 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
                 f'<details class="disclosure ladder-section"{open_attr}>'
                 f'<summary>{_esc(t.get("ladder_sections", "Ladder Logic"))}: '
                 f'<span class="mono">{_esc(sec_name)}</span> ({len(rungs)})</summary>'
-                '<div class="ladder-toolbar">'
-                f'<button type="button" class="btn btn-sm active" data-lad-mode="lad">{_esc(t.get("view_lad", "LAD"))}</button>'
-                f'<button type="button" class="btn btn-sm" data-lad-mode="fbd">{_esc(t.get("view_fbd", "FBD"))}</button>'
-                "</div>"
                 f'<div class="rung-list">{"".join(rung_cards)}</div>'
                 "</details>"
             )
@@ -431,7 +429,7 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
             f'<span class="st-title">{_esc(t["toggle_st_source"])} ({line_count} {_esc(t.get("lines_label", "lines"))})</span>'
             '<div class="rung-actions">'
             f'<button type="button" class="btn btn-sm" data-copy-st data-copied-label="{copied_lbl}">{_esc(t.get("copy_st", "Copy"))}</button>'
-            f'<button type="button" class="btn btn-sm" data-dl-st="{st_fname}">{_esc(t.get("download_st", "Download .st"))}</button>'
+            f'<button type="button" class="btn btn-sm btn-primary" data-dl-st="{st_fname}">{_esc(t.get("download_st", "Download .st"))}</button>'
             "</div>"
             "</div>"
             f'<textarea class="st-raw" hidden>{_esc(pou.st_source)}</textarea>'
@@ -446,19 +444,31 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
             "</details>"
         )
 
+    pou_switcher_html = ""
+    if has_ladder_rungs:
+        pou_switcher_html = (
+            '<div class="seg-toggle pou-view-toggle" role="group" aria-label="View mode">'
+            f'<button type="button" class="btn btn-sm active" data-lad-mode="lad">{_esc(t.get("view_lad", "LAD"))}</button>'
+            f'<button type="button" class="btn btn-sm" data-lad-mode="fbd">{_esc(t.get("view_fbd", "FBD"))}</button>'
+            "</div>"
+        )
+
     extras_html = "\n".join(extras)
     return (
         f'<article class="pou-card" data-pou-idx="{idx}" data-kind="{_esc(pou.kind)}" data-search="{search_val}">'
-        '<div class="pou-header">'
+        '<div class="pou-header pou-head">'
         '<div class="pou-title-row">'
         f'<span class="pou-name mono">{_esc(pou.name)}</span>'
         f'<span class="badge badge-muted">{_esc(pou.kind)}</span>'
         f'<span class="badge {lang_badge_cls}">{_esc(pou.language)}</span>'
         "</div>"
+        '<div class="pou-head-right">'
         '<div class="pou-meta">'
         f'<span><strong>{_esc(t["col_format"])}:</strong> {_esc(fmt_label)}</span>'
         f'<span><strong>{_esc(t["col_rungs"])}:</strong> {pou.rung_count}</span>'
         f'<span><strong>{_esc(t["col_vars"])}:</strong> {len(pou.variables)}</span>'
+        "</div>"
+        f"{pou_switcher_html}"
         "</div>"
         "</div>"
         f"{extras_html}"
@@ -775,6 +785,8 @@ body {
 }
 .btn:hover { border-color: var(--accent-active); }
 .btn.active { background: var(--accent-active); color: #fff; border-color: var(--accent-active); }
+.btn-primary, .btn.primary { background: var(--accent-active); color: #fff; border-color: var(--accent-active); }
+.btn-primary:hover, .btn.primary:hover { filter: brightness(0.95); }
 .main { padding: 20px 24px 40px; max-width: 1280px; width: 100%; }
 .top-header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .top-header h1 { margin: 0; font-size: 21px; color: var(--ink-primary); }
@@ -821,10 +833,14 @@ body {
 .data-table th { background: var(--bg-surface); font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-secondary); }
 .pou-list { display: flex; flex-direction: column; gap: 10px; }
 .pou-card { border: 1px solid var(--border); border-radius: 5px; padding: 10px 12px; background: var(--bg-surface); }
-.pou-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pou-header, .pou-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 .pou-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pou-head-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .pou-name { font-weight: 600; font-size: 14px; }
 .pou-meta { display: flex; gap: 14px; font-size: 12px; color: var(--ink-secondary); }
+.seg-toggle { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; flex-shrink: 0; }
+.seg-toggle .btn { border: 0; border-radius: 0; border-right: 1px solid var(--border); }
+.seg-toggle .btn:last-child { border-right: 0; }
 .disclosure { margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 6px; }
 .disclosure summary { cursor: pointer; font-size: 12.5px; font-weight: 500; color: var(--accent-active); }
 .code-block {
@@ -1350,23 +1366,23 @@ _JS = """
     });
   });
 
-  function setSectionMode(sec, mode) {
-    sec.querySelectorAll('[data-lad-mode]').forEach(function(b) {
+  function setPouMode(card, mode) {
+    card.querySelectorAll('[data-lad-mode]').forEach(function(b) {
       b.classList.toggle('active', b.getAttribute('data-lad-mode') === mode);
     });
-    sec.querySelectorAll('.rung-svg-wrap').forEach(function(wrap) {
+    card.querySelectorAll('.rung-svg-wrap').forEach(function(wrap) {
       wrap.style.display = (wrap.getAttribute('data-view') === mode) ? '' : 'none';
     });
     var label = mode === 'fbd' ? 'FBD' : 'LAD';
-    sec.querySelectorAll('.rung-mode-badge').forEach(function(badge) {
+    card.querySelectorAll('.rung-mode-badge').forEach(function(badge) {
       badge.textContent = label;
     });
   }
 
-  document.querySelectorAll('.ladder-section').forEach(function(sec) {
-    sec.querySelectorAll('[data-lad-mode]').forEach(function(btn) {
+  document.querySelectorAll('.pou-card').forEach(function(card) {
+    card.querySelectorAll('[data-lad-mode]').forEach(function(btn) {
       btn.addEventListener('click', function() {
-        setSectionMode(sec, btn.getAttribute('data-lad-mode'));
+        setPouMode(card, btn.getAttribute('data-lad-mode'));
       });
     });
   });
@@ -1378,8 +1394,10 @@ _JS = """
         b.classList.toggle('active', b === btn);
       });
       var mode = (view === 'fbd') ? 'fbd' : 'lad';
-      document.querySelectorAll('.ladder-section').forEach(function(sec) {
-        setSectionMode(sec, mode);
+      document.querySelectorAll('.pou-card').forEach(function(card) {
+        if (card.querySelector('[data-lad-mode]')) {
+          setPouMode(card, mode);
+        }
       });
     });
   });
@@ -1574,7 +1592,7 @@ def render_html_dossier(
                     f'<span class="badge badge-info mono">{w_int} &times; {h_int}</span>'
                     f'<span class="badge badge-muted">{len(scr.controls)} {_esc(t.get("hmi_controls", "controls"))}</span>'
                     f'<button type="button" class="btn btn-sm" data-copy-hmi-svg data-copied-label="{copied_lbl}">{_esc(t.get("copy_svg", "Copy SVG"))}</button>'
-                    f'<button type="button" class="btn btn-sm" data-dl-hmi-svg="{hmi_svg_fname}">{_esc(t.get("download_svg", "Download SVG"))}</button>'
+                    f'<button type="button" class="btn btn-sm btn-primary" data-dl-hmi-svg="{hmi_svg_fname}">{_esc(t.get("download_svg", "Download SVG"))}</button>'
                     "</div>"
                     "</div>"
                     f'<div class="hmi-svg-wrap">{svg_html}</div>'

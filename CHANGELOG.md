@@ -2,6 +2,18 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.4.8] - 2026-12-25
+
+### Changed
+- `OS4.7`: IEC 61131-3 LD/FBD graphic compliance & `open-awl` UI alignment:
+  - LAD and FBD `fn`/`fb` boxes now use neutral ISA-101 slate borders (`var(--border)` / `#525D6B`), shaded header bands (`var(--bg-surface)` / `#E8EDF3`), optional instance name above FB boxes, and explicit `EN`/`ENO` pins aligned vertically with the horizontal power/signal wire (`src/open_smc2/ladder_svg.py`).
+  - Replaced literal text `( )` / `(S)` / `(R)` / `(/)` coils in `_render_lad_svg()` with curved SVG `<path>` arcs and centered modifier labels (`S`, `R`, `/`, `P`, `N`), preserving `MIN_LAD_WIDTH = 760` and right-aligned trailing coils.
+  - Updated FBD output assignment boxes (`=`, `S`, `R`, `/=`, `P`, `N`) to single-body rectangular boxes (removed top header band) with the tag name above, operator centered inside, and wire/inversion `<circle>` entering at the left-edge vertical midpoint.
+  - Unified all static signal wires across both LAD and FBD to `var(--ink-secondary, #525D6B)`.
+  - Moved the per-POU segmented `LAD | FBD` switcher right-aligned into `.pou-head` (removing the standalone `.ladder-toolbar` row) and kept it synced with the global `Default | All LAD | All FBD` switcher (`src/open_smc2/html_dossier.py`).
+  - Styled `Download SVG` (rung & HMI) and `Download .st` as primary blue buttons (`btn-primary`) beside neutral outline `Copy SVG` / `Copy` buttons (`src/open_smc2/html_dossier.py`).
+  - Styled active Instant Demo pills with `open-awl`'s soft ISA-101 tint (`var(--accent-active-bg)` / `var(--accent-active)`) in `scripts/build_pages.py`.
+
 ## [0.4.7] - 2026-12-25
 
 ### Added

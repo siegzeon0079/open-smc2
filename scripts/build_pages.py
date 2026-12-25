@@ -640,6 +640,12 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   }
   .btn:hover { border-color: var(--accent-active); }
   .btn.active { background: var(--accent-active); color: #fff; border-color: var(--accent-active); }
+  .demo-strip .btn.active {
+    background: var(--accent-active-bg);
+    border-color: var(--accent-active);
+    color: var(--accent-active);
+    font-weight: 600;
+  }
   .btn:disabled { opacity: 0.48; cursor: not-allowed; }
   .container { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 

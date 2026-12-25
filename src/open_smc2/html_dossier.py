@@ -143,6 +143,7 @@ I18N: dict[str, dict[str, str]] = {
         "flag_ctrl": "SYS",
         "badge_user": "USER",
         "footer_note": "Generated offline by open-smc2 (MIT, stdlib-only).",
+        "footer_disclaimer": "open-smc2 is an independent clean-room open-source project and is not affiliated with or endorsed by OMRON Corporation, Siemens AG, or PLCopen. OMRON, Sysmac Studio, NA-Series, Siemens, SIMATIC, TIA Portal, and PLCopen are trademarks of their respective owners.",
     },
     "es": {
         "doc_suffix": "Dossier open-smc2",
@@ -265,6 +266,7 @@ I18N: dict[str, dict[str, str]] = {
         "flag_ctrl": "SYS",
         "badge_user": "USUARIO",
         "footer_note": "Generado sin conexión por open-smc2 (MIT, solo stdlib).",
+        "footer_disclaimer": "open-smc2 es un proyecto independiente de código abierto (clean-room) y no está afiliado ni respaldado por OMRON Corporation, Siemens AG ni PLCopen. OMRON, Sysmac Studio, NA-Series, Siemens, SIMATIC, TIA Portal y PLCopen son marcas registradas de sus respectivos propietarios.",
     },
 }
 
@@ -795,6 +797,7 @@ body {
 .warn-list { margin: 0; padding-left: 18px; }
 .warn-list li { margin-bottom: 4px; }
 .footer { font-size: 12px; color: var(--ink-secondary); margin-top: 16px; }
+.footer-disclaimer { font-size: 11px; color: var(--ink-secondary); margin-top: 4px; opacity: 0.9; }
 .ladder-toolbar { display: flex; gap: 6px; margin: 8px 0; }
 .rung-list { display: flex; flex-direction: column; gap: 8px; }
 .rung-card { border: 1px solid var(--border); border-radius: 4px; background: var(--bg-elevated); padding: 8px 10px; overflow-x: auto; }
@@ -1572,7 +1575,10 @@ def render_html_dossier(
     {scene_section}
     {warnings_section}
 
-    <footer class="footer">{_esc(t["footer_note"])}</footer>
+    <footer class="footer">
+      <div>{_esc(t["footer_note"])}</div>
+      <div class="footer-disclaimer">{_esc(t["footer_disclaimer"])}</div>
+    </footer>
   </main>
 </div>
 <script>{_JS}</script>

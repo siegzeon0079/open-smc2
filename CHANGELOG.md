@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.4.4] - 2026-12-25
+
+### Added
+- `OS4.3`: Added bilingual (EN/ES) trademark and non-affiliation disclaimer to both the GitHub Pages shell footer (`scripts/build_pages.py`) and standalone exported HTML dossier footers (`src/open_smc2/html_dossier.py`).
+
 ## [0.4.3] - 2026-12-25
 
 ### Added

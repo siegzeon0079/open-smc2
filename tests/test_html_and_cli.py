@@ -207,6 +207,8 @@ def test_generated_pages_index_has_valid_inline_javascript(tmp_path: Path) -> No
     assert "diff_projects" in index
     assert "render_diff_html" in index
     assert "export_plcopen_xml" in index
+    assert "not affiliated with or endorsed by OMRON Corporation" in index
+    assert "no está afiliado ni respaldado por OMRON Corporation" in index
 
     parser = _PagesHTMLParser()
     parser.feed(index)
@@ -240,3 +242,6 @@ def test_dossier_smooth_scroll_and_theme_postmessage() -> None:
     assert "dossierThemeChanged" in dossier
     assert "setDossierTheme" in dossier
     assert "setDossierLayout" in dossier
+    assert "not affiliated with or endorsed by OMRON Corporation" in dossier
+    dossier_es = render_html_dossier(_sample_nj301_project(), lang="es")
+    assert "no está afiliado ni respaldado por OMRON Corporation" in dossier_es

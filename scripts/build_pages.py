@@ -751,6 +751,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   }
   footer a { color: var(--accent-active); text-decoration: none; }
   footer a:hover { text-decoration: underline; }
+  .footer-disclaimer { margin-top: 4px; font-size: 11px; color: var(--ink-secondary); opacity: 0.9; }
   @media (max-width: 960px) {
     .privacy-pill { display: none; }
   }
@@ -808,10 +809,13 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   <iframe id="viewer" sandbox="allow-scripts allow-same-origin" title="open-smc2 dossier"></iframe>
 </main>
 <footer>
-  MIT clean-room companions:
-  <a href="https://github.com/siegzeon0079/open-zap">open-zap</a> ·
-  <a href="https://github.com/siegzeon0079/open-awl">open-awl</a> ·
-  <a href="https://github.com/siegzeon0079/smc2-3d-viewer">smc2-3d-viewer</a>
+  <div>
+    MIT clean-room companions:
+    <a href="https://github.com/siegzeon0079/open-zap">open-zap</a> ·
+    <a href="https://github.com/siegzeon0079/open-awl">open-awl</a> ·
+    <a href="https://github.com/siegzeon0079/smc2-3d-viewer">smc2-3d-viewer</a>
+  </div>
+  <div class="footer-disclaimer" id="footer-disclaimer">open-smc2 is an independent clean-room open-source project and is not affiliated with or endorsed by OMRON Corporation, Siemens AG, or PLCopen. OMRON, Sysmac Studio, NA-Series, Siemens, SIMATIC, TIA Portal, and PLCopen are trademarks of their respective owners.</div>
 </footer>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script>
@@ -837,7 +841,8 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       demoSt: 'ST Only',
       demoLd: 'LD Only',
       demoMixed: 'Mixed + 3D',
-      ready: 'Ready. Select a built-in demo or drop a .smc2 file (Pyodide loads on first file inspection).'
+      ready: 'Ready. Select a built-in demo or drop a .smc2 file (Pyodide loads on first file inspection).',
+      footerDisclaimer: 'open-smc2 is an independent clean-room open-source project and is not affiliated with or endorsed by OMRON Corporation, Siemens AG, or PLCopen. OMRON, Sysmac Studio, NA-Series, Siemens, SIMATIC, TIA Portal, and PLCopen are trademarks of their respective owners.'
     },
     es: {
       subtitle: '100% local en tu navegador (WebAssembly) — Los archivos nunca salen de tu dispositivo',
@@ -859,7 +864,8 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       demoSt: 'Solo ST',
       demoLd: 'Solo LD',
       demoMixed: 'Mixto + 3D',
-      ready: 'Listo. Seleccione una demo integrada o arrastre un archivo .smc2 (Pyodide se carga al inspeccionar).'
+      ready: 'Listo. Seleccione una demo integrada o arrastre un archivo .smc2 (Pyodide se carga al inspeccionar).',
+      footerDisclaimer: 'open-smc2 es un proyecto independiente de código abierto (clean-room) y no está afiliado ni respaldado por OMRON Corporation, Siemens AG ni PLCopen. OMRON, Sysmac Studio, NA-Series, Siemens, SIMATIC, TIA Portal y PLCopen son marcas registradas de sus respectivos propietarios.'
     }
   };
 
@@ -961,6 +967,8 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     document.getElementById('demo-st').textContent = t.demoSt;
     document.getElementById('demo-ld').textContent = t.demoLd;
     document.getElementById('demo-mixed').textContent = t.demoMixed;
+    var footerDiscEl = document.getElementById('footer-disclaimer');
+    if (footerDiscEl) footerDiscEl.textContent = t.footerDisclaimer;
     if (!hasLoadedContent) statusEl.textContent = t.ready;
     document.querySelectorAll('[data-lang]').forEach(function(b) {
       b.classList.toggle('active', b.getAttribute('data-lang') === selectedLang);

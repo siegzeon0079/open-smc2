@@ -31,7 +31,12 @@ def build_parser() -> argparse.ArgumentParser:
     inspect_parser.add_argument("file", help="Path to the .smc2 archive.")
     inspect_parser.add_argument("--html", dest="html_out", help="Write ISA-101 HTML dossier to path.")
     inspect_parser.add_argument("--json", dest="json_out", help="Write JSON summary to path.")
-    inspect_parser.add_argument("--lang", default="en", help="UI language code (default: en).")
+    inspect_parser.add_argument(
+        "--lang",
+        choices=("en", "es"),
+        default="en",
+        help="UI language code (default: en).",
+    )
     return parser
 
 

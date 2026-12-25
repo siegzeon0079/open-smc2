@@ -1,29 +1,43 @@
 # open-smc2
 
-Clean-room, zero-dependency, Python 3.11+ stdlib-only offline inspector for Omron Sysmac Studio (`.smc2`) projects.
+Clean-room, Python 3.11+ stdlib-only offline inspector for Omron Sysmac Studio (`.smc2`) projects.
 
-> **Status:** Wave 0 initialization (`0.1.0-dev`). Core parsers, CLI commands, exporters, and bilingual documentation (`README.es.md`) are coming in upcoming milestones (`OS1`–`OS3`).
+Live GitHub Pages: https://siegzeon0079.github.io/open-smc2/
 
-## Companion Projects
-
-`open-smc2` is part of the clean-room PLC project inspection family alongside:
-- `open-zap` (Siemens TIA Portal `.zap*` / `.ap*` archives)
-- `open-awl` (Siemens STEP 7 `.s7p` / `.awl` projects)
-- `smc2-3d-viewer` (3D visualization of Omron Sysmac projects)
-
-## Format Documentation
-
-See [`docs/SMC2_FORMAT.md`](docs/SMC2_FORMAT.md) for the clean-room `.smc2` format notes.
-
-## Development
+## Installation
 
 ```bash
-pip install -e ".[dev]"
-python -m compileall -q src tests
-pytest -q
-open-smc2 --version
+pip install -e .
 ```
 
-## License
+## CLI
 
-MIT — see [`LICENSE`](LICENSE).
+```bash
+open-smc2 inspect path/to/project.smc2
+open-smc2 inspect path/to/project.smc2 --html dossier.html --lang es
+```
+
+## Python API
+
+```python
+from open_smc2 import load_smc2, render_html_dossier
+
+project = load_smc2("project.smc2")
+html = render_html_dossier(project, lang="en")
+```
+
+## Documentation
+
+- [`docs/SMC2_FORMAT.md`](docs/SMC2_FORMAT.md)
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- [Spanish README](README.es.md)
+
+## Clean-room and companions
+
+This project is MIT clean-room software built from synthetic fixtures and independent format observations, with no proprietary source or customer/project data. Companion clean-room projects:
+
+- [open-zap](https://github.com/siegzeon0079/open-zap)
+- [open-awl](https://github.com/siegzeon0079/open-awl)
+- [smc2-3d-viewer](https://github.com/siegzeon0079/smc2-3d-viewer)
+
+MIT license: [`LICENSE`](LICENSE).

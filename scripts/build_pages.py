@@ -250,6 +250,13 @@ _INDEX_HTML = """<!DOCTYPE html>
   }
   .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .lang-toggle { display: inline-flex; }
+  .lang-toggle .btn { border-radius: 0; }
+  .lang-toggle .btn:first-child { border-radius: 5px 0 0 5px; }
+  .lang-toggle .btn:last-child { border-radius: 0 5px 5px 0; }
+  .lang-toggle .active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  footer { padding: 8px 20px; color: var(--muted); font-size: 11px; text-align: center; }
+  footer a { color: var(--muted); }
   .container { padding: 16px 20px; flex: 1; display: flex; flex-direction: column; gap: 12px; }
   .dropzone {
     border: 2px dashed var(--border);
@@ -280,6 +287,10 @@ _INDEX_HTML = """<!DOCTYPE html>
     <div class="subtitle">100% client-side, offline-first Omron Sysmac Studio (.smc2) inspector (Pyodide WebAssembly)</div>
   </div>
   <div class="actions">
+    <div class="lang-toggle" aria-label="Language">
+      <button type="button" class="btn active" data-lang="en">EN</button>
+      <button type="button" class="btn" data-lang="es">ES</button>
+    </div>
     <a class="link-btn" href="demo.html">Open Demo Dossier</a>
     <button type="button" class="btn" id="dl-html" disabled>Download HTML</button>
     <button type="button" class="btn" id="dl-json" disabled>Download JSON</button>
@@ -294,6 +305,12 @@ _INDEX_HTML = """<!DOCTYPE html>
   <div class="status" id="status">Pyodide loads automatically on first file inspection.</div>
   <iframe id="viewer" sandbox="allow-scripts allow-same-origin" title="open-smc2 dossier"></iframe>
 </main>
+<footer>
+  MIT clean-room companions:
+  <a href="https://github.com/siegzeon0079/open-zap">open-zap</a> ·
+  <a href="https://github.com/siegzeon0079/open-awl">open-awl</a> ·
+  <a href="https://github.com/siegzeon0079/smc2-3d-viewer">smc2-3d-viewer</a>
+</footer>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script>
 (function() {
@@ -301,6 +318,7 @@ _INDEX_HTML = """<!DOCTYPE html>
   var lastHtml = '';
   var lastJson = '';
   var lastBaseName = 'dossier';
+  var selectedLang = 'en';
 
   var dropzone = document.getElementById('dropzone');
   var fileInput = document.getElementById('file-input');
@@ -308,6 +326,14 @@ _INDEX_HTML = """<!DOCTYPE html>
   var viewer = document.getElementById('viewer');
   var dlHtmlBtn = document.getElementById('dl-html');
   var dlJsonBtn = document.getElementById('dl-json');
+
+  document.querySelectorAll('[data-lang]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      selectedLang = btn.getAttribute('data-lang');
+      document.querySelectorAll('[data-lang]').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+    });
+  });
 
   function setStatus(msg) {
     statusEl.textContent = msg;
@@ -345,9 +371,10 @@ _INDEX_HTML = """<!DOCTYPE html>
       setStatus('Inspecting ' + file.name + '...');
       var buf = new Uint8Array(await file.arrayBuffer());
       pyodide.globals.set('_smc2_bytes', buf);
+      pyodide.globals.set('_selected_lang', selectedLang);
       var resultJson = await pyodide.runPythonAsync(
         '_proj = load_smc2(bytes(_smc2_bytes))\n' +
-        '_html = render_html_dossier(_proj, lang="en")\n' +
+        '_html = render_html_dossier(_proj, lang=str(_selected_lang))\n' +
         '_data = json.dumps(_proj.to_dict(), indent=2)\n' +
         'json.dumps({"html": _html, "json": _data})\n'
       );

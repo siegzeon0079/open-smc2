@@ -485,28 +485,30 @@ def _parse_servo_xml(root: ET.Element) -> ServoInfo:
     )
 
 
-def _parse_ndjson_ladder(text: str) -> tuple[bool, int]:
-    """Return (is_ndjson_ladder, valid_rung_count) for a '{'-prefixed payload."""
+def _parse_ndjson_ladder(text: str) -> tuple[bool, int, int]:
+    """Return (is_ndjson_ladder, valid_rung_count, invalid_line_count)."""
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     if not lines:
-        return False, 0
+        return False, 0, 0
 
-    first_obj = json.loads(lines[0])
-    if not isinstance(first_obj, dict):
-        return False, 0
-
-    if "CLs" not in first_obj:
-        return False, 0
+    try:
+        first_obj = json.loads(lines[0])
+    except json.JSONDecodeError:
+        return False, 0, 1
+    if not isinstance(first_obj, dict) or "CLs" not in first_obj:
+        return False, 0, 0
 
     rung_count = 0
+    invalid_count = 0
     for line in lines:
         try:
             obj = json.loads(line)
         except json.JSONDecodeError:
+            invalid_count += 1
             continue
         if isinstance(obj, dict):
             rung_count += 1
-    return True, rung_count
+    return True, rung_count, invalid_count
 
 
 def _parse_xml_member(
@@ -536,7 +538,7 @@ def _parse_xml_member(
         return
 
     if stripped.startswith("{"):
-        is_ladder, rung_count = _parse_ndjson_ladder(stripped)
+        is_ladder, rung_count, invalid_count = _parse_ndjson_ladder(stripped)
         if is_ladder:
             pou_node = _find_owning_pou(stem, entities)
             pou = _get_or_create_pou(pou_node, stem, pou_map, project)
@@ -544,6 +546,10 @@ def _parse_xml_member(
             pou.ladder_format = "ndjson"
             pou.rung_count += rung_count
             pou.raw_ladder_payload = text
+            if invalid_count:
+                project.warnings.append(
+                    f"Invalid JSON line in Ladder member {name}: {invalid_count}"
+                )
             return
 
         obj = json.loads(stripped)

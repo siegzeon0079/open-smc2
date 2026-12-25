@@ -11,7 +11,7 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 ## OS1 — Core Reader & Documentation
 - [x] `OS1.1` — Archive / container reader and manifest extraction
 - [x] `OS1.2` — CLI inspection commands and structured JSON output
-- [ ] `OS1.3` — Bilingual docs (`README.es.md`) and full user documentation
+- [x] `OS1.3` — Complete Wave 1 finishing sweep: Spanish i18n, edge-case tests, bilingual docs, and release v0.1.0
 
 ## OS2 — Symbols, POUs & Structure
 - [ ] `OS2.1` — Variable / symbol table parsing

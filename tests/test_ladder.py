@@ -69,10 +69,14 @@ def test_parse_classic_xml_ladder_and_render_svgs() -> None:
     assert "TON_Delay" in lad_svg
     assert "<path " in lad_svg
     assert ">S<" in lad_svg
+    assert "--svg-sym-accent" in lad_svg
+    assert "--svg-box-stroke" in lad_svg
+    assert ">LAD<" in lad_svg
     assert "EN" in lad_svg
     assert "ENO" in lad_svg
     assert fbd_svg.startswith("<svg")
     assert "TON_Delay" in fbd_svg
+    assert ">FBD<" in fbd_svg
     assert "EN" in fbd_svg
     assert "ENO" in fbd_svg
 

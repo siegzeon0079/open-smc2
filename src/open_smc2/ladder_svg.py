@@ -10,18 +10,49 @@ MIN_LAD_WIDTH = 760
 _CELL_W = 112
 _CELL_H = 68
 _PAD_X = 28
-_PAD_Y = 20
+_PAD_Y = 18
 _COIL_MARGIN = 48
+_SVG_HEADER_H = 44
+_SVG_MARGIN_X = 20
 
-_WIRE_COLOR = "var(--ink-secondary, #525D6B)"
-_BORDER_COLOR = "var(--border, #525D6B)"
-_BOX_HDR_BG = "var(--bg-surface, #E8EDF3)"
-_SURFACE_BG = "var(--bg-elevated, #FFFFFF)"
-_INK_COLOR = "var(--ink-primary, #1E242B)"
+_CANVAS_BG = "var(--bg-elevated, #FFFFFF)"
+_WIRE_COLOR = "var(--svg-wire, #525D6B)"
+_RAIL_COLOR = "var(--svg-rail, #1E242B)"
+_BORDER_COLOR = "var(--svg-box-stroke, #525D6B)"
+_BOX_HDR_BG = "var(--svg-box-hdr, #E2E8F0)"
+_SURFACE_BG = "var(--svg-box, #FFFFFF)"
+_INK_COLOR = "var(--svg-sym, #1E242B)"
+_ACCENT_COLOR = "var(--svg-sym-accent, #2563EB)"
+_HDR_BG = "var(--svg-hdr-bg, #E8EDF3)"
+_HDR_LINE = "var(--svg-hdr-line, #CBD5E1)"
+_HDR_TITLE = "var(--svg-hdr-title, #1E242B)"
+_BADGE_BG = "var(--accent-active, #2563EB)"
 
 
 def _esc(val: str) -> str:
     return html.escape(val or "", quote=True)
+
+
+def _svg_banner_parts(width: int, rung: LadderRung, mode_badge: str) -> list[str]:
+    title = f"Rung {rung.number} — {rung.comment}" if rung.comment else f"Rung {rung.number}"
+    badge_w = max(40, int(len(mode_badge) * 7.5 + 16))
+    badge_x = max(_SVG_MARGIN_X, width - _SVG_MARGIN_X - badge_w)
+    return [
+        f'<rect x="0" y="0" width="{width}" height="{_SVG_HEADER_H}" fill="{_HDR_BG}"/>',
+        f'<line x1="0" y1="{_SVG_HEADER_H}" x2="{width}" y2="{_SVG_HEADER_H}" stroke="{_HDR_LINE}" stroke-width="1"/>',
+        (
+            f'<text x="{_SVG_MARGIN_X}" y="27" '
+            'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+            f'font-size="13" font-weight="700" fill="{_HDR_TITLE}">{_esc(title)}</text>'
+        ),
+        f'<rect x="{badge_x}" y="12" width="{badge_w}" height="20" rx="3" fill="{_BADGE_BG}"/>',
+        (
+            f'<text x="{badge_x + badge_w / 2:.1f}" y="26" text-anchor="middle" '
+            'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+            'font-size="10" font-weight="700" fill="#FFFFFF">'
+            f"{_esc(mode_badge)}</text>"
+        ),
+    ]
 
 
 def _normalize_en_eno_pins(node: LadderNode) -> tuple[list[str], list[str]]:
@@ -43,16 +74,6 @@ def _node_box_extra_h(node: LadderNode) -> int:
         line_count = max(1, len((node.code or "").splitlines()))
         return max(0, min(line_count, 6) * 14 - 16)
     return 0
-
-
-def _contact_symbol(node: LadderNode) -> str:
-    if node.negated:
-        return "|/|"
-    if node.rising_edge:
-        return "|P|"
-    if node.falling_edge:
-        return "|N|"
-    return "| |"
 
 
 def _coil_modifier(node: LadderNode) -> str:
@@ -81,7 +102,9 @@ def _render_lad_svg(rung: LadderRung) -> str:
     extra_h = max((_node_box_extra_h(n) for n in rung.nodes), default=0)
     row_h = _CELL_H + extra_h
     width = max(MIN_LAD_WIDTH, _PAD_X * 2 + cols * _CELL_W)
-    height = max(84, _PAD_Y * 2 + rows * row_h)
+    body_y0 = _SVG_HEADER_H
+    body_h = max(84, _PAD_Y * 2 + rows * row_h)
+    height = body_y0 + body_h
 
     left_rail_x = _PAD_X - 8
     right_rail_x = width - _PAD_X + 8
@@ -93,18 +116,19 @@ def _render_lad_svg(rung: LadderRung) -> str:
         (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
         f'width="{width}" height="{height}" class="ladder-svg ladder-lad" role="img" '
         f'aria-label="Rung {rung.number} LAD">'),
-        f'<rect x="0" y="0" width="{width}" height="{height}" fill="{_SURFACE_BG}" rx="4"/>',
-        (f'<line x1="{left_rail_x}" y1="10" x2="{left_rail_x}" y2="{height - 10}" '
-        f'stroke="{_INK_COLOR}" stroke-width="2.5"/>'),
-        (f'<line x1="{right_rail_x}" y1="10" x2="{right_rail_x}" y2="{height - 10}" '
-        f'stroke="{_INK_COLOR}" stroke-width="2.5"/>'),
+        f'<rect x="0" y="0" width="{width}" height="{height}" fill="{_CANVAS_BG}" rx="2"/>',
+        *_svg_banner_parts(width, rung, "LAD"),
+        (f'<line x1="{left_rail_x}" y1="{body_y0 + 12}" x2="{left_rail_x}" y2="{height - 12}" '
+        f'stroke="{_RAIL_COLOR}" stroke-width="3"/>'),
+        (f'<line x1="{right_rail_x}" y1="{body_y0 + 12}" x2="{right_rail_x}" y2="{height - 12}" '
+        f'stroke="{_RAIL_COLOR}" stroke-width="3"/>'),
     ]
 
     # Parallel branch rails (VLs)
     for br in rung.branches:
         bx = _PAD_X + br.x1 * _CELL_W
-        by1 = _PAD_Y + br.y1 * row_h + row_h // 2
-        by2 = _PAD_Y + br.y2 * row_h + row_h // 2
+        by1 = body_y0 + _PAD_Y + br.y1 * row_h + row_h // 2
+        by2 = body_y0 + _PAD_Y + br.y2 * row_h + row_h // 2
         parts.append(
             f'<line x1="{bx}" y1="{by1}" x2="{bx}" y2="{by2}" '
             f'stroke="{_WIRE_COLOR}" stroke-width="1.6"/>'
@@ -113,35 +137,52 @@ def _render_lad_svg(rung: LadderRung) -> str:
     # Default horizontal bus per row that has nodes
     rows_with_nodes = sorted({n.y for n in rung.nodes}) or [0]
     for ry in rows_with_nodes:
-        cy = _PAD_Y + ry * row_h + row_h // 2
+        cy = body_y0 + _PAD_Y + ry * row_h + row_h // 2
         parts.append(
             f'<line x1="{left_rail_x}" y1="{cy}" x2="{right_rail_x}" y2="{cy}" '
-            f'stroke="{_WIRE_COLOR}" stroke-width="1.5"/>'
+            f'stroke="{_WIRE_COLOR}" stroke-width="1.6"/>'
         )
 
     for node in rung.nodes:
         cx = _PAD_X + node.x * _CELL_W + _CELL_W // 2
-        cy = _PAD_Y + node.y * row_h + row_h // 2
+        cy = body_y0 + _PAD_Y + node.y * row_h + row_h // 2
 
         if node.kind == "wire":
             continue
 
         if node.kind == "contact":
-            sym = _contact_symbol(node)
             label = _esc(node.var or "?")
+            is_edge = node.rising_edge or node.falling_edge
+            gap = 11 if is_edge else 9
+            bar_half_h = 12
             parts.append(
-                f'<rect x="{cx - 24}" y="{cy - 13}" width="48" height="26" '
-                f'fill="{_SURFACE_BG}"/>'
+                f'<rect x="{cx - gap}" y="{cy - bar_half_h}" width="{gap * 2}" height="{bar_half_h * 2}" '
+                f'fill="{_CANVAS_BG}"/>'
             )
             parts.append(
-                f'<text x="{cx}" y="{cy + 5}" text-anchor="middle" '
-                'font-family="ui-monospace, monospace" font-size="14" font-weight="700" '
-                f'fill="{_INK_COLOR}">{_esc(sym)}</text>'
+                f'<line x1="{cx - gap}" y1="{cy - bar_half_h}" x2="{cx - gap}" y2="{cy + bar_half_h}" '
+                f'stroke="{_INK_COLOR}" stroke-width="2"/>'
             )
             parts.append(
-                f'<text x="{cx}" y="{cy - 17}" text-anchor="middle" '
-                'font-family="ui-monospace, monospace" font-size="10.5" '
-                f'fill="{_INK_COLOR}">{label}</text>'
+                f'<line x1="{cx + gap}" y1="{cy - bar_half_h}" x2="{cx + gap}" y2="{cy + bar_half_h}" '
+                f'stroke="{_INK_COLOR}" stroke-width="2"/>'
+            )
+            if node.negated:
+                parts.append(
+                    f'<line x1="{cx - 6}" y1="{cy + 9}" x2="{cx + 6}" y2="{cy - 9}" '
+                    f'stroke="{_INK_COLOR}" stroke-width="2"/>'
+                )
+            elif is_edge:
+                edge_tag = "P" if node.rising_edge else "N"
+                parts.append(
+                    f'<text x="{cx}" y="{cy + 4}" text-anchor="middle" '
+                    'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                    f'font-size="12" font-weight="700" fill="{_ACCENT_COLOR}">{edge_tag}</text>'
+                )
+            parts.append(
+                f'<text x="{cx}" y="{cy - 16}" text-anchor="middle" '
+                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                f'font-size="11" font-weight="600" fill="{_INK_COLOR}">{label}</text>'
             )
         elif node.kind == "coil":
             mod = _coil_modifier(node)
@@ -152,7 +193,7 @@ def _render_lad_svg(rung: LadderRung) -> str:
             gap = 15
             parts.append(
                 f'<rect x="{cx - gap}" y="{cy - 13}" width="{gap * 2}" height="26" '
-                f'fill="{_SURFACE_BG}"/>'
+                f'fill="{_CANVAS_BG}"/>'
             )
             parts.append(
                 f'<path d="M {cx - arc_dx} {cy - 11} A 12 12 0 0 0 {cx - arc_dx} {cy + 11}" '
@@ -165,13 +206,13 @@ def _render_lad_svg(rung: LadderRung) -> str:
             if mod:
                 parts.append(
                     f'<text x="{cx}" y="{cy + 4}" text-anchor="middle" '
-                    'font-family="ui-monospace, monospace" font-size="11.5" font-weight="700" '
-                    f'fill="{_INK_COLOR}">{_esc(mod)}</text>'
+                    'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                    f'font-size="12" font-weight="700" fill="{_ACCENT_COLOR}">{_esc(mod)}</text>'
                 )
             parts.append(
-                f'<text x="{cx}" y="{cy - 17}" text-anchor="middle" '
-                'font-family="ui-monospace, monospace" font-size="10.5" '
-                f'fill="{_INK_COLOR}">{label}</text>'
+                f'<text x="{cx}" y="{cy - 16}" text-anchor="middle" '
+                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                f'font-size="11" font-weight="600" fill="{_INK_COLOR}">{label}</text>'
             )
         elif node.kind in ("fn", "fb"):
             in_labels, out_labels = _normalize_en_eno_pins(node)
@@ -187,8 +228,8 @@ def _render_lad_svg(rung: LadderRung) -> str:
             if node.kind == "fb" and node.var and node.var != node.name:
                 parts.append(
                     f'<text x="{cx}" y="{by - 5}" text-anchor="middle" '
-                    'font-family="ui-monospace, monospace" font-size="10" font-weight="600" '
-                    f'fill="{_INK_COLOR}">{_esc(node.var)}</text>'
+                    'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                    f'font-size="10.5" font-weight="600" fill="{_INK_COLOR}">{_esc(node.var)}</text>'
                 )
             parts.append(
                 f'<rect x="{bx}" y="{by}" width="{box_w}" height="{box_h}" rx="2" '
@@ -204,20 +245,22 @@ def _render_lad_svg(rung: LadderRung) -> str:
             )
             parts.append(
                 f'<text x="{cx}" y="{by + 14}" text-anchor="middle" '
-                'font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" '
-                f'fill="{_INK_COLOR}">{title}</text>'
+                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                f'font-size="10.5" font-weight="700" fill="{_INK_COLOR}">{title}</text>'
             )
             for idx, pin_lbl in enumerate(in_labels):
                 py = by + hdr_h + 13 + idx * pin_step
                 parts.append(
-                    f'<text x="{bx + 5}" y="{py}" font-family="ui-monospace, monospace" '
-                    f'font-size="9.5" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
+                    f'<text x="{bx + 5}" y="{py}" '
+                    'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                    f'font-size="10" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
                 )
             for idx, pin_lbl in enumerate(out_labels):
                 py = by + hdr_h + 13 + idx * pin_step
                 parts.append(
                     f'<text x="{bx + box_w - 5}" y="{py}" text-anchor="end" '
-                    f'font-family="ui-monospace, monospace" font-size="9.5" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
+                    'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                    f'font-size="10" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
                 )
         elif node.kind == "ist":
             code_lines = (node.code or "").splitlines()[:6] or ["/* ST */"]
@@ -227,22 +270,24 @@ def _render_lad_svg(rung: LadderRung) -> str:
             by = cy - box_h // 2
             parts.append(
                 f'<rect x="{bx}" y="{by}" width="{box_w}" height="{box_h}" rx="2" '
-                f'fill="{_SURFACE_BG}" stroke="{_BORDER_COLOR}" stroke-dasharray="3,2" stroke-width="1.4"/>'
+                f'fill="{_SURFACE_BG}" stroke="{_BORDER_COLOR}" stroke-dasharray="3,2" stroke-width="1.5"/>'
             )
             parts.append(
-                f'<text x="{bx + 6}" y="{by + 14}" font-family="ui-monospace, monospace" '
+                f'<text x="{bx + 6}" y="{by + 14}" '
+                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
                 f'font-size="9.5" font-weight="700" fill="{_WIRE_COLOR}">INLINE ST</text>'
             )
             for idx, line in enumerate(code_lines):
                 parts.append(
-                    f'<text x="{bx + 6}" y="{by + 28 + idx * 13}" font-family="ui-monospace, monospace" '
+                    f'<text x="{bx + 6}" y="{by + 28 + idx * 13}" '
+                    'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
                     f'font-size="9" fill="{_INK_COLOR}">{_esc(line[:20])}</text>'
                 )
         elif node.kind == "var":
             parts.append(
                 f'<text x="{cx}" y="{cy + 4}" text-anchor="middle" '
-                'font-family="ui-monospace, monospace" font-size="10.5" '
-                f'fill="{_INK_COLOR}">{_esc(node.var)}</text>'
+                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                f'font-size="10.5" fill="{_INK_COLOR}">{_esc(node.var)}</text>'
             )
 
     parts.append("</svg>")
@@ -290,8 +335,10 @@ def _render_fbd_svg(rung: LadderRung) -> str:
     )
     top_pad = 36
     base_h = top_pad + rows * max(32, coil_step if out_count > 1 else 36) + 24
-    height = max(108, base_h, top_pad + 30 + block_extra + 24)
-    mid_y = top_pad + (height - top_pad - 20) // 2
+    body_h = max(108, base_h, top_pad + 30 + block_extra + 24)
+    body_y0 = _SVG_HEADER_H
+    height = body_y0 + body_h
+    mid_y = body_y0 + top_pad + (body_h - top_pad - 20) // 2
 
     pin_x = 128
     cursor_x = pin_x
@@ -306,22 +353,22 @@ def _render_fbd_svg(rung: LadderRung) -> str:
             lbl = _esc(c.var or "?")
             parts.append(
                 f'<text x="{pin_x - 16}" y="{iy + 4}" text-anchor="end" '
-                'font-family="ui-monospace, monospace" font-size="10.5" '
-                f'fill="{_INK_COLOR}">{lbl}</text>'
+                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                f'font-size="11" font-weight="600" fill="{_INK_COLOR}">{lbl}</text>'
             )
             if c.negated:
                 parts.append(
                     f'<line x1="{pin_x - 12}" y1="{iy}" x2="{pin_x - 7.5}" y2="{iy}" '
-                    f'stroke="{_WIRE_COLOR}" stroke-width="1.5"/>'
+                    f'stroke="{_WIRE_COLOR}" stroke-width="1.6"/>'
                 )
                 parts.append(
                     f'<circle cx="{pin_x - 4}" cy="{iy}" r="3.5" '
-                    f'fill="{_SURFACE_BG}" stroke="{_INK_COLOR}" stroke-width="1.5"/>'
+                    f'fill="{_CANVAS_BG}" stroke="{_INK_COLOR}" stroke-width="1.6"/>'
                 )
             else:
                 parts.append(
                     f'<line x1="{pin_x - 12}" y1="{iy}" x2="{pin_x}" y2="{iy}" '
-                    f'stroke="{_WIRE_COLOR}" stroke-width="1.5"/>'
+                    f'stroke="{_WIRE_COLOR}" stroke-width="1.6"/>'
                 )
         parts.append(
             f'<rect x="{pin_x}" y="{gate_y}" width="{gate_w}" height="{gate_h}" rx="2" '
@@ -329,8 +376,8 @@ def _render_fbd_svg(rung: LadderRung) -> str:
         )
         parts.append(
             f'<text x="{pin_x + gate_w // 2}" y="{mid_y + 5}" text-anchor="middle" '
-            'font-family="ui-monospace, monospace" font-size="13" font-weight="700" '
-            f'fill="{_INK_COLOR}">{gate_label}</text>'
+            'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+            f'font-size="13" font-weight="700" fill="{_INK_COLOR}">{gate_label}</text>'
         )
         cursor_x = pin_x + gate_w
     elif len(contacts) == 1:
@@ -339,33 +386,34 @@ def _render_fbd_svg(rung: LadderRung) -> str:
         target_x = pin_x + 28
         parts.append(
             f'<text x="{pin_x - 12}" y="{mid_y + 4}" text-anchor="end" '
-            'font-family="ui-monospace, monospace" font-size="10.5" '
-            f'fill="{_INK_COLOR}">{lbl}</text>'
+            'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+            f'font-size="11" font-weight="600" fill="{_INK_COLOR}">{lbl}</text>'
         )
         if c.negated:
             parts.append(
                 f'<line x1="{pin_x - 8}" y1="{mid_y}" x2="{target_x - 7.5}" y2="{mid_y}" '
-                f'stroke="{_WIRE_COLOR}" stroke-width="1.5"/>'
+                f'stroke="{_WIRE_COLOR}" stroke-width="1.6"/>'
             )
             parts.append(
                 f'<circle cx="{target_x - 4}" cy="{mid_y}" r="3.5" '
-                f'fill="{_SURFACE_BG}" stroke="{_INK_COLOR}" stroke-width="1.5"/>'
+                f'fill="{_CANVAS_BG}" stroke="{_INK_COLOR}" stroke-width="1.6"/>'
             )
         else:
             parts.append(
                 f'<line x1="{pin_x - 8}" y1="{mid_y}" x2="{target_x}" y2="{mid_y}" '
-                f'stroke="{_WIRE_COLOR}" stroke-width="1.5"/>'
+                f'stroke="{_WIRE_COLOR}" stroke-width="1.6"/>'
             )
         cursor_x = target_x
     else:
         target_x = pin_x + 28
         parts.append(
             f'<text x="{pin_x - 12}" y="{mid_y + 4}" text-anchor="end" '
-            f'font-family="ui-monospace, monospace" font-size="10" fill="{_WIRE_COLOR}">TRUE</text>'
+            'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+            f'font-size="10" fill="{_WIRE_COLOR}">TRUE</text>'
         )
         parts.append(
             f'<line x1="{pin_x - 8}" y1="{mid_y}" x2="{target_x}" y2="{mid_y}" '
-            f'stroke="{_WIRE_COLOR}" stroke-width="1.5"/>'
+            f'stroke="{_WIRE_COLOR}" stroke-width="1.6"/>'
         )
         cursor_x = target_x
 
@@ -374,7 +422,7 @@ def _render_fbd_svg(rung: LadderRung) -> str:
         blk_x = cursor_x + (18 if not need_gate else 28)
         parts.append(
             f'<line x1="{cursor_x}" y1="{mid_y}" x2="{blk_x}" y2="{mid_y}" '
-            f'stroke="{_WIRE_COLOR}" stroke-width="1.5"/>'
+            f'stroke="{_WIRE_COLOR}" stroke-width="1.6"/>'
         )
         in_labels, out_labels = _normalize_en_eno_pins(blk)
         pin_rows = max(len(in_labels), len(out_labels), 1)
@@ -388,8 +436,8 @@ def _render_fbd_svg(rung: LadderRung) -> str:
         if blk.kind == "fb" and blk.var and blk.var != blk.name:
             parts.append(
                 f'<text x="{blk_x + blk_w // 2}" y="{blk_y - 5}" text-anchor="middle" '
-                'font-family="ui-monospace, monospace" font-size="10" font-weight="600" '
-                f'fill="{_INK_COLOR}">{_esc(blk.var)}</text>'
+                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                f'font-size="10.5" font-weight="600" fill="{_INK_COLOR}">{_esc(blk.var)}</text>'
             )
         parts.append(
             f'<rect x="{blk_x}" y="{blk_y}" width="{blk_w}" height="{blk_h}" rx="2" '
@@ -405,27 +453,29 @@ def _render_fbd_svg(rung: LadderRung) -> str:
         )
         parts.append(
             f'<text x="{blk_x + blk_w // 2}" y="{blk_y + 14}" text-anchor="middle" '
-            'font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" '
-            f'fill="{_INK_COLOR}">{blk_lbl}</text>'
+            'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+            f'font-size="10.5" font-weight="700" fill="{_INK_COLOR}">{blk_lbl}</text>'
         )
         for idx, pin_lbl in enumerate(in_labels):
             py = blk_y + hdr_h + 13 + idx * pin_step
             parts.append(
-                f'<text x="{blk_x + 5}" y="{py}" font-family="ui-monospace, monospace" '
-                f'font-size="9.5" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
+                f'<text x="{blk_x + 5}" y="{py}" '
+                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                f'font-size="10" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
             )
         for idx, pin_lbl in enumerate(out_labels):
             py = blk_y + hdr_h + 13 + idx * pin_step
             parts.append(
                 f'<text x="{blk_x + blk_w - 5}" y="{py}" text-anchor="end" '
-                f'font-family="ui-monospace, monospace" font-size="9.5" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
+                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                f'font-size="10" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
             )
         cursor_x = blk_x + blk_w
 
     out_x = cursor_x + (0 if (not need_gate and not blocks) else 28)
     if coils:
         for idx, coil in enumerate(coils):
-            oy = mid_y if len(coils) == 1 else (top_pad + coil_box_h // 2 + idx * coil_step)
+            oy = mid_y if len(coils) == 1 else (body_y0 + top_pad + coil_box_h // 2 + idx * coil_step)
             sym = _fbd_coil_symbol(coil)
             var_lbl = _esc(coil.var or "?")
             bx = out_x
@@ -434,26 +484,26 @@ def _render_fbd_svg(rung: LadderRung) -> str:
                 if coil.negated:
                     parts.append(
                         f'<line x1="{cursor_x}" y1="{oy}" x2="{bx - 7.5}" y2="{oy}" '
-                        f'stroke="{_WIRE_COLOR}" stroke-width="1.5"/>'
+                        f'stroke="{_WIRE_COLOR}" stroke-width="1.6"/>'
                     )
                     parts.append(
                         f'<circle cx="{bx - 4}" cy="{oy}" r="3.5" '
-                        f'fill="{_SURFACE_BG}" stroke="{_INK_COLOR}" stroke-width="1.5"/>'
+                        f'fill="{_CANVAS_BG}" stroke="{_INK_COLOR}" stroke-width="1.6"/>'
                     )
                 else:
                     parts.append(
                         f'<line x1="{cursor_x}" y1="{oy}" x2="{bx}" y2="{oy}" '
-                        f'stroke="{_WIRE_COLOR}" stroke-width="1.5"/>'
+                        f'stroke="{_WIRE_COLOR}" stroke-width="1.6"/>'
                     )
             elif coil.negated:
                 parts.append(
                     f'<circle cx="{bx - 4}" cy="{oy}" r="3.5" '
-                    f'fill="{_SURFACE_BG}" stroke="{_INK_COLOR}" stroke-width="1.5"/>'
+                    f'fill="{_CANVAS_BG}" stroke="{_INK_COLOR}" stroke-width="1.6"/>'
                 )
             parts.append(
                 f'<text x="{bx + coil_box_w // 2}" y="{by - 6}" text-anchor="middle" '
-                'font-family="ui-monospace, monospace" font-size="10.5" font-weight="600" '
-                f'fill="{_INK_COLOR}">{var_lbl}</text>'
+                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                f'font-size="11" font-weight="600" fill="{_INK_COLOR}">{var_lbl}</text>'
             )
             parts.append(
                 f'<rect x="{bx}" y="{by}" width="{coil_box_w}" height="{coil_box_h}" rx="2" '
@@ -461,16 +511,17 @@ def _render_fbd_svg(rung: LadderRung) -> str:
             )
             parts.append(
                 f'<text x="{bx + coil_box_w // 2}" y="{oy + 5}" text-anchor="middle" '
-                'font-family="ui-monospace, monospace" font-size="13" font-weight="700" '
-                f'fill="{_INK_COLOR}">{_esc(sym)}</text>'
+                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                f'font-size="13" font-weight="700" fill="{_INK_COLOR}">{_esc(sym)}</text>'
             )
 
-    width = max(380, out_x + coil_box_w + 48)
+    width = max(MIN_LAD_WIDTH, out_x + coil_box_w + 48)
     header = [
         (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
         f'width="{width}" height="{height}" class="ladder-svg ladder-fbd" role="img" '
         f'aria-label="Rung {rung.number} FBD">'),
-        f'<rect x="0" y="0" width="{width}" height="{height}" fill="{_SURFACE_BG}" rx="4"/>',
+        f'<rect x="0" y="0" width="{width}" height="{height}" fill="{_CANVAS_BG}" rx="2"/>',
+        *_svg_banner_parts(width, rung, "FBD"),
     ]
     return "".join(header + parts + ["</svg>"])
 

@@ -59,22 +59,25 @@ Canonical visual, color, layout, and schematic standard shared across the clean-
 All graphical PLC logic renderers (`ladder_svg.py`, `logic_svg.py`, `svg_renderer.py`) must adhere strictly to **IEC 61131-3**:
 
 1. **Uniform Signal Wire Color:**
-   - Every static offline signal wire in both LD and FBD uses **one consistent neutral wire color** (`var(--ink-secondary)` / `#525D6B`). Never mix grey and blue wire segments on the same rung.
-2. **LD Power Rails & Coils (IEC 61131-3 LD):**
+   - Every static offline signal wire in both LD and FBD uses **one consistent neutral wire color** (`var(--svg-wire, #525D6B)` light / `#98A2B3` dark). Never mix grey and blue wire segments on the same rung.
+2. **Baked-In SVG Schematic Header Banner:**
+   - Every emitted LD/FBD SVG includes a self-contained `44px` shaded header strip (`#E8EDF3` light / `#252B33` dark, `1px` `#CBD5E1` / `#38414D` divider) with `Rung N — <comment>` left and a solid `#2563EB` `LAD` or `FBD` pill right, so copied/downloaded `.svg` files match `open-awl` 1:1.
+3. **Zero-Gap Contacts, Power Rails & Coils (IEC 61131-3 LD):**
    - Enforce a consistent minimum LAD canvas width (`MIN_LAD_WIDTH >= 760`, growing only when a rung exceeds it) so all right power rails align vertically down the page.
+   - Connect horizontal LD power wires **flush** to the left and right vertical contact bars (`24px` tall, `2px` `--ink-primary`) with **zero whitespace gap**.
    - Right-align trailing output coils near the right power rail with a clean horizontal power bus connecting from the preceding contact or box.
-   - Render coils using **curved SVG `<path>` arcs** `(` and `)` connected cleanly to the horizontal wire — **never** literal text parentheses `( )` or `(R)`. Place optional modifiers (`S`, `R`, `/`, `P`, `N`) centered inside the arcs in `#2563EB`.
-3. **LD & FBD Function / Function Block Boxes:**
-   - Neutral ISA-101 slate border (`#525D6B` / `var(--border)`) with a shaded header band (`#E8EDF3` / `var(--bg-surface)`) containing the block/function type name. For Function Block instances, place the instance name centered **above** the box.
+   - Render coils using **curved SVG `<path>` arcs** `(` and `)` connected **flush** to the outer arc midpoints (zero gap) — **never** literal text parentheses `( )` or `(R)`. Place optional modifiers (`S`, `R`, `/`, `P`, `N`) centered inside the arcs in `#2563EB` (dark `#60A5FA`).
+4. **LD & FBD Function / Function Block Boxes:**
+   - Crisp `1.5px` dark-slate border (`#525D6B` light / `#98A2B3` dark) with a shaded header band (`#E2E8F0` light / `#333C48` dark) containing the block/function type name. For Function Block instances, place the instance name centered **above** the box.
    - **Pin Alignment (Critical):** Horizontal power/signal wires MUST align vertically with the **`EN` (left) and `ENO` (right) pin row** (and any formal parameter pins). **Never** attach a wire to the header divider line.
    - Apply the same IEC 61131-3 shaded-header + `EN`/`ENO` pin box structure in both LD and FBD (never downgrade an FBD block to a bare rounded pill).
-4. **FBD Gates & Negation (IEC 61131-3 FBD):**
+5. **FBD Gates & Negation (IEC 61131-3 FBD):**
    - **No redundant 1-input `&` or `>=1` gates.** A single contact or signal feeds the target block/output directly via a wire.
    - Negated inputs use an **IEC inversion bubble (`<circle>`)** tangent to the target input pin — never a `"NOT "` text prefix.
-5. **FBD Output Assignment Boxes (`=`, `S`, `R`, `/=`, `P`, `N`):**
-   - Render as **single-body rectangular boxes** (no empty top header strip) with the operator (`=`, `S`, `R`, `/=`, `P`, `N`) centered inside and the target tag name centered cleanly **above** the box.
+6. **FBD Output Assignment Boxes (`=`, `S`, `R`, `/=`, `P`, `N`):**
+   - Render as **single-body rectangular boxes** (`1.5px #525D6B` border, no empty top header strip) with the operator (`=`, `S`, `R`, `/=`, `P`, `N`) centered inside and the target tag name centered cleanly **above** the box.
    - Connect the incoming signal wire (and optional inversion bubble `<circle>`) to the **vertical midpoint** of the box's left edge.
-6. **XML Validity:**
+7. **XML Validity:**
    - Every emitted SVG must parse cleanly via `xml.etree.ElementTree.fromstring()` and carry explicit numeric `width`, `height`, and `viewBox` attributes.
 
 ---

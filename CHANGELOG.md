@@ -2,6 +2,16 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.4.9] - 2026-12-25
+
+### Changed
+- `OS4.8`: Exact `open-awl` schematic SVG geometry & visual parity:
+  - Replaced literal text LAD contacts with zero-gap `24px`-tall `2px` SVG `<line>` bars (plus diagonal NC slash and `#2563EB` `P`/`N` edge labels) flush with horizontal power wires (`src/open_smc2/ladder_svg.py`).
+  - Upgraded Function/FB/gate/output borders to crisp `1.5px` dark slate (`#525D6B` light / `#98A2B3` dark) with `#E2E8F0` / `#333C48` shaded header bands, and colored LAD coil modifiers (`S`, `R`, `/`, `P`, `N`) inside curved `<path>` arcs in `#2563EB` (`#60A5FA` dark).
+  - Baked a self-contained `44px` schematic header strip (`Rung N — <comment>` left + solid `#2563EB` `LAD` or `FBD` pill right) into every emitted SVG, removed the duplicate badge from `.rung-header`, and styled `.rung-body` with `--bg-surface` padding backdrop (`src/open_smc2/html_dossier.py`).
+  - Omitted the extra collapsible `Ladder Logic` wrapper when a POU has a single section (`.ladder-section-flat`) and styled multi-section `<summary>` labels neutrally (`.section-summary-neutral`).
+  - Synced Section 3 of `docs/design_guidelines.md` with the zero-gap wire, `1.5px #525D6B` box border, `#2563EB` coil modifier, and baked-in SVG banner rules.
+
 ## [0.4.8] - 2026-12-25
 
 ### Changed

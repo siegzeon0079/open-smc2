@@ -381,10 +381,9 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
     extras: list[str] = []
     has_ladder_rungs = False
     if pou.language == "LAD" and (pou.sections or pou.raw_ladder_payload):
-        parsed_sections = parse_pou_ladder(pou)
+        parsed_sections = [(sec_name, rungs) for sec_name, rungs in parse_pou_ladder(pou) if rungs]
+        single_section = len(parsed_sections) == 1
         for sec_name, rungs in parsed_sections:
-            if not rungs:
-                continue
             has_ladder_rungs = True
             open_attr = "" if len(rungs) > 10 else " open"
             rung_cards: list[str] = []
@@ -403,22 +402,28 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
                     '<div class="rung-header">'
                     f'<span class="rung-title"><strong>{_esc(t.get("rung_label", "Rung"))} {rung.number}</strong>{comment_sep}</span>'
                     '<div class="rung-actions">'
-                    '<span class="badge badge-accent mono rung-mode-badge">LAD</span>'
                     f'<button type="button" class="btn btn-sm" data-copy-svg data-copied-label="{copied_lbl}">{_esc(t.get("copy_svg", "Copy SVG"))}</button>'
                     f'<button type="button" class="btn btn-sm btn-primary" data-dl-svg="{svg_fname}">{_esc(t.get("download_svg", "Download SVG"))}</button>'
                     "</div>"
                     "</div>"
-                    f'<div class="rung-svg-wrap" data-view="lad">{lad_svg}</div>'
-                    f'<div class="rung-svg-wrap" data-view="fbd" style="display:none">{fbd_svg}</div>'
+                    f'<div class="rung-svg-wrap rung-body" data-view="lad">{lad_svg}</div>'
+                    f'<div class="rung-svg-wrap rung-body" data-view="fbd" style="display:none">{fbd_svg}</div>'
                     "</div>"
                 )
-            extras.append(
-                f'<details class="disclosure ladder-section"{open_attr}>'
-                f'<summary>{_esc(t.get("ladder_sections", "Ladder Logic"))}: '
-                f'<span class="mono">{_esc(sec_name)}</span> ({len(rungs)})</summary>'
-                f'<div class="rung-list">{"".join(rung_cards)}</div>'
-                "</details>"
-            )
+            if single_section:
+                extras.append(
+                    f'<div class="ladder-section ladder-section-flat">'
+                    f'<div class="rung-list">{"".join(rung_cards)}</div>'
+                    "</div>"
+                )
+            else:
+                extras.append(
+                    f'<details class="disclosure ladder-section"{open_attr}>'
+                    f'<summary class="section-summary-neutral">{_esc(t.get("ladder_sections", "Ladder Logic"))}: '
+                    f'<span class="mono">{_esc(sec_name)}</span> ({len(rungs)})</summary>'
+                    f'<div class="rung-list">{"".join(rung_cards)}</div>'
+                    "</details>"
+                )
     if pou.st_source:
         line_count = len(pou.st_source.splitlines())
         st_fname = _esc(_slug_filename(pou.name) + ".st")
@@ -687,6 +692,16 @@ _CSS = """
   --accent-warn-bg: #FEF3C7;
   --accent-info: #0369A1;
   --accent-info-bg: #E0F2FE;
+  --svg-hdr-bg: #E8EDF3;
+  --svg-hdr-line: #CBD5E1;
+  --svg-hdr-title: #1E242B;
+  --svg-wire: #525D6B;
+  --svg-rail: #1E242B;
+  --svg-sym: #1E242B;
+  --svg-sym-accent: #2563EB;
+  --svg-box: #FFFFFF;
+  --svg-box-stroke: #525D6B;
+  --svg-box-hdr: #E2E8F0;
 
   /* Compatibility aliases */
   --bg: var(--bg-canvas);
@@ -720,6 +735,16 @@ _CSS = """
   --accent-warn-bg: rgba(217, 119, 6, 0.22);
   --accent-info: #0369A1;
   --accent-info-bg: rgba(3, 105, 161, 0.24);
+  --svg-hdr-bg: #252B33;
+  --svg-hdr-line: #38414D;
+  --svg-hdr-title: #E2E6EC;
+  --svg-wire: #98A2B3;
+  --svg-rail: #CBD5E1;
+  --svg-sym: #E2E6EC;
+  --svg-sym-accent: #60A5FA;
+  --svg-box: #2D3540;
+  --svg-box-stroke: #98A2B3;
+  --svg-box-hdr: #333C48;
 
   /* Compatibility aliases */
   --bg: var(--bg-canvas);
@@ -843,6 +868,8 @@ body {
 .seg-toggle .btn:last-child { border-right: 0; }
 .disclosure { margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 6px; }
 .disclosure summary { cursor: pointer; font-size: 12.5px; font-weight: 500; color: var(--accent-active); }
+.disclosure summary.section-summary-neutral { color: var(--ink-secondary); font-weight: 600; }
+.ladder-section-flat { margin-top: 10px; }
 .code-block {
   background: var(--code-bg);
   border: 1px solid var(--border);
@@ -889,8 +916,8 @@ body {
 .rung-title { font-size: 12.5px; color: var(--ink-primary); }
 .rung-comment { font-size: 12px; color: var(--ink-secondary); font-weight: 400; }
 .rung-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.rung-svg-wrap { padding: 10px 12px; overflow-x: auto; }
-.ladder-svg { max-width: 100%; height: auto; display: block; }
+.rung-svg-wrap, .rung-body { padding: 12px; overflow-x: auto; background: var(--bg-surface); }
+.ladder-svg { max-width: 100%; height: auto; display: block; border: 1px solid var(--border); border-radius: 3px; }
 .st-card { border: 1px solid var(--border); border-radius: 5px; background: var(--bg-elevated); margin-top: 10px; overflow: hidden; }
 .st-header {
   display: flex;

@@ -1,5 +1,6 @@
 """Clean-room, stdlib-only offline inspector for Omron Sysmac Studio (.smc2) projects."""
 
+from .bundle import build_export_bundle_bytes, export_project_dir
 from .csv_export import export_hardware_csv, export_variables_csv, export_xref_csv
 from .diff import (
     ChangeItem,
@@ -47,7 +48,7 @@ from .project import (
 from .st_export import render_pou_st, render_rung_st
 from .xref import XRefEntry, XRefUse, build_xref
 
-__version__ = "0.5.1"
+__version__ = "0.5.2"
 
 __all__ = [
     "AxisInfo",
@@ -73,10 +74,12 @@ __all__ = [
     "XRefEntry",
     "XRefUse",
     "__version__",
+    "build_export_bundle_bytes",
     "build_xref",
     "diff_projects",
     "export_hardware_csv",
     "export_plcopen_xml",
+    "export_project_dir",
     "export_variables_csv",
     "export_xref_csv",
     "lint_project",

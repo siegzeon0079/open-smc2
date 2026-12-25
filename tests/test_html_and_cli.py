@@ -205,6 +205,9 @@ def test_generated_pages_index_has_valid_inline_javascript(tmp_path: Path) -> No
     assert 'id="btn-diff"' in index
     assert 'id="dl-plcopen"' in index
     assert 'id="dl-sarif"' in index
+    assert 'id="dl-bundle"' in index
+    assert "export.zip" in index
+    assert "build_export_bundle_bytes" in index
     assert "lint.sarif" in index
     assert "render_lint_sarif" in index
     assert "diff_projects" in index

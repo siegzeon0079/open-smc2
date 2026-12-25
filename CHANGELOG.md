@@ -2,6 +2,18 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.2] - 2026-12-25
+
+### Added
+- `OS5.3`: Offline export bundle builder (`src/open_smc2/bundle.py`: `build_export_bundle_bytes()`, `export_project_dir()`) producing `dossier.html`, `project.json`, `plcopen.xml`, `lint.sarif`, `lint.md`, `csv/{variables,xref,hardware}.csv`, `st/<pou>.st`, `svg/lad/*.svg`, `svg/fbd/*.svg`, and `svg/hmi/*.svg`.
+- Air-gapped `127.0.0.1` localhost browser inspector (`src/open_smc2/web_ui.py`) using stdlib `http.server` with ISA-101 Light/Dark + EN/ES shell, Blob-URL `<iframe>` isolation, `POST /api/inspect`, and direct downloads for `dossier.html`, `project.json`, `plcopen.xml`, `lint.sarif`, and `export.zip`.
+- CLI subcommands `open-smc2 export <file> -o <out_dir> [--lang en|es]`, `open-smc2 batch <folder> -o <out_dir> [--lang en|es]`, and `open-smc2 ui [--port 8765] [--no-browser]` (`src/open_smc2/cli.py`).
+- GitHub Pages Row 2 `export.zip` (`#dl-bundle`) export button wired to Pyodide `build_export_bundle_bytes()` (`scripts/build_pages.py`).
+- Public re-exports in `open_smc2`: `build_export_bundle_bytes`, `export_project_dir`.
+
+### Changed
+- `export_plcopen_xml()` (`src/open_smc2/plcopen.py`) now pretty-prints XML with `ET.indent(root, space="  ")` and uses `open_smc2.__version__` for `<fileHeader productVersion="...">`.
+
 ## [0.5.1] - 2026-12-25
 
 ### Added

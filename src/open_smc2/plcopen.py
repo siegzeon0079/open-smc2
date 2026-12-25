@@ -132,6 +132,8 @@ def _add_pou(parent: ET.Element, pou: PouInfo) -> None:
 
 def export_plcopen_xml(project: Smc2Project) -> str:
     """Export an Smc2Project to valid PLCopen TC6 XML 2.01."""
+    from . import __version__
+
     ET.register_namespace("", PLCOPEN_NS)
     ET.register_namespace("xhtml", XHTML_NS)
 
@@ -144,7 +146,7 @@ def export_plcopen_xml(project: Smc2Project) -> str:
         {
             "companyName": "open-smc2",
             "productName": "open-smc2",
-            "productVersion": "0.1.0",
+            "productVersion": __version__,
             "creationDateTime": now_iso,
         },
     )
@@ -193,5 +195,6 @@ def export_plcopen_xml(project: Smc2Project) -> str:
         for var in user_globals:
             _add_variable(gv_el, var)
 
+    ET.indent(root, space="  ")
     xml_bytes = ET.tostring(root, encoding="utf-8", xml_declaration=True)
     return xml_bytes.decode("utf-8")

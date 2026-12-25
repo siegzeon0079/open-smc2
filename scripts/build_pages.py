@@ -664,8 +664,8 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   .demo-label { font-size: 12px; font-weight: 600; color: var(--ink-secondary); margin-right: 2px; }
   [data-layout="classic"] #dropzone {
     flex: 1;
-    min-width: 240px;
-    max-width: 480px;
+    min-width: 180px;
+    max-width: 460px;
     border: 1px dashed var(--border);
     border-radius: 4px;
     background: var(--bg-elevated);
@@ -812,6 +812,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       <button type="button" class="btn" id="dl-json" disabled>project.json</button>
       <button type="button" class="btn export-btn" id="dl-plcopen" disabled>plcopen.xml</button>
       <button type="button" class="btn export-btn" id="dl-sarif" disabled>lint.sarif</button>
+      <button type="button" class="btn export-btn" id="dl-bundle" disabled>export.zip</button>
     </div>
   </div>
   <div id="diff-bar" aria-label="Semantic Diff">
@@ -848,6 +849,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       dlJson: 'project.json',
       dlPlcopen: 'plcopen.xml',
       dlSarif: 'lint.sarif',
+      dlBundle: 'export.zip',
       diffBtn: 'Semantic Diff (2 Files)',
       diffBefore: 'Before .smc2',
       diffAfter: 'After .smc2',
@@ -872,6 +874,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       dlJson: 'project.json',
       dlPlcopen: 'plcopen.xml',
       dlSarif: 'lint.sarif',
+      dlBundle: 'export.zip',
       diffBtn: 'Diferencia semántica (2 archivos)',
       diffBefore: 'Antes .smc2',
       diffAfter: 'Después .smc2',
@@ -892,6 +895,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   var lastJson = '';
   var lastPlcopen = '';
   var lastSarif = '';
+  var lastBundleB64 = '';
   var lastBaseName = 'dossier';
   var lastBuffer = null;
   var lastFilename = '';
@@ -920,6 +924,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   var dlJsonBtn = document.getElementById('dl-json');
   var dlPlcopenBtn = document.getElementById('dl-plcopen');
   var dlSarifBtn = document.getElementById('dl-sarif');
+  var dlBundleBtn = document.getElementById('dl-bundle');
   var btnDiff = document.getElementById('btn-diff');
   var diffBar = document.getElementById('diff-bar');
   var diffBeforeInput = document.getElementById('diff-before');
@@ -976,6 +981,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     dlJsonBtn.textContent = t.dlJson;
     if (dlPlcopenBtn) dlPlcopenBtn.textContent = t.dlPlcopen;
     if (dlSarifBtn) dlSarifBtn.textContent = t.dlSarif;
+    if (dlBundleBtn) dlBundleBtn.textContent = t.dlBundle;
     if (btnDiff) btnDiff.textContent = t.diffBtn;
     var diffBeforeLbl = document.getElementById('diff-before-label');
     if (diffBeforeLbl) diffBeforeLbl.textContent = t.diffBefore;
@@ -1047,11 +1053,13 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       pyodide.FS.writeFile('/tmp/open_smc2_pkg.zip', pkgBytes);
       await pyodide.runPythonAsync(
         'import json, sys, zipfile\n' +
+        'import base64\n' +
         'with zipfile.ZipFile("/tmp/open_smc2_pkg.zip", "r") as zf:\n' +
         '    zf.extractall("/tmp/open_smc2_src")\n' +
         'if "/tmp/open_smc2_src" not in sys.path:\n' +
         '    sys.path.insert(0, "/tmp/open_smc2_src")\n' +
         'from open_smc2 import diff_projects, export_plcopen_xml, load_smc2, render_diff_html, render_html_dossier\n' +
+        'from open_smc2.bundle import build_export_bundle_bytes\n' +
         'from open_smc2.linter import render_lint_sarif\n'
       );
       return pyodide;
@@ -1087,13 +1095,15 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       '_data = json.dumps(_proj.to_dict(), indent=2)\n' +
       '_plcopen = export_plcopen_xml(_proj)\n' +
       '_sarif = render_lint_sarif(_proj)\n' +
-      'json.dumps({"html": _html, "json": _data, "plcopen": _plcopen, "sarif": _sarif, "has3d": bool(_proj.scene_3d.present)})\n'
+      '_bundle = base64.b64encode(build_export_bundle_bytes(_proj, lang=str(_selected_lang))).decode("ascii")\n' +
+      'json.dumps({"html": _html, "json": _data, "plcopen": _plcopen, "sarif": _sarif, "bundle_b64": _bundle, "has3d": bool(_proj.scene_3d.present)})\n'
     );
     var parsed = JSON.parse(resultJson);
     lastHtml = parsed.html;
     lastJson = parsed.json;
     lastPlcopen = parsed.plcopen;
     lastSarif = parsed.sarif;
+    lastBundleB64 = parsed.bundle_b64;
     hasLoadedContent = true;
     showLoadedHtml();
     viewer.style.display = 'block';
@@ -1103,6 +1113,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     dlJsonBtn.disabled = false;
     if (dlPlcopenBtn) dlPlcopenBtn.disabled = false;
     if (dlSarifBtn) dlSarifBtn.disabled = false;
+    if (dlBundleBtn) dlBundleBtn.disabled = false;
   }
 
   async function runSemanticDiff() {
@@ -1127,6 +1138,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       lastJson = '';
       lastPlcopen = '';
       lastSarif = '';
+      lastBundleB64 = '';
       lastBaseName = 'semantic_diff';
       isViewingUserFile = false;
       hasLoadedContent = true;
@@ -1138,6 +1150,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       dlJsonBtn.disabled = true;
       if (dlPlcopenBtn) dlPlcopenBtn.disabled = true;
       if (dlSarifBtn) dlSarifBtn.disabled = true;
+      if (dlBundleBtn) dlBundleBtn.disabled = true;
       setStatus('Semantic diff ready: ' + f1.name + ' -> ' + f2.name);
     } catch (err) {
       setStatus('Diff error: ' + err.message);
@@ -1212,6 +1225,22 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   if (dlSarifBtn) {
     dlSarifBtn.addEventListener('click', function() {
       if (lastSarif) downloadText(lastSarif, lastBaseName + '_lint.sarif', 'application/sarif+json;charset=utf-8');
+    });
+  }
+  if (dlBundleBtn) {
+    dlBundleBtn.addEventListener('click', function() {
+      if (!lastBundleB64) return;
+      var bin = atob(lastBundleB64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = lastBaseName + '_export.zip';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
     });
   }
   if (btnDiff && diffBar) {

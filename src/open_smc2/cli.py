@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from . import __version__
+from .bundle import export_project_dir
 from .csv_export import export_hardware_csv, export_variables_csv, export_xref_csv
 from .diff import diff_projects, render_diff_html, render_diff_markdown
 from .html_dossier import render_html_dossier
@@ -19,6 +20,7 @@ from .linter import (
 )
 from .plcopen import export_plcopen_xml
 from .project import Smc2Project, load_smc2
+from .web_ui import run_web_ui
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -84,6 +86,39 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Exit with code 1 if any error finding is reported.",
     )
+
+    export_parser = subparsers.add_parser(
+        "export",
+        help="Export a complete offline bundle directory for a .smc2 archive.",
+    )
+    export_parser.add_argument("file", help="Path to the .smc2 archive.")
+    export_parser.add_argument("-o", "--output", dest="output", required=True, help="Output directory.")
+    export_parser.add_argument(
+        "--lang",
+        choices=("en", "es"),
+        default="en",
+        help="UI language code (default: en).",
+    )
+
+    batch_parser = subparsers.add_parser(
+        "batch",
+        help="Recursively export all *.smc2 archives in a folder.",
+    )
+    batch_parser.add_argument("folder", help="Root folder containing *.smc2 files.")
+    batch_parser.add_argument("-o", "--output", dest="output", required=True, help="Output root directory.")
+    batch_parser.add_argument(
+        "--lang",
+        choices=("en", "es"),
+        default="en",
+        help="UI language code (default: en).",
+    )
+
+    ui_parser = subparsers.add_parser(
+        "ui",
+        help="Start the air-gapped 127.0.0.1 localhost browser inspector.",
+    )
+    ui_parser.add_argument("--port", type=int, default=8765, help="Localhost port (default: 8765).")
+    ui_parser.add_argument("--no-browser", action="store_true", help="Do not auto-open the web browser.")
     return parser
 
 
@@ -190,6 +225,33 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.fail_on_error and any(f.severity == "error" for f in findings):
             return 1
         return 0
+    if args.command == "export":
+        smc2_path = Path(args.file)
+        project = load_smc2(smc2_path)
+        out_dir = export_project_dir(project, args.output, lang=args.lang)
+        print(f"Exported {project.solution_name or smc2_path.stem} -> {out_dir}")
+        return 0
+    if args.command == "batch":
+        src_root = Path(args.folder)
+        out_root = Path(args.output)
+        archives = sorted(src_root.rglob("*.smc2"))
+        ok = 0
+        failed = 0
+        for archive in archives:
+            rel_parent = archive.relative_to(src_root).parent
+            dest = out_root / rel_parent / archive.stem
+            try:
+                project = load_smc2(archive)
+                export_project_dir(project, dest, lang=args.lang)
+                ok += 1
+                print(f"OK   {archive} -> {dest}")
+            except Exception as exc:  # noqa: BLE001
+                failed += 1
+                print(f"FAIL {archive}: {exc}")
+        print(f"Batch complete: {ok} exported, {failed} failed ({len(archives)} total)")
+        return 1 if failed else 0
+    if args.command == "ui":
+        return run_web_ui(port=args.port, open_browser=not args.no_browser)
     parser.print_help()
     return 0
 

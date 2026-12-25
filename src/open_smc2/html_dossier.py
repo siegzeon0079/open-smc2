@@ -1205,6 +1205,10 @@ _JS = """
     document.querySelectorAll('.main > .section').forEach(function(sec) {
       sec.classList.toggle('tab-active', sec.id === tabId);
     });
+    var viewSwitcher = document.querySelector('.classic-tabs-right');
+    if (viewSwitcher) {
+      viewSwitcher.style.display = (tabId === 'pous') ? 'inline-flex' : 'none';
+    }
   }
   document.querySelectorAll('.classic-tab-btn').forEach(function(btn) {
     btn.addEventListener('click', function() {
@@ -1437,6 +1441,20 @@ _JS = """
       if (txt) downloadBlob(txt, btn.getAttribute('data-dl-svg') || 'rung.svg', 'image/svg+xml;charset=utf-8');
     });
   });
+  document.querySelectorAll('[data-copy-hmi-svg]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var card = btn.closest('.hmi-screen-card');
+      var svg = card ? card.querySelector('.hmi-svg-wrap svg') : null;
+      if (svg) copyTextWithFeedback(svg.outerHTML, btn);
+    });
+  });
+  document.querySelectorAll('[data-dl-hmi-svg]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var card = btn.closest('.hmi-screen-card');
+      var svg = card ? card.querySelector('.hmi-svg-wrap svg') : null;
+      if (svg) downloadBlob(svg.outerHTML, btn.getAttribute('data-dl-hmi-svg') || 'screen.svg', 'image/svg+xml;charset=utf-8');
+    });
+  });
   document.querySelectorAll('[data-copy-st]').forEach(function(btn) {
     btn.addEventListener('click', function() {
       var card = btn.closest('.st-card');
@@ -1545,13 +1563,18 @@ def render_html_dossier(
                     "</details>"
                 ) if scr.controls else ""
                 fallback_title = f"Page{scr.page_index}" if scr.page_index is not None else "Screen"
+                scr_title = scr.name or fallback_title
+                hmi_svg_fname = _esc(_slug_filename(scr_title) + ".svg")
+                copied_lbl = _esc(t.get("copied", "Copied"))
                 screen_cards.append(
                     '<article class="hmi-screen-card">'
                     '<div class="hmi-screen-header">'
-                    f'<span class="hmi-screen-title mono">{_esc(scr.name or fallback_title)}</span>'
+                    f'<span class="hmi-screen-title mono">{_esc(scr_title)}</span>'
                     '<div class="hmi-screen-meta">'
                     f'<span class="badge badge-info mono">{w_int} &times; {h_int}</span>'
                     f'<span class="badge badge-muted">{len(scr.controls)} {_esc(t.get("hmi_controls", "controls"))}</span>'
+                    f'<button type="button" class="btn btn-sm" data-copy-hmi-svg data-copied-label="{copied_lbl}">{_esc(t.get("copy_svg", "Copy SVG"))}</button>'
+                    f'<button type="button" class="btn btn-sm" data-dl-hmi-svg="{hmi_svg_fname}">{_esc(t.get("download_svg", "Download SVG"))}</button>'
                     "</div>"
                     "</div>"
                     f'<div class="hmi-svg-wrap">{svg_html}</div>'

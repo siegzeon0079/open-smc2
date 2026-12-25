@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 import zipfile
@@ -1006,7 +1007,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   function loadDemo(src) {
     clearBlobUrl();
     currentDemoBase = src;
-    var resolvedSrc = demoUrlForLang(src);
+    var resolvedSrc = demoUrlForLang(src) + '?v=__BUILD_HASH__';
     isViewingUserFile = false;
     hasLoadedContent = true;
     viewer.removeAttribute('srcdoc');
@@ -1028,7 +1029,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       setStatus('Loading Pyodide runtime...');
       var pyodide = await loadPyodide();
       setStatus('Loading open-smc2 package...');
-      var resp = await fetch('open_smc2_pkg.zip');
+      var resp = await fetch('open_smc2_pkg.zip?v=__BUILD_HASH__', { cache: 'no-store' });
       if (!resp.ok) throw new Error('Failed to fetch open_smc2_pkg.zip');
       var pkgBytes = new Uint8Array(await resp.arrayBuffer());
       pyodide.FS.writeFile('/tmp/open_smc2_pkg.zip', pkgBytes);
@@ -1243,7 +1244,9 @@ def build_pages(out_dir: Path) -> None:
     demos_dir = out_dir / "demos"
     demos_dir.mkdir(parents=True, exist_ok=True)
 
-    _package_wheel_zip(out_dir / "open_smc2_pkg.zip")
+    pkg_path = out_dir / "open_smc2_pkg.zip"
+    _package_wheel_zip(pkg_path)
+    build_hash = hashlib.sha256(pkg_path.read_bytes()).hexdigest()[:8]
 
     st_html = render_html_dossier(_build_st_demo_project(), lang="en")
     ld_html = render_html_dossier(_build_ld_demo_project(), lang="en")
@@ -1260,7 +1263,9 @@ def build_pages(out_dir: Path) -> None:
     (demos_dir / "ld_only_es.html").write_text(ld_html_es, encoding="utf-8")
     (demos_dir / "mixed_3d_es.html").write_text(mixed_html_es, encoding="utf-8")
     (out_dir / "demo.html").write_text(mixed_html, encoding="utf-8")
-    (out_dir / "index.html").write_text(_INDEX_HTML, encoding="utf-8")
+    (out_dir / "index.html").write_text(
+        _INDEX_HTML.replace("__BUILD_HASH__", build_hash), encoding="utf-8"
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

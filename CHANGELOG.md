@@ -2,6 +2,13 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.4.7] - 2026-12-25
+
+### Added
+- `OS4.6`: NA-HMI wireframe shape rendering (`Triangle`/`Arrow` `<polygon>`, `Ellipse`/`Circle` `<ellipse>`, `Line` `<line>`), suppression of uncaptioned `Rectangle`/`Container` labels, adaptive font sizing (`9.5px`/`11.0px`), and 2-line `<tspan>` word wrapping in `src/open_smc2/hmi_svg.py`.
+- Per-screen `Copy SVG` and `Download SVG` buttons (EN/ES) inside `.hmi-screen-header` and scoped `.classic-tabs-right` (`Default | All LAD | All FBD`) switcher to the `POUs` tab in `src/open_smc2/html_dossier.py`.
+- SHA-256 build hash cache busting (`?v=<hash>`, `cache: 'no-store'`) on `open_smc2_pkg.zip` and demo HTML loads in `scripts/build_pages.py`.
+
 ## [0.4.6] - 2026-12-25
 
 ### Changed

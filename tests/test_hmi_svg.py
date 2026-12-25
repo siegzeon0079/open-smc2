@@ -197,3 +197,38 @@ def test_built_mixed_demos_contain_hmi_svg_wireframe(tmp_path: Path) -> None:
     assert "Start Cycle" in en_html
     assert '<svg class="hmi-svg"' in es_html
     assert "Bocetos de pantalla" in es_html
+
+
+def test_hmi_svg_shapes_suppression_and_two_line_wrap() -> None:
+    screen = HmiScreen(
+        name="PolishScreen",
+        page_index=3,
+        width=640,
+        height=360,
+        controls=[
+            HmiControl(name="ArrowRight", resource_key="Triangle", left=10, top=10, width=40, height=30),
+            HmiControl(name="StatusDot", resource_key="Ellipse", left=60, top=10, width=28, height=28),
+            HmiControl(name="Divider", resource_key="Line", left=10, top=50, width=200, height=8),
+            HmiControl(name="Rectangle0", resource_key="Rectangle", left=10, top=70, width=300, height=120),
+            HmiControl(
+                name="BtnImport",
+                resource_key="Button",
+                left=20,
+                top=80,
+                width=120,
+                height=56,
+                text="Show connected devices",
+            ),
+        ],
+    )
+    svg = render_hmi_screen_svg(screen)
+    root = ET.fromstring(svg)
+    assert root.tag.endswith("svg")
+    assert "<polygon" in svg
+    assert "<ellipse" in svg
+    assert "<line" in svg
+    assert "<tspan" in svg
+    text_vals = ["".join(el.itertext()) for el in root.findall(".//{http://www.w3.org/2000/svg}text")]
+    assert not any("Rectangle0" in val for val in text_vals)
+    assert not any("ArrowRight" in val for val in text_vals)
+    assert not any(val.startswith("Tria") for val in text_vals)

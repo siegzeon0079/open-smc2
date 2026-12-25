@@ -207,8 +207,14 @@ def test_generated_pages_index_has_valid_inline_javascript(tmp_path: Path) -> No
     assert "diff_projects" in index
     assert "render_diff_html" in index
     assert "export_plcopen_xml" in index
+    assert "open_smc2_pkg.zip?v=" in index
+    assert "cache: 'no-store'" in index
+    assert "__BUILD_HASH__" not in index
     assert "not affiliated with or endorsed by OMRON Corporation" in index
     assert "no está afiliado ni respaldado por OMRON Corporation" in index
+    mixed_demo = (out_dir / "demos" / "mixed_3d.html").read_text(encoding="utf-8")
+    assert "data-copy-hmi-svg" in mixed_demo
+    assert "data-dl-hmi-svg" in mixed_demo
 
     parser = _PagesHTMLParser()
     parser.feed(index)

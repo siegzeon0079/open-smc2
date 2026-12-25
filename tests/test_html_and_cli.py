@@ -360,3 +360,27 @@ def test_dossier_lint_tab_and_kpi_pills_en_es() -> None:
 
     for needle in ("Errores", "Advertencias", "Info", "Diagnóstico"):
         assert needle in es_html, f"Missing {needle!r} in ES dossier"
+
+
+def test_dossier_three_way_view_and_plcopen_tab() -> None:
+    from open_smc2 import load_smc2
+
+    proj = load_smc2(_modern_nx1p2_fixture())
+    en_html = render_html_dossier(proj, lang="en")
+    es_html = render_html_dossier(proj, lang="es")
+
+    for needle in (
+        'data-global-view="st"',
+        'data-lad-mode="st"',
+        'class="rung-st-wrap"',
+        'data-tab="plcopen"',
+        'id="plcopen"',
+        'id="plcopen-raw"',
+        "data-copy-plcopen",
+        "data-dl-plcopen",
+        "Res0",
+    ):
+        assert needle in en_html, f"Missing {needle!r} in EN dossier"
+
+    assert "Todo ST" in es_html
+    assert "PLCopen XML" in es_html

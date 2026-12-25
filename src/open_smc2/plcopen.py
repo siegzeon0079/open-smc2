@@ -5,8 +5,8 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 
-from .ladder_ast import parse_pou_ladder
 from .project import DataTypeInfo, PouInfo, Smc2Project, VariableInfo
+from .st_export import render_pou_st
 
 PLCOPEN_NS = "http://www.plcopen.org/xml/tc6_0201"
 XHTML_NS = "http://www.w3.org/1999/xhtml"
@@ -125,53 +125,9 @@ def _add_pou(parent: ET.Element, pou: PouInfo) -> None:
             _add_variable(sec_el, var)
 
     body_el = _el(pou_el, "body")
-    if pou.language == "ST" and pou.st_source:
-        st_el = _el(body_el, "ST")
-        xhtml = _el(st_el, f"{{{XHTML_NS}}}p")
-        xhtml.text = pou.st_source
-    elif pou.language == "LAD" and (pou.sections or pou.raw_ladder_payload):
-        ld_el = _el(body_el, "LD")
-        local_id = 1
-        _el(ld_el, "leftPowerRail", {"localId": str(local_id)})
-        local_id += 1
-        for sec_name, rungs in parse_pou_ladder(pou):
-            for rung in rungs:
-                summary_parts: list[str] = [f"Section {sec_name}, Rung {rung.number}"]
-                if rung.comment:
-                    summary_parts.append(rung.comment)
-                comment_el = _el(ld_el, "comment", {"localId": str(local_id), "height": "20", "width": "400"})
-                local_id += 1
-                _el(comment_el, "position", {"x": "0", "y": str(rung.number * 40)})
-                content_el = _el(comment_el, "content")
-                xhtml = _el(content_el, f"{{{XHTML_NS}}}p")
-                xhtml.text = " — ".join(summary_parts)
-
-                for node in rung.nodes:
-                    if node.kind == "contact":
-                        c_attrib = {"localId": str(local_id), "negated": "true" if node.negated else "false"}
-                        local_id += 1
-                        c_el = _el(ld_el, "contact", c_attrib)
-                        _el(c_el, "position", {"x": str(node.x * 80), "y": str(rung.number * 40)})
-                        _el(c_el, "variable", text=node.var)
-                    elif node.kind == "coil":
-                        o_attrib = {"localId": str(local_id), "negated": "true" if node.negated else "false"}
-                        if node.set_coil:
-                            o_attrib["storage"] = "set"
-                        elif node.reset_coil:
-                            o_attrib["storage"] = "reset"
-                        local_id += 1
-                        o_el = _el(ld_el, "coil", o_attrib)
-                        _el(o_el, "position", {"x": str(node.x * 80), "y": str(rung.number * 40)})
-                        _el(o_el, "variable", text=node.var)
-                    elif node.kind in ("fn", "fb"):
-                        b_el = _el(ld_el, "block", {"localId": str(local_id), "typeName": node.name or node.kind.upper()})
-                        local_id += 1
-                        _el(b_el, "position", {"x": str(node.x * 80), "y": str(rung.number * 40)})
-        _el(ld_el, "rightPowerRail", {"localId": str(local_id)})
-    else:
-        st_el = _el(body_el, "ST")
-        xhtml = _el(st_el, f"{{{XHTML_NS}}}p")
-        xhtml.text = pou.st_source or ""
+    st_el = _el(body_el, "ST")
+    xhtml = _el(st_el, f"{{{XHTML_NS}}}p")
+    xhtml.text = render_pou_st(pou)
 
 
 def export_plcopen_xml(project: Smc2Project) -> str:
@@ -215,16 +171,21 @@ def export_plcopen_xml(project: Smc2Project) -> str:
     configs_el = _el(instances_el, "configurations")
     config_name = project.controller_model or "Controller_0"
     cfg_el = _el(configs_el, "configuration", {"name": config_name})
-    res_el = _el(cfg_el, "resource", {"name": "MainResource"})
+    res_el = _el(cfg_el, "resource", {"name": "Res0"})
 
-    for task in project.tasks:
-        interval = task.details.get("Period", "")
-        t_attrib = {"name": task.name}
-        if interval:
-            t_attrib["interval"] = f"T#{interval}us"
-        task_el = _el(res_el, "task", t_attrib)
-        for pname in task.programs:
-            _el(task_el, "pouInstance", {"name": pname, "typeName": pname})
+    if project.tasks:
+        for task in project.tasks:
+            interval = task.details.get("Period", "")
+            t_attrib = {"name": task.name}
+            if interval:
+                t_attrib["interval"] = f"T#{interval}us"
+            task_el = _el(res_el, "task", t_attrib)
+            for pname in task.programs:
+                _el(task_el, "pouInstance", {"name": pname, "typeName": pname})
+    elif project.programs:
+        task_el = _el(res_el, "task", {"name": "MainTask", "interval": "T#20ms"})
+        for prog in project.programs:
+            _el(task_el, "pouInstance", {"name": prog.name, "typeName": prog.name})
 
     user_globals = [v for v in project.global_variables if not v.is_controller_var]
     if user_globals:

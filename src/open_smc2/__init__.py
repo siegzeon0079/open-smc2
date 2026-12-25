@@ -44,9 +44,10 @@ from .project import (
     VariableInfo,
     load_smc2,
 )
+from .st_export import render_pou_st, render_rung_st
 from .xref import XRefEntry, XRefUse, build_xref
 
-__version__ = "0.5.0"
+__version__ = "0.5.1"
 
 __all__ = [
     "AxisInfo",
@@ -89,6 +90,8 @@ __all__ = [
     "render_lint_json",
     "render_lint_markdown",
     "render_lint_sarif",
+    "render_pou_st",
+    "render_rung_st",
     "render_rung_svg",
     "render_section_svgs",
     "summarize_lint",

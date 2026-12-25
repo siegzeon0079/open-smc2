@@ -2,6 +2,17 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.1] - 2026-12-25
+
+### Added
+- `OS5.2`: Clean-room IEC 61131-3 `LAD -> ST` translator (`src/open_smc2/st_export.py`: `render_rung_st()`, `render_pou_st()`) supporting series `AND`, parallel `OR` branches, `NOT` contacts, `R_TRIG`/`F_TRIG` edge detection helpers, normal/Set/Reset/negated coils, `IF <cond> THEN <BoxName>(...); END_IF;` calls, inline ST, and rung comment preservation.
+- 3-way `LAD | FBD | ST` per-POU switcher in `.pou-head` (with syntax-highlighted `.st-card`, `Copy`, and primary blue `Download .st`) and 4-way `Default | All LAD | All FBD | All ST` (`Predeterminado | Todo LAD | Todo FBD | Todo ST`) tab-bar switcher in `src/open_smc2/html_dossier.py`.
+- Dedicated `PLCopen XML` dossier tab (and Compact sidebar link) with scrollable `plcopen.xml` preview, `Copy`, and primary blue `Download` buttons (`src/open_smc2/html_dossier.py`).
+- Public re-exports in `open_smc2`: `render_pou_st`, `render_rung_st`.
+
+### Changed
+- `export_plcopen_xml()` (`src/open_smc2/plcopen.py`) now emits translated IEC 61131-3 `<ST>` bodies via `render_pou_st(pou)` for Ladder POUs and uses `<resource name="Res0">` with `<task>`/`<pouInstance>` entries (falling back to a default `MainTask` at `T#20ms` when no tasks are defined) for OpenPLC Editor / Beremiz import compatibility.
+
 ## [0.5.0] - 2026-12-25
 
 ### Added

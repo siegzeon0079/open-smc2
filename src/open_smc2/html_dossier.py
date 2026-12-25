@@ -11,6 +11,7 @@ from .hmi_svg import render_hmi_screen_svg
 from .ladder_ast import parse_pou_ladder
 from .ladder_svg import render_rung_svg
 from .linter import LintFinding, lint_project, summarize_lint
+from .plcopen import export_plcopen_xml
 from .project import (
     AxisInfo,
     DataTypeInfo,
@@ -21,6 +22,7 @@ from .project import (
     TaskInfo,
     VariableInfo,
 )
+from .st_export import render_pou_st
 from .xref import XRefEntry, build_xref
 
 I18N: dict[str, dict[str, str]] = {
@@ -34,6 +36,7 @@ I18N: dict[str, dict[str, str]] = {
         "nav_datatypes": "Data Types",
         "nav_xref": "Cross-Reference",
         "nav_lint": "Lint",
+        "nav_plcopen": "PLCopen XML",
         "nav_hardware": "Hardware & Motion",
         "nav_tasks": "Tasks",
         "nav_hmi": "NA-HMI",
@@ -101,9 +104,11 @@ I18N: dict[str, dict[str, str]] = {
         "ladder_sections": "Ladder Logic",
         "view_lad": "LAD",
         "view_fbd": "FBD",
+        "view_st": "ST",
         "view_default": "Default",
         "view_all_lad": "All LAD",
         "view_all_fbd": "All FBD",
+        "view_all_st": "All ST",
         "copy_svg": "Copy SVG",
         "download_svg": "Download SVG",
         "copied": "Copied",
@@ -157,6 +162,8 @@ I18N: dict[str, dict[str, str]] = {
         "lint_warning": "WARNING",
         "lint_info": "INFO",
         "lint_empty": "No lint findings detected.",
+        "sec_plcopen": "PLCopen TC6 XML 2.01",
+        "dl_plcopen": "Download",
         "launch_3d_viewer": "Launch 3D Viewer",
         "focus_in_3d": "Focus in 3D",
         "sec_warnings": "Parser Warnings",
@@ -178,6 +185,7 @@ I18N: dict[str, dict[str, str]] = {
         "nav_datatypes": "Tipos de datos",
         "nav_xref": "Referencia cruzada",
         "nav_lint": "Diagnóstico",
+        "nav_plcopen": "PLCopen XML",
         "nav_hardware": "Hardware y movimiento",
         "nav_tasks": "Tareas",
         "nav_hmi": "NA-HMI",
@@ -245,9 +253,11 @@ I18N: dict[str, dict[str, str]] = {
         "ladder_sections": "Lógica de escalera",
         "view_lad": "LAD",
         "view_fbd": "FBD",
+        "view_st": "ST",
         "view_default": "Predeterminado",
         "view_all_lad": "Todo LAD",
         "view_all_fbd": "Todo FBD",
+        "view_all_st": "Todo ST",
         "copy_svg": "Copiar SVG",
         "download_svg": "Descargar SVG",
         "copied": "Copiado",
@@ -301,6 +311,8 @@ I18N: dict[str, dict[str, str]] = {
         "lint_warning": "ADVERTENCIA",
         "lint_info": "INFO",
         "lint_empty": "Sin hallazgos de diagnóstico.",
+        "sec_plcopen": "PLCopen TC6 XML 2.01",
+        "dl_plcopen": "Descargar",
         "launch_3d_viewer": "Abrir visor 3D",
         "focus_in_3d": "Enfocar en 3D",
         "sec_warnings": "Advertencias del analizador",
@@ -478,10 +490,31 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
 
     pou_switcher_html = ""
     if has_ladder_rungs:
+        translated_st = render_pou_st(pou)
+        st_line_count = len(translated_st.splitlines())
+        st_fname = _esc(_slug_filename(pou.name) + ".st")
+        copied_lbl = _esc(t.get("copied", "Copied"))
+        extras.insert(
+            0,
+            '<div class="rung-st-wrap" data-view="st" style="display:none">'
+            '<div class="st-card">'
+            '<div class="st-header">'
+            f'<span class="st-title">{_esc(t["toggle_st_source"])} ({st_line_count} {_esc(t.get("lines_label", "lines"))})</span>'
+            '<div class="rung-actions">'
+            f'<button type="button" class="btn btn-sm" data-copy-st data-copied-label="{copied_lbl}">{_esc(t.get("copy_st", "Copy"))}</button>'
+            f'<button type="button" class="btn btn-sm btn-primary" data-dl-st="{st_fname}">{_esc(t.get("download_st", "Download .st"))}</button>'
+            "</div>"
+            "</div>"
+            f'<textarea class="st-raw" hidden>{_esc(translated_st)}</textarea>'
+            f'<pre class="code-block st-code"><code>{_highlight_st(translated_st)}</code></pre>'
+            "</div>"
+            "</div>",
+        )
         pou_switcher_html = (
             '<div class="seg-toggle pou-view-toggle" role="group" aria-label="View mode">'
             f'<button type="button" class="btn btn-sm active" data-lad-mode="lad">{_esc(t.get("view_lad", "LAD"))}</button>'
             f'<button type="button" class="btn btn-sm" data-lad-mode="fbd">{_esc(t.get("view_fbd", "FBD"))}</button>'
+            f'<button type="button" class="btn btn-sm" data-lad-mode="st">{_esc(t.get("view_st", "ST"))}</button>'
             "</div>"
         )
 
@@ -1471,13 +1504,22 @@ _JS = """
     card.querySelectorAll('[data-lad-mode]').forEach(function(b) {
       b.classList.toggle('active', b.getAttribute('data-lad-mode') === mode);
     });
-    card.querySelectorAll('.rung-svg-wrap').forEach(function(wrap) {
-      wrap.style.display = (wrap.getAttribute('data-view') === mode) ? '' : 'none';
+    var showSt = (mode === 'st');
+    card.querySelectorAll('.ladder-section').forEach(function(sec) {
+      sec.style.display = showSt ? 'none' : '';
     });
-    var label = mode === 'fbd' ? 'FBD' : 'LAD';
-    card.querySelectorAll('.rung-mode-badge').forEach(function(badge) {
-      badge.textContent = label;
+    card.querySelectorAll('.rung-st-wrap').forEach(function(wrap) {
+      wrap.style.display = showSt ? '' : 'none';
     });
+    if (!showSt) {
+      card.querySelectorAll('.rung-svg-wrap').forEach(function(wrap) {
+        wrap.style.display = (wrap.getAttribute('data-view') === mode) ? '' : 'none';
+      });
+      var label = mode === 'fbd' ? 'FBD' : 'LAD';
+      card.querySelectorAll('.rung-mode-badge').forEach(function(badge) {
+        badge.textContent = label;
+      });
+    }
   }
 
   document.querySelectorAll('.pou-card').forEach(function(card) {
@@ -1494,7 +1536,7 @@ _JS = """
       document.querySelectorAll('[data-global-view]').forEach(function(b) {
         b.classList.toggle('active', b === btn);
       });
-      var mode = (view === 'fbd') ? 'fbd' : 'lad';
+      var mode = (view === 'fbd') ? 'fbd' : ((view === 'st') ? 'st' : 'lad');
       document.querySelectorAll('.pou-card').forEach(function(card) {
         if (card.querySelector('[data-lad-mode]')) {
           setPouMode(card, mode);
@@ -1588,6 +1630,18 @@ _JS = """
       if (raw) downloadBlob(raw.value, btn.getAttribute('data-dl-st') || 'pou.st', 'text/plain;charset=utf-8');
     });
   });
+  document.querySelectorAll('[data-copy-plcopen]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var raw = document.getElementById('plcopen-raw');
+      if (raw) copyTextWithFeedback(raw.value, btn);
+    });
+  });
+  document.querySelectorAll('[data-dl-plcopen]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var raw = document.getElementById('plcopen-raw');
+      if (raw) downloadBlob(raw.value, 'plcopen.xml', 'application/xml;charset=utf-8');
+    });
+  });
 })();
 """
 
@@ -1656,6 +1710,27 @@ def _render_lint_section(
     )
 
 
+def _render_plcopen_section(plcopen_xml: str, t: dict[str, str]) -> str:
+    copied_lbl = _esc(t.get("copied", "Copied"))
+    return (
+        '<section class="section" id="plcopen">'
+        f'<h2>{_esc(t.get("sec_plcopen", "PLCopen TC6 XML 2.01"))}</h2>'
+        '<div class="st-card" style="margin-top:0">'
+        '<div class="st-header">'
+        '<span class="st-title"><strong class="mono">plcopen.xml</strong> '
+        '<span class="badge badge-muted">TC6 XML (tc6_0201)</span></span>'
+        '<div class="rung-actions">'
+        f'<button type="button" class="btn btn-sm" data-copy-plcopen data-copied-label="{copied_lbl}">{_esc(t.get("copy_st", "Copy"))}</button>'
+        f'<button type="button" class="btn btn-sm btn-primary" data-dl-plcopen>{_esc(t.get("dl_plcopen", "Download"))}</button>'
+        "</div>"
+        "</div>"
+        f'<textarea id="plcopen-raw" hidden>{_esc(plcopen_xml)}</textarea>'
+        f'<pre class="code-block st-code" style="max-height:620px;overflow:auto"><code>{_esc(plcopen_xml)}</code></pre>'
+        "</div>"
+        "</section>"
+    )
+
+
 def render_html_dossier(
     project: Smc2Project,
     lang: str = "en",
@@ -1669,6 +1744,7 @@ def render_html_dossier(
     xref_entries = build_xref(project)
     lint_findings = lint_project(project)
     lint_summary = summarize_lint(lint_findings)
+    plcopen_xml = export_plcopen_xml(project)
     total_rungs = sum(p.rung_count for p in all_pous)
     pou_var_count = sum(len(p.variables) for p in all_pous)
     user_dt_count = sum(1 for dt in project.data_types if not dt.is_controller_defined)
@@ -1879,6 +1955,7 @@ def render_html_dossier(
       <a href="#datatypes">{_esc(t["nav_datatypes"])} ({user_dt_count})</a>
       <a href="#xref">{_esc(t.get("nav_xref", "Cross-Reference"))} ({len(xref_entries)})</a>
       <a href="#lint">{_esc(t.get("nav_lint", "Lint"))} ({len(lint_findings)})</a>
+      <a href="#plcopen">{_esc(t.get("nav_plcopen", "PLCopen XML"))}</a>
       <a href="#hardware">{_esc(t["nav_hardware"])}</a>
       <a href="#tasks">{_esc(t["nav_tasks"])} ({len(project.tasks)})</a>
       {nav_hmi}
@@ -1921,6 +1998,7 @@ def render_html_dossier(
       <button type="button" class="classic-tab-btn" data-tab="datatypes">{_esc(t["nav_datatypes"])} ({user_dt_count})</button>
       <button type="button" class="classic-tab-btn" data-tab="xref">{_esc(t.get("nav_xref", "Cross-Reference"))} ({len(xref_entries)})</button>
       <button type="button" class="classic-tab-btn" data-tab="lint">{_esc(t.get("nav_lint", "Lint"))} ({len(lint_findings)})</button>
+      <button type="button" class="classic-tab-btn" data-tab="plcopen">{_esc(t.get("nav_plcopen", "PLCopen XML"))}</button>
       <button type="button" class="classic-tab-btn" data-tab="hardware">{_esc(t["nav_hardware"])}</button>
       <button type="button" class="classic-tab-btn" data-tab="tasks">{_esc(t["nav_tasks"])} ({len(project.tasks)})</button>
       {tab_hmi}
@@ -1930,6 +2008,7 @@ def render_html_dossier(
         <button type="button" class="btn btn-sm active" data-global-view="default">{_esc(t.get("view_default", "Default"))}</button>
         <button type="button" class="btn btn-sm" data-global-view="lad">{_esc(t.get("view_all_lad", "All LAD"))}</button>
         <button type="button" class="btn btn-sm" data-global-view="fbd">{_esc(t.get("view_all_fbd", "All FBD"))}</button>
+        <button type="button" class="btn btn-sm" data-global-view="st">{_esc(t.get("view_all_st", "All ST"))}</button>
       </div>
     </nav>
 
@@ -1972,6 +2051,8 @@ def render_html_dossier(
     {_render_xref_section(xref_entries, t)}
 
     {_render_lint_section(lint_findings, t, lang)}
+
+    {_render_plcopen_section(plcopen_xml, t)}
 
     <section class="section" id="hardware">
       <h2>{_esc(t["sec_hardware"])}</h2>

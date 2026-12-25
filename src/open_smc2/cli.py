@@ -11,6 +11,12 @@ from . import __version__
 from .csv_export import export_hardware_csv, export_variables_csv, export_xref_csv
 from .diff import diff_projects, render_diff_html, render_diff_markdown
 from .html_dossier import render_html_dossier
+from .linter import (
+    lint_project,
+    render_lint_json,
+    render_lint_markdown,
+    render_lint_sarif,
+)
 from .plcopen import export_plcopen_xml
 from .project import Smc2Project, load_smc2
 
@@ -58,6 +64,25 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("en", "es"),
         default="en",
         help="UI language code (default: en).",
+    )
+
+    lint_parser = subparsers.add_parser(
+        "lint",
+        help="Run static PLC lint rules (OS001-OS006) on a .smc2 archive.",
+    )
+    lint_parser.add_argument("file", help="Path to the .smc2 archive.")
+    lint_parser.add_argument(
+        "--format",
+        dest="fmt",
+        choices=("md", "json", "sarif"),
+        default="md",
+        help="Output report format (default: md).",
+    )
+    lint_parser.add_argument("-o", "--output", dest="output", help="Write lint report to path.")
+    lint_parser.add_argument(
+        "--fail-on-error",
+        action="store_true",
+        help="Exit with code 1 if any error finding is reported.",
     )
     return parser
 
@@ -145,6 +170,25 @@ def main(argv: Sequence[str] | None = None) -> int:
             p = Path(args.json_out)
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(json.dumps(diff.to_dict(), indent=2), encoding="utf-8")
+        return 0
+    if args.command == "lint":
+        smc2_path = Path(args.file)
+        project = load_smc2(smc2_path)
+        findings = lint_project(project)
+        if args.fmt == "json":
+            rendered = render_lint_json(project, findings)
+        elif args.fmt == "sarif":
+            rendered = render_lint_sarif(project, findings, source_uri=smc2_path.name)
+        else:
+            rendered = render_lint_markdown(project, findings)
+        if args.output:
+            out_path = Path(args.output)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(rendered, encoding="utf-8")
+        else:
+            print(rendered, end="" if rendered.endswith("\n") else "\n")
+        if args.fail_on_error and any(f.severity == "error" for f in findings):
+            return 1
         return 0
     parser.print_help()
     return 0

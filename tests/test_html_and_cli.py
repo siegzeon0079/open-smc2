@@ -204,6 +204,9 @@ def test_generated_pages_index_has_valid_inline_javascript(tmp_path: Path) -> No
     assert "dossierThemeChanged" in index
     assert 'id="btn-diff"' in index
     assert 'id="dl-plcopen"' in index
+    assert 'id="dl-sarif"' in index
+    assert "lint.sarif" in index
+    assert "render_lint_sarif" in index
     assert "diff_projects" in index
     assert "render_diff_html" in index
     assert "export_plcopen_xml" in index
@@ -331,4 +334,29 @@ def test_dossier_os45_visual_parity_controls() -> None:
     assert 'class="st-kw"' in sample_html
 
     for needle in ("Todo LAD", "Todo FBD", "Copiar SVG", "Descargar SVG"):
+        assert needle in es_html, f"Missing {needle!r} in ES dossier"
+
+
+def test_dossier_lint_tab_and_kpi_pills_en_es() -> None:
+    proj = _sample_nj301_project()
+    en_html = render_html_dossier(proj, lang="en")
+    es_html = render_html_dossier(proj, lang="es")
+
+    for needle in (
+        "kpi-chip-error",
+        "kpi-chip-warn",
+        "kpi-chip-info",
+        "Errors",
+        "Warnings",
+        "Info",
+        'data-tab="lint"',
+        'id="lint"',
+        'data-lint-sev="all"',
+        'data-lint-sev="error"',
+        'data-lint-sev="warning"',
+        'data-lint-sev="info"',
+    ):
+        assert needle in en_html, f"Missing {needle!r} in EN dossier"
+
+    for needle in ("Errores", "Advertencias", "Info", "Diagnóstico"):
         assert needle in es_html, f"Missing {needle!r} in ES dossier"

@@ -10,6 +10,7 @@ from typing import Any
 from .hmi_svg import render_hmi_screen_svg
 from .ladder_ast import parse_pou_ladder
 from .ladder_svg import render_rung_svg
+from .linter import LintFinding, lint_project, summarize_lint
 from .project import (
     AxisInfo,
     DataTypeInfo,
@@ -32,6 +33,7 @@ I18N: dict[str, dict[str, str]] = {
         "nav_globals": "Global Variables",
         "nav_datatypes": "Data Types",
         "nav_xref": "Cross-Reference",
+        "nav_lint": "Lint",
         "nav_hardware": "Hardware & Motion",
         "nav_tasks": "Tasks",
         "nav_hmi": "NA-HMI",
@@ -92,7 +94,9 @@ I18N: dict[str, dict[str, str]] = {
         "kpi_chip_udts": "UDT",
         "kpi_chip_axes": "Axis",
         "kpi_chip_axes_plural": "Axes",
+        "kpi_chip_errors": "Errors",
         "kpi_chip_warnings": "Warnings",
+        "kpi_chip_info": "Info",
         "toggle_local_vars": "Local Variables",
         "ladder_sections": "Ladder Logic",
         "view_lad": "LAD",
@@ -143,6 +147,16 @@ I18N: dict[str, dict[str, str]] = {
         "xref_reads": "R",
         "xref_writes": "W",
         "xref_calls": "CALL",
+        "sec_lint": "Static PLC Lint",
+        "lint_col_rule": "Rule",
+        "lint_col_severity": "Severity",
+        "lint_col_pou_loc": "POU / Location",
+        "lint_col_message": "Message",
+        "lint_all": "ALL",
+        "lint_error": "ERROR",
+        "lint_warning": "WARNING",
+        "lint_info": "INFO",
+        "lint_empty": "No lint findings detected.",
         "launch_3d_viewer": "Launch 3D Viewer",
         "focus_in_3d": "Focus in 3D",
         "sec_warnings": "Parser Warnings",
@@ -163,6 +177,7 @@ I18N: dict[str, dict[str, str]] = {
         "nav_globals": "Variables globales",
         "nav_datatypes": "Tipos de datos",
         "nav_xref": "Referencia cruzada",
+        "nav_lint": "Diagnóstico",
         "nav_hardware": "Hardware y movimiento",
         "nav_tasks": "Tareas",
         "nav_hmi": "NA-HMI",
@@ -223,7 +238,9 @@ I18N: dict[str, dict[str, str]] = {
         "kpi_chip_udts": "UDT",
         "kpi_chip_axes": "Eje",
         "kpi_chip_axes_plural": "Ejes",
+        "kpi_chip_errors": "Errores",
         "kpi_chip_warnings": "Advertencias",
+        "kpi_chip_info": "Info",
         "toggle_local_vars": "Variables locales",
         "ladder_sections": "Lógica de escalera",
         "view_lad": "LAD",
@@ -274,6 +291,16 @@ I18N: dict[str, dict[str, str]] = {
         "xref_reads": "L",
         "xref_writes": "E",
         "xref_calls": "LLAM.",
+        "sec_lint": "Diagnóstico estático PLC",
+        "lint_col_rule": "Regla",
+        "lint_col_severity": "Severidad",
+        "lint_col_pou_loc": "POU / Ubicación",
+        "lint_col_message": "Mensaje",
+        "lint_all": "TODOS",
+        "lint_error": "ERROR",
+        "lint_warning": "ADVERTENCIA",
+        "lint_info": "INFO",
+        "lint_empty": "Sin hallazgos de diagnóstico.",
         "launch_3d_viewer": "Abrir visor 3D",
         "focus_in_3d": "Enfocar en 3D",
         "sec_warnings": "Advertencias del analizador",
@@ -889,8 +916,21 @@ body {
 }
 .badge-info { background: var(--accent-info-bg); color: var(--info-fg); }
 .badge-warn { background: var(--accent-warn-bg); color: var(--warn-fg); }
+.badge-error { background: var(--accent-error-bg); color: var(--accent-error); border: 1px solid var(--accent-error); }
 .badge-accent { background: var(--accent-active-bg); color: var(--accent-fg); }
 .badge-muted { background: var(--bg-surface); color: var(--ink-secondary); border: 1px solid var(--border); }
+.lint-pill {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lint-pill:hover { border-color: var(--accent-active); }
+.lint-pill.active { background: var(--accent-active); color: #fff; border-color: var(--accent-active); }
 .hidden-row { display: none; }
 .empty-msg { color: var(--ink-secondary); font-style: italic; margin: 6px 0; }
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin-bottom: 10px; }
@@ -1089,10 +1129,20 @@ body {
   color: var(--ink-primary);
   white-space: nowrap;
 }
+.kpi-chip-error {
+  background: var(--accent-error-bg);
+  border-color: var(--accent-error);
+  color: var(--accent-error);
+}
 .kpi-chip-warn {
   background: var(--accent-warn-bg);
   border-color: var(--accent-warn);
   color: var(--warn-fg);
+}
+.kpi-chip-info {
+  background: var(--accent-info-bg);
+  border-color: var(--accent-info);
+  color: var(--info-fg);
 }
 .kpi-chip-ok {
   background: var(--accent-info-bg);
@@ -1289,8 +1339,32 @@ _JS = """
           el.dispatchEvent(new Event('input'));
         }
       });
+      if (typeof applyLintFilters === 'function') applyLintFilters();
     });
   }
+
+  var activeLintSev = 'all';
+  function applyLintFilters() {
+    var table = document.getElementById('lint-table');
+    if (!table) return;
+    var q = globalQuickInput ? globalQuickInput.value.trim().toLowerCase() : '';
+    table.querySelectorAll('tbody tr[data-sev]').forEach(function(row) {
+      var sev = row.getAttribute('data-sev') || '';
+      var hay = row.getAttribute('data-search') || '';
+      var sevOk = (activeLintSev === 'all') || (sev === activeLintSev);
+      var textOk = !q || hay.indexOf(q) !== -1;
+      row.classList.toggle('hidden-row', !(sevOk && textOk));
+    });
+  }
+  document.querySelectorAll('.lint-pill').forEach(function(pill) {
+    pill.addEventListener('click', function() {
+      activeLintSev = pill.getAttribute('data-lint-sev') || 'all';
+      document.querySelectorAll('.lint-pill').forEach(function(p) {
+        p.classList.toggle('active', p === pill);
+      });
+      applyLintFilters();
+    });
+  });
 
   function wireTableFilter(tableId, searchId, ctrlToggleId) {
     var table = document.getElementById(tableId);
@@ -1518,6 +1592,70 @@ _JS = """
 """
 
 
+def _render_lint_section(
+    findings: list[LintFinding],
+    t: dict[str, str],
+    lang: str,
+) -> str:
+    summary = summarize_lint(findings)
+    is_es = str(lang).lower().startswith("es")
+    summary_txt = f"{summary['errors']}E / {summary['warnings']}W / {summary['info']}I"
+    pills_html = (
+        '<div class="toolbar">'
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">'
+        f'<button type="button" class="lint-pill active" data-lint-sev="all">{_esc(t["lint_all"])} ({summary["total"]})</button>'
+        f'<button type="button" class="lint-pill" data-lint-sev="error">{_esc(t["lint_error"])} ({summary["errors"]})</button>'
+        f'<button type="button" class="lint-pill" data-lint-sev="warning">{_esc(t["lint_warning"])} ({summary["warnings"]})</button>'
+        f'<button type="button" class="lint-pill" data-lint-sev="info">{_esc(t["lint_info"])} ({summary["info"]})</button>'
+        "</div>"
+        f'<span class="badge badge-muted mono">{_esc(summary_txt)}</span>'
+        "</div>"
+    )
+    if not findings:
+        table_html = f'<p class="empty-msg">{_esc(t["lint_empty"])}</p>'
+    else:
+        rows: list[str] = []
+        for f in findings:
+            msg = f.message_es if is_es else f.message
+            sev_key = f.severity.lower()
+            if sev_key == "error":
+                sev_cls = "badge badge-error"
+                sev_lbl = t["lint_error"]
+            elif sev_key == "warning":
+                sev_cls = "badge badge-warn"
+                sev_lbl = t["lint_warning"]
+            else:
+                sev_cls = "badge badge-info"
+                sev_lbl = t["lint_info"]
+            pou_loc = f"{f.pou} / {f.location}" if f.location else f.pou
+            search_hay = _esc(f"{f.rule_id} {f.severity} {f.pou} {f.location} {msg}".lower())
+            rows.append(
+                f'<tr data-sev="{_esc(sev_key)}" data-search="{search_hay}">'
+                f'<td class="mono">{_esc(f.rule_id)}</td>'
+                f'<td><span class="{sev_cls}">{_esc(sev_lbl)}</span></td>'
+                f'<td class="mono">{_esc(pou_loc)}</td>'
+                f"<td>{_esc(msg)}</td>"
+                "</tr>"
+            )
+        table_html = (
+            '<div class="table-wrap"><table class="data-table" id="lint-table">'
+            "<thead><tr>"
+            f'<th>{_esc(t["lint_col_rule"])}</th>'
+            f'<th>{_esc(t["lint_col_severity"])}</th>'
+            f'<th>{_esc(t["lint_col_pou_loc"])}</th>'
+            f'<th>{_esc(t["lint_col_message"])}</th>'
+            "</tr></thead>"
+            f'<tbody>{"".join(rows)}</tbody></table></div>'
+        )
+    return (
+        '<section class="section" id="lint">'
+        f'<h2>{_esc(t["sec_lint"])} ({summary["total"]})</h2>'
+        f"{pills_html}"
+        f"{table_html}"
+        "</section>"
+    )
+
+
 def render_html_dossier(
     project: Smc2Project,
     lang: str = "en",
@@ -1529,6 +1667,8 @@ def render_html_dossier(
     t = _tr(lang)
     all_pous = list(project.programs) + list(project.function_blocks) + list(project.functions)
     xref_entries = build_xref(project)
+    lint_findings = lint_project(project)
+    lint_summary = summarize_lint(lint_findings)
     total_rungs = sum(p.rung_count for p in all_pous)
     pou_var_count = sum(len(p.variables) for p in all_pous)
     user_dt_count = sum(1 for dt in project.data_types if not dt.is_controller_defined)
@@ -1702,14 +1842,18 @@ def render_html_dossier(
     tab_warn = f'<button type="button" class="classic-tab-btn" data-tab="warnings">{_esc(t["nav_warnings"])} ({len(project.warnings)})</button>' if project.warnings else ""
 
     axis_word = t.get("kpi_chip_axes", "Axis") if len(project.axes) == 1 else t.get("kpi_chip_axes_plural", "Axes")
-    warn_chip_cls = "kpi-chip kpi-chip-warn" if project.warnings else "kpi-chip kpi-chip-ok"
+    err_lbl = t.get("kpi_chip_errors", "Errors")
+    warn_lbl = t.get("kpi_chip_warnings", "Warnings")
+    info_lbl = t.get("kpi_chip_info", "Info")
     classic_chips_html = (
         f'<span class="kpi-chip">{len(all_pous)} {_esc(t.get("kpi_chip_pous", "POUs"))}</span>'
         f'<span class="kpi-chip">{total_rungs} {_esc(t.get("kpi_chip_rungs", "Rungs"))}</span>'
         f'<span class="kpi-chip">{len(project.global_variables)} {_esc(t.get("kpi_chip_globals", "Globals"))}</span>'
         f'<span class="kpi-chip">{user_dt_count} {_esc(t.get("kpi_chip_udts", "UDT"))}</span>'
         + (f'<span class="kpi-chip">{len(project.axes)} {_esc(axis_word)}</span>' if project.axes else "")
-        + f'<span class="{warn_chip_cls}">{len(project.warnings)} {_esc(t.get("kpi_chip_warnings", "Warnings"))}</span>'
+        + f'<span class="kpi-chip kpi-chip-error">! {lint_summary["errors"]} {_esc(err_lbl)}</span>'
+        + f'<span class="kpi-chip kpi-chip-warn">&#9650; {lint_summary["warnings"]} {_esc(warn_lbl)}</span>'
+        + f'<span class="kpi-chip kpi-chip-info">&#9670; {lint_summary["info"]} {_esc(info_lbl)}</span>'
     )
 
     safe_lang = _esc(lang if lang in I18N else "en")
@@ -1734,6 +1878,7 @@ def render_html_dossier(
       <a href="#globals">{_esc(t["nav_globals"])} ({len(project.global_variables)})</a>
       <a href="#datatypes">{_esc(t["nav_datatypes"])} ({user_dt_count})</a>
       <a href="#xref">{_esc(t.get("nav_xref", "Cross-Reference"))} ({len(xref_entries)})</a>
+      <a href="#lint">{_esc(t.get("nav_lint", "Lint"))} ({len(lint_findings)})</a>
       <a href="#hardware">{_esc(t["nav_hardware"])}</a>
       <a href="#tasks">{_esc(t["nav_tasks"])} ({len(project.tasks)})</a>
       {nav_hmi}
@@ -1775,6 +1920,7 @@ def render_html_dossier(
       <button type="button" class="classic-tab-btn" data-tab="globals">{_esc(t["nav_globals"])} ({len(project.global_variables)})</button>
       <button type="button" class="classic-tab-btn" data-tab="datatypes">{_esc(t["nav_datatypes"])} ({user_dt_count})</button>
       <button type="button" class="classic-tab-btn" data-tab="xref">{_esc(t.get("nav_xref", "Cross-Reference"))} ({len(xref_entries)})</button>
+      <button type="button" class="classic-tab-btn" data-tab="lint">{_esc(t.get("nav_lint", "Lint"))} ({len(lint_findings)})</button>
       <button type="button" class="classic-tab-btn" data-tab="hardware">{_esc(t["nav_hardware"])}</button>
       <button type="button" class="classic-tab-btn" data-tab="tasks">{_esc(t["nav_tasks"])} ({len(project.tasks)})</button>
       {tab_hmi}
@@ -1824,6 +1970,8 @@ def render_html_dossier(
     </section>
 
     {_render_xref_section(xref_entries, t)}
+
+    {_render_lint_section(lint_findings, t, lang)}
 
     <section class="section" id="hardware">
       <h2>{_esc(t["sec_hardware"])}</h2>

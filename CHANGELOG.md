@@ -2,6 +2,16 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.0] - 2026-12-25
+
+### Added
+- `OS5.1`: Static PLC Linter engine (`src/open_smc2/linter.py`) implementing 6 clean-room Sysmac Studio rules (`OS001` duplicate normal output coil, `OS002` unused global variable, `OS003` unused local variable, `OS004` empty ladder rung / empty POU, `OS005` unresolved block call with IEC/Sysmac prefix exemptions, `OS006` unassigned Program POU when tasks exist).
+- Export helpers: `render_lint_markdown()`, `render_lint_json()`, and `render_lint_sarif()` (valid SARIF 2.1.0 JSON matching `open-awl` / `open-zap` with sanitized relative URIs and `primaryLocationLineHash` fingerprints).
+- CLI subcommand `open-smc2 lint <file> [--format md|json|sarif] [-o <out>] [--fail-on-error]` (`src/open_smc2/cli.py`).
+- Dossier `Lint (N)` / `Diagnóstico (N)` tab with filterable severity pills (`ALL`, `ERROR`, `WARNING`, `INFO`), semantic ISA-101 KPI pills (`! N Errors`, `▲ N Warnings`, `◆ N Info`) in EN/ES, and Compact sidebar entry (`src/open_smc2/html_dossier.py`).
+- GitHub Pages Row 2 `lint.sarif` (`#dl-sarif`) export button wired to Pyodide `render_lint_sarif(project)` (`scripts/build_pages.py`).
+- Public re-exports in `open_smc2`: `LintFinding`, `lint_project`, `summarize_lint`, `render_lint_markdown`, `render_lint_json`, `render_lint_sarif`.
+
 ## [0.4.9] - 2026-12-25
 
 ### Changed

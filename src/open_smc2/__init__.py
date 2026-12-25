@@ -19,6 +19,14 @@ from .ladder_ast import (
     parse_pou_ladder,
 )
 from .ladder_svg import render_rung_svg, render_section_svgs
+from .linter import (
+    LintFinding,
+    lint_project,
+    render_lint_json,
+    render_lint_markdown,
+    render_lint_sarif,
+    summarize_lint,
+)
 from .plcopen import export_plcopen_xml
 from .project import (
     AxisInfo,
@@ -38,7 +46,7 @@ from .project import (
 )
 from .xref import XRefEntry, XRefUse, build_xref
 
-__version__ = "0.4.9"
+__version__ = "0.5.0"
 
 __all__ = [
     "AxisInfo",
@@ -53,6 +61,7 @@ __all__ = [
     "LadderPin",
     "LadderRung",
     "LadderSection",
+    "LintFinding",
     "PouInfo",
     "Scene3DInfo",
     "ServoInfo",
@@ -69,6 +78,7 @@ __all__ = [
     "export_plcopen_xml",
     "export_variables_csv",
     "export_xref_csv",
+    "lint_project",
     "load_smc2",
     "parse_ladder",
     "parse_pou_ladder",
@@ -76,6 +86,10 @@ __all__ = [
     "render_diff_markdown",
     "render_hmi_screen_svg",
     "render_html_dossier",
+    "render_lint_json",
+    "render_lint_markdown",
+    "render_lint_sarif",
     "render_rung_svg",
     "render_section_svgs",
+    "summarize_lint",
 ]

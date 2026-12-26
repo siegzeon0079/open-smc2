@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.18] - 2026-12-26
+
+### Changed
+- **IEC 61131-3 Sharp Logic Boxes (`OS5.19`):** Updated FB/FN/FBD/output rectangles in `src/open_smc2/ladder_svg.py` from `rx="2"` to sharp square corners (`rx="0"`). (Classic `.pou-head` → `.rung-card` doubled spacing fix `OS5.18b` shipped in `v0.5.17`.)
+
 ## [0.5.17] - 2026-12-26
 
 ### Fixed

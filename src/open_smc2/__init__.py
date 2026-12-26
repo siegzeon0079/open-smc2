@@ -53,7 +53,7 @@ from .tia_migration import (
 )
 from .xref import XRefEntry, XRefUse, build_xref
 
-__version__ = "0.5.17"
+__version__ = "0.5.18"
 
 __all__ = [
     "AxisInfo",

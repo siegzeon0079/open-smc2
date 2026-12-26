@@ -235,7 +235,7 @@ def _render_lad_svg(rung: LadderRung) -> str:
                     f'font-size="10.5" font-weight="600" fill="{_INK_COLOR}">{_esc(node.var)}</text>'
                 )
             parts.append(
-                f'<rect x="{bx}" y="{by}" width="{box_w}" height="{box_h}" rx="2" '
+                f'<rect x="{bx}" y="{by}" width="{box_w}" height="{box_h}" rx="0" '
                 f'fill="{_SURFACE_BG}" stroke="{_BORDER_COLOR}" stroke-width="1.5"/>'
             )
             parts.append(
@@ -272,7 +272,7 @@ def _render_lad_svg(rung: LadderRung) -> str:
             bx = cx - box_w // 2
             by = cy - box_h // 2
             parts.append(
-                f'<rect x="{bx}" y="{by}" width="{box_w}" height="{box_h}" rx="2" '
+                f'<rect x="{bx}" y="{by}" width="{box_w}" height="{box_h}" rx="0" '
                 f'fill="{_SURFACE_BG}" stroke="{_BORDER_COLOR}" stroke-dasharray="3,2" stroke-width="1.5"/>'
             )
             parts.append(
@@ -374,7 +374,7 @@ def _render_fbd_svg(rung: LadderRung) -> str:
                     f'stroke="{_WIRE_COLOR}" stroke-width="1.6"/>'
                 )
         parts.append(
-            f'<rect x="{pin_x}" y="{gate_y}" width="{gate_w}" height="{gate_h}" rx="2" '
+            f'<rect x="{pin_x}" y="{gate_y}" width="{gate_w}" height="{gate_h}" rx="0" '
             f'fill="{_SURFACE_BG}" stroke="{_BORDER_COLOR}" stroke-width="1.5"/>'
         )
         parts.append(
@@ -443,7 +443,7 @@ def _render_fbd_svg(rung: LadderRung) -> str:
                 f'font-size="10.5" font-weight="600" fill="{_INK_COLOR}">{_esc(blk.var)}</text>'
             )
         parts.append(
-            f'<rect x="{blk_x}" y="{blk_y}" width="{blk_w}" height="{blk_h}" rx="2" '
+            f'<rect x="{blk_x}" y="{blk_y}" width="{blk_w}" height="{blk_h}" rx="0" '
             f'fill="{_SURFACE_BG}" stroke="{_BORDER_COLOR}" stroke-width="1.5"/>'
         )
         parts.append(
@@ -509,7 +509,7 @@ def _render_fbd_svg(rung: LadderRung) -> str:
                 f'font-size="11" font-weight="600" fill="{_INK_COLOR}">{var_lbl}</text>'
             )
             parts.append(
-                f'<rect x="{bx}" y="{by}" width="{coil_box_w}" height="{coil_box_h}" rx="2" '
+                f'<rect x="{bx}" y="{by}" width="{coil_box_w}" height="{coil_box_h}" rx="0" '
                 f'fill="{_SURFACE_BG}" stroke="{_BORDER_COLOR}" stroke-width="1.5"/>'
             )
             parts.append(

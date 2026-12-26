@@ -426,7 +426,7 @@ def _render_var_table(
 
 
 _ST_TOKEN_RE = re.compile(
-    r"(\(\*[\s\S]*?\*\)|//[^\n]*|\b(?:IF|THEN|ELSE|ELSIF|END_IF|CASE|OF|END_CASE|FOR|TO|BY|DO|END_FOR|WHILE|END_WHILE|REPEAT|UNTIL|END_REPEAT|AND|OR|XOR|NOT|TRUE|FALSE|RETURN|EXIT|VAR|VAR_INPUT|VAR_OUTPUT|VAR_IN_OUT|END_VAR)\b|\b\d+(?:\.\d+)?\b)",
+    r"(\(\*[\s\S]*?\*\)|//[^\n]*|\b(?:IF|THEN|ELSE|ELSIF|END_IF|CASE|OF|END_CASE|FOR|TO|BY|DO|END_FOR|WHILE|END_WHILE|REPEAT|UNTIL|END_REPEAT|AND|OR|XOR|NOT|TRUE|FALSE|RETURN|EXIT|VAR|VAR_INPUT|VAR_OUTPUT|VAR_IN_OUT|END_VAR)\b|\b\d+(?:\.\d+)?\b|:=)",
     re.IGNORECASE,
 )
 
@@ -439,6 +439,8 @@ def _highlight_st(source: str) -> str:
         tok = match.group(0)
         if tok.startswith(("(*", "//")):
             return f'<span class="st-cmt">{tok}</span>'
+        if tok == ":=":
+            return '<span class="st-op">:=</span>'
         if tok[0].isdigit():
             return f'<span class="st-num">{tok}</span>'
         return f'<span class="st-kw">{tok}</span>'
@@ -561,7 +563,7 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
         f'<article class="pou-card" data-pou-idx="{idx}" data-kind="{_esc(pou.kind)}" data-search="{search_val}">'
         '<div class="pou-header pou-head">'
         '<div class="pou-title-row">'
-        f'<span class="pou-name mono">{_esc(pou.name)}</span>'
+        f'<span class="pou-name">{_esc(pou.name)}</span>'
         f'<span class="badge badge-muted">{_esc(pou.kind)}</span>'
         f'<span class="badge {lang_badge_cls}">{_esc(pou.language)}</span>'
         "</div>"
@@ -960,7 +962,29 @@ body {
 .pou-header, .pou-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 .pou-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pou-head-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.pou-name { font-weight: 600; font-size: 14px; }
+.pou-name { font-family: inherit; font-weight: 700; font-size: 14px; color: var(--ink-primary); }
+.pou-head .badge {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--ink-secondary);
+}
+.pou-head .seg-toggle .btn {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 9px;
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+}
+.pou-head .seg-toggle .btn.active {
+  background: #2563EB;
+  color: #FFFFFF;
+}
 .pou-meta { display: flex; gap: 14px; font-size: 12px; color: var(--ink-secondary); }
 .seg-toggle { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; flex-shrink: 0; }
 .seg-toggle .btn { border: 0; border-radius: 0; border-right: 1px solid var(--border); }
@@ -1064,7 +1088,12 @@ body {
   color: #E2E6EC;
   border-color: #38414D;
 }
-.st-header .btn-primary, .code-toolbar .btn-primary {
+.st-header .btn-primary,
+.code-toolbar .btn-primary,
+.rung-actions .btn-primary,
+[data-theme="dark"] .st-header .btn-primary,
+[data-theme="dark"] .code-toolbar .btn-primary,
+[data-theme="dark"] .rung-actions .btn-primary {
   background: #2563EB;
   color: #FFFFFF;
   border-color: #2563EB;
@@ -1389,8 +1418,22 @@ body {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 14px 18px;
+  padding: 0;
+  overflow: hidden;
   min-height: 62vh;
+}
+[data-layout="classic"] .pou-head {
+  padding: 8px 14px;
+  min-height: 44px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+[data-layout="classic"] .pou-card > :not(.pou-head) {
+  margin-left: 14px;
+  margin-right: 14px;
+}
+[data-layout="classic"] .pou-card > :last-child {
+  margin-bottom: 14px;
 }
 [data-layout="classic"] .pou-card {
   display: none;

@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.13] - 2026-12-26
+
+### Changed
+- **Canonical Viewer Pane Header Bar (`OS5.15`):** Made `[data-layout="classic"] .pou-viewer` flush (`padding: 0; overflow: hidden;`), added `[data-layout="classic"] .pou-head` (`padding: 8px 14px; min-height: 44px; background: var(--bg-surface); border-bottom: 1px solid var(--border);`), removed `mono` from `.pou-name` (`14px`, `700`), styled `.pou-head .badge` (`11px`, `600`, `2px 7px`, `4px` radius) and `.pou-head .seg-toggle .btn` (`4px 9px`), added Dark-mode `#2563EB` specificity rules for `.st-header` / `.code-toolbar` / `.rung-actions .btn-primary`, and highlighted `:=` with `<span class="st-op">:=</span>` in `_highlight_st()`.
+
 ## [0.5.12] - 2026-12-26
 
 ### Changed

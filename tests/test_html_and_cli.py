@@ -531,4 +531,7 @@ def test_text_code_visualizer_and_syntax_palette() -> None:
     assert "#FDBA74" in doc
     assert "#7EE787" in doc
     assert "#FFA657" in doc
-    assert "[data-theme=\"dark\"] .disclosure summary { color: #93C5FD; }" in doc
+    assert '[data-theme="dark"] .disclosure summary { color: #93C5FD; }' in doc
+    assert "min-height: 44px;" in doc
+    assert '[data-theme="dark"] .st-header .btn-primary' in doc
+    assert '<span class="st-op">:=</span>' in doc

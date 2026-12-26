@@ -1090,19 +1090,24 @@ body {
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--ink-secondary);
-  padding: 9px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 8px 12px;
   cursor: pointer;
-  font-size: 12.5px;
-  font-weight: 500;
   white-space: nowrap;
 }
 .classic-tab-btn:hover { color: var(--ink-primary); }
 .classic-tab-btn:focus { outline: none; }
 .classic-tab-btn:focus-visible { outline: 2px solid var(--accent-active); outline-offset: -2px; border-radius: 3px; }
 .classic-tab-btn.active {
-  color: var(--accent-active);
-  border-bottom-color: var(--accent-active);
-  font-weight: 600;
+  color: #1D4ED8;
+  border-bottom: 2px solid #2563EB;
+}
+[data-theme="dark"] .classic-tab-btn.active {
+  color: #93C5FD;
+  border-bottom: 2px solid #2563EB;
 }
 .classic-tabs-right {
   margin-left: auto;
@@ -1118,6 +1123,16 @@ body {
   border: 0;
   border-radius: 0;
   border-right: 1px solid var(--border);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  background: var(--bg-elevated);
+  color: var(--ink-primary);
+}
+.classic-tabs-right .btn.active {
+  background: #2563EB;
+  color: #FFFFFF;
 }
 .classic-tabs-right .btn:last-child { border-right: 0; }
 

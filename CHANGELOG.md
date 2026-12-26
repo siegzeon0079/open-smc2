@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.10] - 2026-12-26
+
+### Changed
+- `OS5.13`: Locked Classic Tab Bar (`.classic-tabs` / `.classic-tab-btn` / `.classic-tab-btn.active`) and `.classic-tabs-right .btn` bulk view toggle in `src/open_smc2/html_dossier.py` to the canonical ISA-101.01 spec (`font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.3; padding: 8px 12px;`, active Light `#1D4ED8` / Dark `#93C5FD` with `2px solid #2563EB`, bulk toggle `12px` / `600` / `3px 8px` / active `#2563EB` on `#FFFFFF`).
+
 ## [0.5.9] - 2026-12-26
 
 ### Changed

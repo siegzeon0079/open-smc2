@@ -280,6 +280,8 @@ def test_dossier_smooth_scroll_and_theme_postmessage() -> None:
     assert "pou-explorer-name mono" not in dossier
     assert "padding: 8px 18px;" in dossier
     assert "margin-top: 2px;" in dossier
+    assert "padding: 8px 12px;" in dossier
+    assert "color: #93C5FD;" in dossier
     assert "font-size: 13px;" in dossier
     assert "color: #1D4ED8;" in dossier
     assert '[data-theme="dark"] .pou-explorer-item.active' in dossier

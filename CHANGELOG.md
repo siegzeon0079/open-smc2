@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.17] - 2026-12-26
+
+### Fixed
+- **Classic `.pou-head` → `.rung-card` Spacing (`OS5.18b`):** Zeroed margins on `[data-layout="classic"] .pou-card > .ladder-section-flat, [data-layout="classic"] .pou-card > .rung-list { margin: 0; }` in `src/open_smc2/html_dossier.py` so the only spacing between `.pou-head` and `Rung 0` (and left/right edges) is `.rung-list`'s exact `padding: 10px 12px; gap: 10px;`.
+
 ## [0.5.16] - 2026-12-26
 
 ### Changed

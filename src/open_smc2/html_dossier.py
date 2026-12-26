@@ -1450,9 +1450,9 @@ body {
   margin-left: 12px;
   margin-right: 12px;
 }
+[data-layout="classic"] .pou-card > .ladder-section-flat,
 [data-layout="classic"] .pou-card > .rung-list {
-  margin-left: 0;
-  margin-right: 0;
+  margin: 0;
 }
 [data-layout="classic"] .pou-card > :last-child {
   margin-bottom: 12px;

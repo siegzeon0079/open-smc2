@@ -44,3 +44,4 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 - [x] `OS5.16` (`v0.5.14`) — ISA-101.01 Graphical Visualizer parity (`ladder_svg.py` `MIN_LAD_WIDTH=960`, `#252B33` dark box body, `<g class="svg-hdr">` inline crop, single `Copy PNG`, verified `bundle.py` `export.zip` SVGs)
 - [x] `OS5.17` (`v0.5.15`) — Crop inline SVG `height` attr alongside `viewBox` (`data-orig-viewbox`/`data-orig-height` restore in `copySvgAsPng`), lock `.rung-list` (`10px 12px`, `gap: 10px`) and `.pou-card > :not(.pou-head)` (`12px` margins)
 - [x] `OS5.18` (`v0.5.16`) — Standardize `Copy PNG` (`12px`/`600`/`5px 10px`, removed `.btn-sm`), `.rung-header`/`.rung-title` (`13px`), and `ladder_svg.py` pin labels (`10.5px` `font-weight="500"`)
+- [x] `OS5.18b` (`v0.5.17`) — Fix doubled spacing between `.pou-head` and `.rung-card` list via `[data-layout="classic"] .pou-card > .ladder-section-flat, [data-layout="classic"] .pou-card > .rung-list { margin: 0; }`

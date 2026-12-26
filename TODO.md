@@ -36,3 +36,4 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 - [x] `OS5.9` (`v0.5.6`) — Align `.privacy-pill`, `.demo-btn` dark active text, segmented toggles, `26px` `.kpi-chip` severity pills, and ISA-101.01 typography with `docs/design_guidelines.md`
 - [x] `OS5.10` (`v0.5.7`) — Lock Classic Block Explorer (`260px minmax(0, 1fr)`) and Compact Sidebar (`220px minmax(0, 1fr)`), row spacing/dividers, and Light `#1D4ED8` / Dark `#E2E6EC` active text to match `open-awl` and `open-zap`
 - [x] `OS5.11` (`v0.5.8`) — Remove unselected `.pou-explorer-item` dividers, remove `mono` from `.pou-explorer-name`, lock hover (`#F7F8FA` / `#333C48`), active + active-hover, and scoped ISA-101 neutral-slate `.pou-explorer-item .badge` styles (`11px`, `600`, `#CBD5E1` dark)
+- [x] `OS5.12` (`v0.5.9`) — Align `.classic-dossier-header` padding (`8px 18px`), `.cdh-title` `line-height: 1.5`, and `.cdh-sub` `margin-top: 2px` to match `open-awl` and `open-zap` (`67px`)

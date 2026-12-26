@@ -1219,11 +1219,11 @@ body {
   flex-wrap: wrap;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
-  padding: 8px 16px;
+  padding: 8px 18px;
 }
 .cdh-left { display: flex; flex-direction: column; min-width: 160px; }
-.cdh-title { font-size: 20px; font-weight: 700; color: var(--ink-primary); line-height: 1.25; }
-.cdh-sub { font-size: 12px; color: var(--ink-secondary); }
+.cdh-title { font-size: 20px; font-weight: 700; color: var(--ink-primary); line-height: 1.5; }
+.cdh-sub { font-size: 12px; color: var(--ink-secondary); margin-top: 2px; }
 .cdh-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .kpi-chip {
   display: inline-flex;

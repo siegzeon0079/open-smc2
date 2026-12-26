@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.9] - 2026-12-26
+
+### Changed
+- `OS5.12`: Aligned `.classic-dossier-header` padding (`8px 18px`), `.cdh-title` `line-height: 1.5;`, and `.cdh-sub` `margin-top: 2px;` in `src/open_smc2/html_dossier.py` so the dossier header height (`67px`) matches `open-awl` and `open-zap` pixel-for-pixel.
+
 ## [0.5.8] - 2026-12-26
 
 ### Changed

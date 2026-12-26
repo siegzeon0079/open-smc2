@@ -614,21 +614,39 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   }
   .gh-link:hover { text-decoration: underline; }
   .privacy-pill {
-    background: var(--accent-info-bg);
-    color: var(--accent-info);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 2px 10px;
-    font-size: 11.5px;
-    font-weight: 500;
+    background: #E0F2FE;
+    color: #0369A1;
+    border: 1px solid #7DD3FC;
+    border-radius: 4px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: none;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  [data-theme="dark"] .privacy-pill { color: var(--ink-primary); }
+  [data-theme="dark"] .privacy-pill {
+    background: #172554;
+    color: #93C5FD;
+    border-color: #1D4ED8;
+  }
   .actions { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; flex-shrink: 0; }
   .pill-group { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
-  .pill-group .btn { border: 0; border-radius: 0; padding: 4px 9px; font-size: 12px; }
+  .pill-group .btn {
+    border: 0;
+    border-radius: 0;
+    padding: 4px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--bg-elevated);
+    color: var(--ink-primary);
+  }
+  .pill-group .btn.active,
+  [data-theme="dark"] .pill-group .btn.active {
+    background: #2563EB;
+    color: #FFFFFF;
+  }
   .btn {
     border: 1px solid var(--border);
     background: var(--bg-elevated);
@@ -642,11 +660,32 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   }
   .btn:hover { border-color: var(--accent-active); }
   .btn.active { background: var(--accent-active); color: #fff; border-color: var(--accent-active); }
-  .demo-strip .btn.active {
-    background: var(--accent-active-bg);
-    border-color: var(--accent-active);
-    color: var(--accent-active);
+  .demo-strip .btn, .demo-btn {
+    font-size: 12px;
     font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 4px;
+    background: var(--bg-elevated);
+    color: var(--ink-primary);
+    border: 1px solid var(--border);
+  }
+  .demo-strip .btn.active, .demo-btn.active {
+    background: #DBEAFE;
+    color: #1D4ED8;
+    border: 1px solid #2563EB;
+    font-weight: 600;
+  }
+  [data-theme="dark"] .demo-strip .btn.active,
+  [data-theme="dark"] .demo-btn.active {
+    background: rgba(37, 99, 235, 0.28);
+    color: #93C5FD;
+    border: 1px solid #3B82F6;
+  }
+  .export-strip .btn, .export-btn {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 9px;
+    border-radius: 4px;
   }
   .btn:disabled { opacity: 0.48; cursor: not-allowed; }
   .container { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
@@ -782,6 +821,9 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   .status { font-size: 12px; color: var(--ink-secondary); }
   footer {
     flex-shrink: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     background: var(--bg-surface);
     border-top: 1px solid var(--border);
     padding: 6px 14px;
@@ -831,18 +873,18 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   <div class="toolbar-bar">
     <div class="demo-strip">
       <span class="demo-label" id="demo-label">Instant Demos:</span>
-      <button type="button" class="btn" data-demo="demos/st_only.html" id="demo-st">ST Only</button>
-      <button type="button" class="btn" data-demo="demos/ld_only.html" id="demo-ld">LD Only</button>
-      <button type="button" class="btn active" data-demo="demos/mixed_3d.html" id="demo-mixed">Mixed + 3D</button>
+      <button type="button" class="btn demo-btn" data-demo="demos/st_only.html" id="demo-st">ST Only</button>
+      <button type="button" class="btn demo-btn" data-demo="demos/ld_only.html" id="demo-ld">LD Only</button>
+      <button type="button" class="btn demo-btn active" data-demo="demos/mixed_3d.html" id="demo-mixed">Mixed + 3D</button>
     </div>
     <div id="dropzone" role="button" tabindex="0">
       <strong id="dropzone-label">Drop a .smc2 archive here, or click to select</strong>
       <div class="dropzone-sub" id="dropzone-sub">Files stay entirely inside your browser — nothing is uploaded.</div>
     </div>
     <div class="export-strip">
-      <button type="button" class="btn" id="open-3d" hidden>3D Viewer</button>
-      <button type="button" class="btn" id="dl-html" disabled>dossier.html</button>
-      <button type="button" class="btn" id="dl-json" disabled>project.json</button>
+      <button type="button" class="btn export-btn" id="open-3d" hidden>3D Viewer</button>
+      <button type="button" class="btn export-btn" id="dl-html" disabled>dossier.html</button>
+      <button type="button" class="btn export-btn" id="dl-json" disabled>project.json</button>
       <button type="button" class="btn export-btn" id="dl-plcopen" disabled>plcopen.xml</button>
       <button type="button" class="btn export-btn" id="dl-sarif" disabled>lint.sarif</button>
       <button type="button" class="btn export-btn" id="dl-tia-zip" disabled>tia_migration.zip</button>

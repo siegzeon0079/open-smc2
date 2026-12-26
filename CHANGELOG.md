@@ -2,6 +2,14 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.6] - 2026-12-25
+
+### Changed
+- `OS5.9`: Aligned `open-smc2` 100% with the locked `docs/design_guidelines.md` ISA-101.01 visual contract (matching `open-awl` `v0.6.15` and `open-zap` `v0.6.14`):
+  - Updated outer shell `.privacy-pill` (`12px`, `600`, `3px 10px`, `border-radius: 4px`, Light `#E0F2FE`/`#0369A1`/`#7DD3FC`, Dark `#172554`/`#93C5FD`/`#1D4ED8`), `.pill-group` segmented toggles (`font-weight: 600`, solid `#2563EB`/`#FFFFFF` active in Light & Dark), `.demo-btn` (`#DBEAFE`/`#1D4ED8`/`#2563EB` Light active, `rgba(37, 99, 235, 0.28)`/`#93C5FD`/`#3B82F6` Dark active), `.export-btn` (`12px`/`500`/`4px 9px`), and `footer` overflow clipping (`max-width: 100%; overflow: hidden; text-overflow: ellipsis;`) (`scripts/build_pages.py`).
+  - Applied the ISA-101.01 desktop typography scale (`14px` body, `13px` nav/table/code, `16px` KPI/`h2`, `20px` `h1`) and uniform `26px` `.kpi-chip` Light/Dark severity indicator pills (Dark `#FCA5A5`, `#FCD34D`, `#93C5FD`) in `src/open_smc2/html_dossier.py`.
+  - Added canonical parity assertions in `tests/test_html_and_cli.py`.
+
 ## [0.5.5] - 2026-12-25
 
 ### Changed

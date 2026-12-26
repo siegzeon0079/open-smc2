@@ -143,6 +143,19 @@ def test_build_pages_script_smoke(tmp_path: Path) -> None:
     assert "--accent-active: #2563EB;" in index_text
     assert 'data-layout-btn="classic"' in index_text
     assert 'data-layout-btn="compact"' in index_text
+    # Canonical OS5.9 privacy pill, demo active dark text, and segmented toggle assertions
+    assert "border: 1px solid #7DD3FC;" in index_text
+    assert "background: #172554;" in index_text
+    assert "color: #93C5FD;" in index_text
+    assert "border-radius: 4px;" in index_text
+    assert "font-size: 12px;" in index_text
+    assert "background: rgba(37, 99, 235, 0.28);" in index_text
+    assert "border: 1px solid #3B82F6;" in index_text
+    assert "background: #2563EB;" in index_text
+    assert "color: #FFFFFF;" in index_text
+    assert "max-width: 100%;" in index_text
+    assert "overflow: hidden;" in index_text
+    assert "text-overflow: ellipsis;" in index_text
 
 
 class _PagesHTMLParser(HTMLParser):
@@ -248,6 +261,12 @@ def test_dossier_smooth_scroll_and_theme_postmessage() -> None:
     assert 'data-layout="classic"' in dossier
     assert "--bg-canvas: #ECEEF2;" in dossier
     assert "--accent-active: #2563EB;" in dossier
+    assert "height: 26px;" in dossier
+    assert "color: #FCA5A5;" in dossier
+    assert "color: #FCD34D;" in dossier
+    assert "color: #93C5FD;" in dossier
+    assert "font-size: 14px;" in dossier
+    assert "line-height: 1.5;" in dossier
     assert 'class="classic-dossier-header"' in dossier
     assert 'class="classic-tabs"' in dossier
     assert 'class="pou-explorer"' in dossier

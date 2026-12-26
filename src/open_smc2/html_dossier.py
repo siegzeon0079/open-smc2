@@ -1144,23 +1144,57 @@ body {
   text-align: left;
   border: 0;
   border-left: 3px solid transparent;
-  border-bottom: 1px solid var(--border);
   background: transparent;
   color: var(--ink-primary);
   padding: 7px 10px;
   cursor: pointer;
+  font-family: inherit;
   font-size: 13px;
+  font-weight: 400;
 }
-.pou-explorer-item:last-child { border-bottom: 0; }
-.pou-explorer-item:hover { background: var(--bg-surface); }
-.pou-explorer-item.active {
-  background: var(--accent-active-bg);
-  border-left-color: var(--accent-active);
+.pou-explorer-item:hover { background: #F7F8FA; }
+[data-theme="dark"] .pou-explorer-item:hover { background: #333C48; }
+.pou-explorer-item.active,
+.pou-explorer-item.active:hover {
+  background: #DBEAFE;
+  border-left: 3px solid #2563EB;
   color: #1D4ED8;
   font-weight: 600;
 }
-[data-theme="dark"] .pou-explorer-item.active {
+[data-theme="dark"] .pou-explorer-item.active,
+[data-theme="dark"] .pou-explorer-item.active:hover {
+  background: rgba(37, 99, 235, 0.24);
+  border-left: 3px solid #2563EB;
   color: #E2E6EC;
+}
+.pou-explorer-item .badge {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #F7F8FA;
+  color: #525D6B;
+  border: 1px solid #CFD5DE;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pou-explorer-item.active .badge {
+  background: #FFFFFF;
+  color: #1D4ED8;
+  border-color: #93C5FD;
+}
+[data-theme="dark"] .pou-explorer-item .badge {
+  background: #252B33;
+  color: #CBD5E1;
+  border-color: #38414D;
+}
+[data-theme="dark"] .pou-explorer-item.active .badge {
+  background: rgba(37, 99, 235, 0.18);
+  color: #E2E6EC;
+  border-color: #3B82F6;
 }
 .pou-explorer-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -1920,7 +1954,7 @@ def render_html_dossier(
         lang_badge_cls = "badge-info" if p.language == "LAD" else ("badge-accent" if p.language == "ST" else "badge-muted")
         pou_explorer_items.append(
             f'<button type="button" class="pou-explorer-item{" active" if idx == 0 else ""}" data-pou-idx="{idx}">'
-            f'<span class="pou-explorer-name mono">{_esc(p.name)}</span>'
+            f'<span class="pou-explorer-name">{_esc(p.name)}</span>'
             f'<span class="badge {lang_badge_cls}">{_esc(p.language)}</span>'
             "</button>"
         )

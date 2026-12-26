@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.8] - 2026-12-26
+
+### Changed
+- `OS5.11`: Locked Block Explorer rows, hover, active, font, and identifier badges in `src/open_smc2/html_dossier.py` to match `open-awl` `v0.6.18` and `open-zap` `v0.6.19` pixel-for-pixel: removed `.pou-explorer-item` `border-bottom` dividers and `:last-child` rule, removed `mono` from `.pou-explorer-name`, locked `font-family: inherit; font-weight: 400;`, added Light `#F7F8FA` / Dark `#333C48` hover and active+hover states, and added scoped ISA-101 neutral-slate `.pou-explorer-item .badge` styles (`11px`, `600`, `#CBD5E1` dark).
+
 ## [0.5.7] - 2026-12-26
 
 ### Changed

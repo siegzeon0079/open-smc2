@@ -270,7 +270,14 @@ def test_dossier_smooth_scroll_and_theme_postmessage() -> None:
     # OS5.10 canonical Classic Block Explorer and Compact Sidebar parity
     assert "grid-template-columns: 260px minmax(0, 1fr);" in dossier
     assert "grid-template-columns: 220px minmax(0, 1fr);" in dossier
-    assert ".pou-explorer-item:last-child { border-bottom: 0; }" in dossier
+    assert ".pou-explorer-item:last-child" not in dossier
+    _pei_start = dossier.index(".pou-explorer-item {")
+    _pei_block = dossier[_pei_start:dossier.index("}", _pei_start)]
+    assert "border-bottom" not in _pei_block
+    assert '[data-theme="dark"] .pou-explorer-item:hover { background: #333C48; }' in dossier
+    assert ".pou-explorer-item .badge {" in dossier
+    assert "color: #CBD5E1;" in dossier
+    assert "pou-explorer-name mono" not in dossier
     assert "font-size: 13px;" in dossier
     assert "color: #1D4ED8;" in dossier
     assert '[data-theme="dark"] .pou-explorer-item.active' in dossier

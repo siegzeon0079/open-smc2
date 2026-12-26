@@ -120,6 +120,7 @@ I18N: dict[str, dict[str, str]] = {
         "view_all_st": "All ST",
         "copy_svg": "Copy SVG",
         "download_svg": "Download SVG",
+        "copy_png": "Copy PNG",
         "copied": "Copied",
         "copy_st": "Copy",
         "download_st": "Download .st",
@@ -285,6 +286,7 @@ I18N: dict[str, dict[str, str]] = {
         "view_all_st": "Todo ST",
         "copy_svg": "Copiar SVG",
         "download_svg": "Descargar SVG",
+        "copy_png": "Copiar PNG",
         "copied": "Copiado",
         "copy_st": "Copiar",
         "download_st": "Descargar .st",
@@ -481,8 +483,7 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
                     '<div class="rung-header">'
                     f'<span class="rung-title"><strong>{_esc(t.get("rung_label", "Rung"))} {rung.number}</strong>{comment_sep}</span>'
                     '<div class="rung-actions">'
-                    f'<button type="button" class="btn btn-sm" data-copy-svg data-copied-label="{copied_lbl}">{_esc(t.get("copy_svg", "Copy SVG"))}</button>'
-                    f'<button type="button" class="btn btn-sm btn-primary" data-dl-svg="{svg_fname}">{_esc(t.get("download_svg", "Download SVG"))}</button>'
+                    f'<button type="button" class="btn btn-sm" data-copy-png="{svg_fname.replace(".svg", ".png")}" data-copied-label="{copied_lbl}">{_esc(t.get("copy_png", "Copy PNG"))}</button>'
                     "</div>"
                     "</div>"
                     f'<div class="rung-svg-wrap rung-body" data-view="lad">{lad_svg}</div>'
@@ -835,6 +836,7 @@ _CSS = """
   --accent-warn-bg: rgba(217, 119, 6, 0.22);
   --accent-info: #0369A1;
   --accent-info-bg: rgba(3, 105, 161, 0.24);
+  --svg-bg: #2D3540;
   --svg-hdr-bg: #252B33;
   --svg-hdr-line: #38414D;
   --svg-hdr-title: #E2E6EC;
@@ -842,9 +844,13 @@ _CSS = """
   --svg-rail: #CBD5E1;
   --svg-sym: #E2E6EC;
   --svg-sym-accent: #60A5FA;
-  --svg-box: #2D3540;
+  --svg-var-lbl: #E2E6EC;
+  --svg-pin-lbl: #98A2B3;
+  --svg-inst-lbl: #93C5FD;
+  --svg-box: #252B33;
   --svg-box-stroke: #98A2B3;
   --svg-box-hdr: #333C48;
+  --svg-box-title: #E2E6EC;
 
   /* Compatibility aliases */
   --bg: var(--bg-canvas);
@@ -1056,8 +1062,9 @@ body {
 .rung-title { font-size: 12.5px; color: var(--ink-primary); }
 .rung-comment { font-size: 12px; color: var(--ink-secondary); font-weight: 400; }
 .rung-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.rung-svg-wrap, .rung-body { padding: 12px; overflow-x: auto; background: var(--bg-surface); }
-.ladder-svg { max-width: 100%; height: auto; display: block; border: 1px solid var(--border); border-radius: 3px; }
+.rung-svg-wrap, .rung-body { padding: 8px 10px; overflow-x: auto; background: var(--bg-elevated); }
+.rung-svg-wrap svg .svg-hdr, .rung-body svg .svg-hdr { display: none; }
+.ladder-svg { max-width: 100%; height: auto; display: block; border: 0; border-radius: 3px; }
 .rung-body svg.ladder-lad, .rung-svg-wrap svg.ladder-lad { display: block; width: 100%; height: auto; }
 .rung-body svg.ladder-lad.wide-svg, .rung-svg-wrap svg.ladder-lad.wide-svg { display: block; width: auto; min-width: 100%; max-width: none; height: auto; }
 .rung-body svg.ladder-fbd, .rung-svg-wrap svg.ladder-fbd { display: block; max-width: 100%; height: auto; }
@@ -1797,6 +1804,94 @@ _JS = """
     return '';
   }
 
+  function copySvgAsPng(svgEl, btn, filename) {
+    if (!svgEl) return;
+    var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    var bgFill = isDark ? '#2D3540' : '#FFFFFF';
+    var rootStyle = getComputedStyle(document.documentElement);
+    var cloned = svgEl.cloneNode(true);
+    cloned.querySelectorAll('.svg-hdr').forEach(function(g) { g.removeAttribute('style'); });
+    var vb = (cloned.getAttribute('data-orig-viewbox') || cloned.getAttribute('viewBox') || '').split(/\\s+/).map(Number);
+    if (vb.length === 4) cloned.setAttribute('viewBox', vb.join(' '));
+    var w = Number(cloned.getAttribute('width')) || (vb.length === 4 ? vb[2] : 960);
+    var h = Number(cloned.getAttribute('height')) || (vb.length === 4 ? vb[3] : 200);
+    cloned.setAttribute('width', String(w));
+    cloned.setAttribute('height', String(h));
+    var serialized = new XMLSerializer().serializeToString(cloned).replace(/var\\((--[a-z-]+)\\s*,\\s*([^)]+)\\)/g, function(_, name, fb) {
+      var val = rootStyle.getPropertyValue(name).trim();
+      return val || fb.trim();
+    });
+    var blob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var img = new Image();
+    img.onload = function() {
+      var scale = 2;
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(w * scale);
+      canvas.height = Math.ceil(h * scale);
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = bgFill;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.scale(scale, scale);
+      ctx.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      canvas.toBlob(function(pngBlob) {
+        if (!pngBlob) return;
+        if (navigator.clipboard && window.ClipboardItem) {
+          navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]).then(function() {
+            var old = btn.textContent;
+            btn.textContent = btn.getAttribute('data-copied-label') || 'Copied';
+            setTimeout(function() { btn.textContent = old; }, 1200);
+          }).catch(function() {
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(pngBlob);
+            a.download = filename || 'diagram.png';
+            a.click();
+            setTimeout(function() { URL.revokeObjectURL(a.href); }, 1500);
+          });
+        } else {
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(pngBlob);
+          a.download = filename || 'diagram.png';
+          a.click();
+          setTimeout(function() { URL.revokeObjectURL(a.href); }, 1500);
+        }
+      }, 'image/png');
+    };
+    img.onerror = function() { URL.revokeObjectURL(url); };
+    img.src = url;
+  }
+
+  document.querySelectorAll('.rung-svg-wrap svg').forEach(function(svg) {
+    if (!svg.querySelector('.svg-hdr')) return;
+    var origVb = svg.getAttribute('viewBox') || '';
+    svg.setAttribute('data-orig-viewbox', origVb);
+    var vb = origVb.split(/\\s+/).map(Number);
+    if (vb.length === 4 && vb[1] === 0 && vb[3] > 60) {
+      svg.setAttribute('viewBox', '0 44 ' + vb[2] + ' ' + (vb[3] - 44));
+    }
+  });
+
+  document.querySelectorAll('[data-copy-png]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var card = btn.closest('.rung-card');
+      if (!card) return;
+      var wraps = card.querySelectorAll('.rung-svg-wrap');
+      for (var i = 0; i < wraps.length; i++) {
+        if (wraps[i].style.display !== 'none') {
+          var svg = wraps[i].querySelector('svg');
+          if (svg) { copySvgAsPng(svg, btn, btn.getAttribute('data-copy-png') || 'rung.png'); return; }
+        }
+      }
+    });
+  });
+  document.querySelectorAll('[data-copy-hmi-png]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var card = btn.closest('.hmi-screen-card');
+      var svg = card ? card.querySelector('.hmi-svg-wrap svg') : null;
+      if (svg) copySvgAsPng(svg, btn, btn.getAttribute('data-copy-hmi-png') || 'screen.png');
+    });
+  });
   document.querySelectorAll('[data-copy-svg]').forEach(function(btn) {
     btn.addEventListener('click', function() {
       var txt = visibleRungSvgText(btn);
@@ -2123,8 +2218,7 @@ def render_html_dossier(
                     '<div class="hmi-screen-meta">'
                     f'<span class="badge badge-info mono">{w_int} &times; {h_int}</span>'
                     f'<span class="badge badge-muted">{len(scr.controls)} {_esc(t.get("hmi_controls", "controls"))}</span>'
-                    f'<button type="button" class="btn btn-sm" data-copy-hmi-svg data-copied-label="{copied_lbl}">{_esc(t.get("copy_svg", "Copy SVG"))}</button>'
-                    f'<button type="button" class="btn btn-sm btn-primary" data-dl-hmi-svg="{hmi_svg_fname}">{_esc(t.get("download_svg", "Download SVG"))}</button>'
+                    f'<button type="button" class="btn btn-sm" data-copy-hmi-png="{hmi_svg_fname.replace(".svg", ".png")}" data-copied-label="{copied_lbl}">{_esc(t.get("copy_png", "Copy PNG"))}</button>'
                     "</div>"
                     "</div>"
                     f'<div class="hmi-svg-wrap">{svg_html}</div>'

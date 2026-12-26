@@ -6,11 +6,11 @@ import html
 
 from .ladder_ast import LadderNode, LadderRung
 
-MIN_LAD_WIDTH = 760
+MIN_LAD_WIDTH = 960
 _CELL_W = 112
-_CELL_H = 68
+_CELL_H = 56
 _PAD_X = 28
-_PAD_Y = 18
+_PAD_Y = 14
 _COIL_MARGIN = 48
 _SVG_HEADER_H = 44
 _SVG_MARGIN_X = 20
@@ -38,20 +38,22 @@ def _svg_banner_parts(width: int, rung: LadderRung, mode_badge: str) -> list[str
     badge_w = max(40, int(len(mode_badge) * 7.5 + 16))
     badge_x = max(_SVG_MARGIN_X, width - _SVG_MARGIN_X - badge_w)
     return [
+        '<g class="svg-hdr">',
         f'<rect x="0" y="0" width="{width}" height="{_SVG_HEADER_H}" fill="{_HDR_BG}"/>',
         f'<line x1="0" y1="{_SVG_HEADER_H}" x2="{width}" y2="{_SVG_HEADER_H}" stroke="{_HDR_LINE}" stroke-width="1"/>',
         (
             f'<text x="{_SVG_MARGIN_X}" y="27" '
-            'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+            'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
             f'font-size="13" font-weight="700" fill="{_HDR_TITLE}">{_esc(title)}</text>'
         ),
         f'<rect x="{badge_x}" y="12" width="{badge_w}" height="20" rx="3" fill="{_BADGE_BG}"/>',
         (
             f'<text x="{badge_x + badge_w / 2:.1f}" y="26" text-anchor="middle" '
-            'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+            'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
             'font-size="10" font-weight="700" fill="#FFFFFF">'
             f"{_esc(mode_badge)}</text>"
         ),
+        '</g>',
     ]
 
 
@@ -120,9 +122,9 @@ def _render_lad_svg(rung: LadderRung) -> str:
         f'<rect x="0" y="0" width="{width}" height="{height}" fill="{_CANVAS_BG}" rx="2"/>',
         *_svg_banner_parts(width, rung, "LAD"),
         (f'<line x1="{left_rail_x}" y1="{body_y0 + 12}" x2="{left_rail_x}" y2="{height - 12}" '
-        f'stroke="{_RAIL_COLOR}" stroke-width="3"/>'),
+        f'stroke="{_RAIL_COLOR}" stroke-width="2.5"/>'),
         (f'<line x1="{right_rail_x}" y1="{body_y0 + 12}" x2="{right_rail_x}" y2="{height - 12}" '
-        f'stroke="{_RAIL_COLOR}" stroke-width="3"/>'),
+        f'stroke="{_RAIL_COLOR}" stroke-width="2.5"/>'),
     ]
 
     # Parallel branch rails (VLs)
@@ -177,13 +179,13 @@ def _render_lad_svg(rung: LadderRung) -> str:
                 edge_tag = "P" if node.rising_edge else "N"
                 parts.append(
                     f'<text x="{cx}" y="{cy + 4}" text-anchor="middle" '
-                    'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                    'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
                     f'font-size="12" font-weight="700" fill="{_ACCENT_COLOR}">{edge_tag}</text>'
                 )
             parts.append(
                 f'<text x="{cx}" y="{cy - 16}" text-anchor="middle" '
-                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
-                f'font-size="11" font-weight="600" fill="{_INK_COLOR}">{label}</text>'
+                'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
+                f'font-size="11.5" font-weight="600" fill="{_INK_COLOR}">{label}</text>'
             )
         elif node.kind == "coil":
             mod = _coil_modifier(node)
@@ -207,13 +209,13 @@ def _render_lad_svg(rung: LadderRung) -> str:
             if mod:
                 parts.append(
                     f'<text x="{cx}" y="{cy + 4}" text-anchor="middle" '
-                    'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                    'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
                     f'font-size="12" font-weight="700" fill="{_ACCENT_COLOR}">{_esc(mod)}</text>'
                 )
             parts.append(
                 f'<text x="{cx}" y="{cy - 16}" text-anchor="middle" '
-                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
-                f'font-size="11" font-weight="600" fill="{_INK_COLOR}">{label}</text>'
+                'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
+                f'font-size="11.5" font-weight="600" fill="{_INK_COLOR}">{label}</text>'
             )
         elif node.kind in ("fn", "fb"):
             in_labels, out_labels = _normalize_en_eno_pins(node)
@@ -229,7 +231,7 @@ def _render_lad_svg(rung: LadderRung) -> str:
             if node.kind == "fb" and node.var and node.var != node.name:
                 parts.append(
                     f'<text x="{cx}" y="{by - 5}" text-anchor="middle" '
-                    'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                    'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
                     f'font-size="10.5" font-weight="600" fill="{_INK_COLOR}">{_esc(node.var)}</text>'
                 )
             parts.append(
@@ -246,22 +248,22 @@ def _render_lad_svg(rung: LadderRung) -> str:
             )
             parts.append(
                 f'<text x="{cx}" y="{by + 14}" text-anchor="middle" '
-                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
-                f'font-size="10.5" font-weight="700" fill="{_INK_COLOR}">{title}</text>'
+                'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
+                f'font-size="11.5" font-weight="700" fill="{_INK_COLOR}">{title}</text>'
             )
             for idx, pin_lbl in enumerate(in_labels):
                 py = by + hdr_h + 13 + idx * pin_step
                 parts.append(
                     f'<text x="{bx + 5}" y="{py}" '
-                    'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
-                    f'font-size="10" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
+                    'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
+                    f'font-size="10.5" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
                 )
             for idx, pin_lbl in enumerate(out_labels):
                 py = by + hdr_h + 13 + idx * pin_step
                 parts.append(
                     f'<text x="{bx + box_w - 5}" y="{py}" text-anchor="end" '
-                    'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
-                    f'font-size="10" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
+                    'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
+                    f'font-size="10.5" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
                 )
         elif node.kind == "ist":
             code_lines = (node.code or "").splitlines()[:6] or ["/* ST */"]
@@ -275,19 +277,19 @@ def _render_lad_svg(rung: LadderRung) -> str:
             )
             parts.append(
                 f'<text x="{bx + 6}" y="{by + 14}" '
-                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
                 f'font-size="9.5" font-weight="700" fill="{_WIRE_COLOR}">INLINE ST</text>'
             )
             for idx, line in enumerate(code_lines):
                 parts.append(
                     f'<text x="{bx + 6}" y="{by + 28 + idx * 13}" '
-                    'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                    'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
                     f'font-size="9" fill="{_INK_COLOR}">{_esc(line[:20])}</text>'
                 )
         elif node.kind == "var":
             parts.append(
                 f'<text x="{cx}" y="{cy + 4}" text-anchor="middle" '
-                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
                 f'font-size="10.5" fill="{_INK_COLOR}">{_esc(node.var)}</text>'
             )
 
@@ -354,7 +356,7 @@ def _render_fbd_svg(rung: LadderRung) -> str:
             lbl = _esc(c.var or "?")
             parts.append(
                 f'<text x="{pin_x - 16}" y="{iy + 4}" text-anchor="end" '
-                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
                 f'font-size="11" font-weight="600" fill="{_INK_COLOR}">{lbl}</text>'
             )
             if c.negated:
@@ -377,7 +379,7 @@ def _render_fbd_svg(rung: LadderRung) -> str:
         )
         parts.append(
             f'<text x="{pin_x + gate_w // 2}" y="{mid_y + 5}" text-anchor="middle" '
-            'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+            'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
             f'font-size="13" font-weight="700" fill="{_INK_COLOR}">{gate_label}</text>'
         )
         cursor_x = pin_x + gate_w
@@ -387,7 +389,7 @@ def _render_fbd_svg(rung: LadderRung) -> str:
         target_x = pin_x + 28
         parts.append(
             f'<text x="{pin_x - 12}" y="{mid_y + 4}" text-anchor="end" '
-            'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+            'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
             f'font-size="11" font-weight="600" fill="{_INK_COLOR}">{lbl}</text>'
         )
         if c.negated:
@@ -409,7 +411,7 @@ def _render_fbd_svg(rung: LadderRung) -> str:
         target_x = pin_x + 28
         parts.append(
             f'<text x="{pin_x - 12}" y="{mid_y + 4}" text-anchor="end" '
-            'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+            'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
             f'font-size="10" fill="{_WIRE_COLOR}">TRUE</text>'
         )
         parts.append(
@@ -437,7 +439,7 @@ def _render_fbd_svg(rung: LadderRung) -> str:
         if blk.kind == "fb" and blk.var and blk.var != blk.name:
             parts.append(
                 f'<text x="{blk_x + blk_w // 2}" y="{blk_y - 5}" text-anchor="middle" '
-                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
                 f'font-size="10.5" font-weight="600" fill="{_INK_COLOR}">{_esc(blk.var)}</text>'
             )
         parts.append(
@@ -454,22 +456,22 @@ def _render_fbd_svg(rung: LadderRung) -> str:
         )
         parts.append(
             f'<text x="{blk_x + blk_w // 2}" y="{blk_y + 14}" text-anchor="middle" '
-            'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
-            f'font-size="10.5" font-weight="700" fill="{_INK_COLOR}">{blk_lbl}</text>'
+            'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
+            f'font-size="11.5" font-weight="700" fill="{_INK_COLOR}">{blk_lbl}</text>'
         )
         for idx, pin_lbl in enumerate(in_labels):
             py = blk_y + hdr_h + 13 + idx * pin_step
             parts.append(
                 f'<text x="{blk_x + 5}" y="{py}" '
-                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
-                f'font-size="10" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
+                'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
+                f'font-size="10.5" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
             )
         for idx, pin_lbl in enumerate(out_labels):
             py = blk_y + hdr_h + 13 + idx * pin_step
             parts.append(
                 f'<text x="{blk_x + blk_w - 5}" y="{py}" text-anchor="end" '
-                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
-                f'font-size="10" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
+                'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
+                f'font-size="10.5" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
             )
         cursor_x = blk_x + blk_w
 
@@ -503,7 +505,7 @@ def _render_fbd_svg(rung: LadderRung) -> str:
                 )
             parts.append(
                 f'<text x="{bx + coil_box_w // 2}" y="{by - 6}" text-anchor="middle" '
-                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
                 f'font-size="11" font-weight="600" fill="{_INK_COLOR}">{var_lbl}</text>'
             )
             parts.append(
@@ -512,7 +514,7 @@ def _render_fbd_svg(rung: LadderRung) -> str:
             )
             parts.append(
                 f'<text x="{bx + coil_box_w // 2}" y="{oy + 5}" text-anchor="middle" '
-                'font-family="ui-monospace, SFMono-Regular, Consolas, monospace" '
+                'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
                 f'font-size="13" font-weight="700" fill="{_INK_COLOR}">{_esc(sym)}</text>'
             )
 

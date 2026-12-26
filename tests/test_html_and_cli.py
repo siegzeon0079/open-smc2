@@ -322,7 +322,8 @@ def test_lad_svg_min_width_and_right_aligned_coil() -> None:
     root = ET.fromstring(svg)
     assert root.tag.endswith("svg")
     assert int(root.attrib["width"]) >= MIN_LAD_WIDTH
-    assert MIN_LAD_WIDTH == 760
+    assert MIN_LAD_WIDTH == 960
+    assert '<g class="svg-hdr">' in svg
     assert "MotorOut" in svg
 
 
@@ -380,8 +381,11 @@ def test_dossier_os45_visual_parity_controls() -> None:
     sample_html = render_html_dossier(_sample_nj301_project(), lang="en")
     assert 'class="st-kw"' in sample_html
 
-    for needle in ("Todo LAD", "Todo FBD", "Copiar SVG", "Descargar SVG"):
+    for needle in ("Todo LAD", "Todo FBD", "Copiar PNG"):
         assert needle in es_html, f"Missing {needle!r} in ES dossier"
+    assert "Copy PNG" in en_html
+    assert "--svg-box: #252B33;" in en_html
+    assert "function copySvgAsPng(" in en_html
 
 
 def test_dossier_lint_tab_and_kpi_pills_en_es() -> None:

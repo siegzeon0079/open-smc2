@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.14] - 2026-12-26
+
+### Changed
+- **ISA-101.01 Graphical Visualizer Parity (`OS5.16`):** Updated `ladder_svg.py` (`MIN_LAD_WIDTH = 960`, `_CELL_H = 56`, `_PAD_Y = 14`, `2.5px` rails, `11.5px` operand/title, `10.5px` pin, unified monospace stack, `<g class="svg-hdr">`), standardized dark `--svg-box: #252B33` / `--svg-bg: #2D3540`, removed inner SVG border, unified `.rung-svg-wrap` padding to `8px 10px` on `var(--bg-elevated)`, cropped duplicate `.svg-hdr` banner inline via `viewBox` (keeping `<g class="svg-hdr">` intact in exported SVGs and `bundle.py` `export.zip`), and replaced per-card `Copy SVG` + `Download SVG` with single `2×` HiDPI `Copy PNG` (`copySvgAsPng()`).
+
 ## [0.5.13] - 2026-12-26
 
 ### Changed

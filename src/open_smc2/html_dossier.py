@@ -1047,7 +1047,7 @@ body {
 .footer-disclaimer { font-size: 11px; color: var(--ink-secondary); margin-top: 4px; opacity: 0.9; }
 .btn-sm { padding: 2px 8px; font-size: 11px; }
 .ladder-toolbar { display: flex; gap: 6px; margin: 8px 0; }
-.rung-list { display: flex; flex-direction: column; gap: 10px; }
+.rung-list { display: flex; flex-direction: column; padding: 10px 12px; gap: 10px; }
 .rung-card { border: 1px solid var(--border); border-radius: 5px; background: var(--bg-elevated); padding: 0; overflow: hidden; }
 .rung-header {
   display: flex;
@@ -1436,11 +1436,15 @@ body {
   border-bottom: 1px solid var(--border);
 }
 [data-layout="classic"] .pou-card > :not(.pou-head) {
-  margin-left: 14px;
-  margin-right: 14px;
+  margin-left: 12px;
+  margin-right: 12px;
+}
+[data-layout="classic"] .pou-card > .rung-list {
+  margin-left: 0;
+  margin-right: 0;
 }
 [data-layout="classic"] .pou-card > :last-child {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 [data-layout="classic"] .pou-card {
   display: none;
@@ -1813,8 +1817,10 @@ _JS = """
     cloned.querySelectorAll('.svg-hdr').forEach(function(g) { g.removeAttribute('style'); });
     var vb = (cloned.getAttribute('data-orig-viewbox') || cloned.getAttribute('viewBox') || '').split(/\\s+/).map(Number);
     if (vb.length === 4) cloned.setAttribute('viewBox', vb.join(' '));
+    var origH = cloned.getAttribute('data-orig-height');
+    if (origH) cloned.setAttribute('height', origH);
     var w = Number(cloned.getAttribute('width')) || (vb.length === 4 ? vb[2] : 960);
-    var h = Number(cloned.getAttribute('height')) || (vb.length === 4 ? vb[3] : 200);
+    var h = Number(origH || cloned.getAttribute('height')) || (vb.length === 4 ? vb[3] : 200);
     cloned.setAttribute('width', String(w));
     cloned.setAttribute('height', String(h));
     var serialized = new XMLSerializer().serializeToString(cloned).replace(/var\\((--[a-z-]+)\\s*,\\s*([^)]+)\\)/g, function(_, name, fb) {
@@ -1865,10 +1871,14 @@ _JS = """
   document.querySelectorAll('.rung-svg-wrap svg').forEach(function(svg) {
     if (!svg.querySelector('.svg-hdr')) return;
     var origVb = svg.getAttribute('viewBox') || '';
-    svg.setAttribute('data-orig-viewbox', origVb);
     var vb = origVb.split(/\\s+/).map(Number);
     if (vb.length === 4 && vb[1] === 0 && vb[3] > 60) {
-      svg.setAttribute('viewBox', '0 44 ' + vb[2] + ' ' + (vb[3] - 44));
+      var origH = svg.getAttribute('height') || String(vb[3]);
+      svg.setAttribute('data-orig-viewbox', origVb);
+      svg.setAttribute('data-orig-height', origH);
+      var croppedH = String(vb[3] - 44);
+      svg.setAttribute('viewBox', '0 44 ' + vb[2] + ' ' + croppedH);
+      svg.setAttribute('height', croppedH);
     }
   });
 

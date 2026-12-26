@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.15] - 2026-12-26
+
+### Fixed
+- **SVG Viewport Cropping & Outer Card Padding (`OS5.17`):** Updated inline `.rung-svg-wrap svg` cropping to update `height` alongside `viewBox` (`data-orig-viewbox` and `data-orig-height` saved and restored in `copySvgAsPng()`); locked `.rung-list` to `padding: 10px 12px; gap: 10px;` (zeroing horizontal margins on `.pou-card > .rung-list` to prevent double gutters) and aligned `.pou-card > :not(.pou-head)` horizontal/bottom margins to `12px`.
+
 ## [0.5.14] - 2026-12-26
 
 ### Changed

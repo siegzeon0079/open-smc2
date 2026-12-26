@@ -2,6 +2,12 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.9.1] - 2026-12-26
+
+### Fixed
+- **Pre-1.0 Stabilization & CLI/Metadata Parity:** Verified `ruff check src tests` at 0 errors, added `-V` alias for `--version` in `cli.py`, and added `"Development Status :: 4 - Beta"` classifiers in `pyproject.toml`.
+- **README Refresh:** Removed stale `## v0.5.3 features` heading and `Copy SVG` / `Download SVG` references; updated feature summary to reflect `v0.9.x` capabilities.
+
 ## [0.9.0] - 2026-12-26
 
 ### Changed

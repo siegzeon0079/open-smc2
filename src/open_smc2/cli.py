@@ -30,6 +30,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Clean-room offline inspector for Omron Sysmac Studio (.smc2) projects.",
     )
     parser.add_argument(
+        "-V",
         "--version",
         action="store_true",
         help="Print version and exit.",

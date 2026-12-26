@@ -2,6 +2,14 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.11.2] - 2026-12-26
+
+### Fixed
+- **FBD Output Coil Horizontal & Vertical Clearance (`src/open_smc2/ladder_svg.py`):**
+  - Computed `max_coil_half_px` before `out_x` and expanded `out_gap = max(28, round(max_coil_half_px - coil_box_w / 2.0 + 16))` when a gate or FB/function box precedes output coils so long centered coil labels never extend leftward over `ENO` or gate boxes.
+  - Enforced `coil_step = max(56, coil_box_h + 26)` for stacked FBD coils.
+- Added regression test `test_fbd_stacked_long_coils_clear_fb_box_and_each_other` in `tests/test_ladder.py`.
+
 ## [0.11.1] - 2026-12-26
 
 ### Fixed

@@ -374,7 +374,7 @@ def _render_fbd_svg(rung: LadderRung) -> str:
 
     coil_box_w = 54
     coil_box_h = 30
-    coil_step = 56
+    coil_step = max(56, coil_box_h + 26)
     block_extra = max(
         (
             max(len(_normalize_en_eno_pins(b)[0]), len(_normalize_en_eno_pins(b)[1]), 1) * 15
@@ -523,7 +523,9 @@ def _render_fbd_svg(rung: LadderRung) -> str:
             )
         cursor_x = blk_x + blk_w
 
-    out_x = cursor_x + (0 if (not need_gate and not blocks) else 28)
+    max_coil_half_px = max((len(c.var or "?") * _LABEL_CHAR_W / 2.0 for c in coils), default=0.0)
+    out_gap = max(28, round(max_coil_half_px - coil_box_w / 2.0 + 16)) if (need_gate or blocks) else 0
+    out_x = cursor_x + out_gap
     if coils:
         for idx, coil in enumerate(coils):
             oy = mid_y if len(coils) == 1 else (body_y0 + top_pad + coil_box_h // 2 + idx * coil_step)
@@ -566,7 +568,6 @@ def _render_fbd_svg(rung: LadderRung) -> str:
                 f'font-size="13" font-weight="700" fill="{_INK_COLOR}">{_esc(sym)}</text>'
             )
 
-    max_coil_half_px = max((len(c.var or "?") * _LABEL_CHAR_W / 2.0 for c in coils), default=0.0)
     right_pad = max(48, round(max_coil_half_px + 16))
     width = max(MIN_LAD_WIDTH, out_x + coil_box_w + right_pad)
     header = [

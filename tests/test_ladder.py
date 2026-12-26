@@ -252,3 +252,55 @@ def test_long_fb_pins_and_coil_label_dynamic_widths() -> None:
         coil_half = len(coil_el.text) * 7.2 / 2.0
         assert coil_cx - coil_half >= 0
         assert coil_cx + coil_half <= vb_w
+
+
+def test_fbd_stacked_long_coils_clear_fb_box_and_each_other() -> None:
+    import xml.etree.ElementTree as ET
+
+    from open_smc2.ladder_ast import LadderNode, LadderPin, LadderRung
+
+    rung = LadderRung(
+        number=2,
+        comment="Stacked long FBD coils",
+        nodes=[
+            LadderNode(kind="contact", x=0, y=0, var="CycleStartCmd"),
+            LadderNode(
+                kind="fb",
+                x=1,
+                y=0,
+                name="MC_MoveAbsolute",
+                var="AxisMove_Inst",
+                inputs=[LadderPin(arg="EN"), LadderPin(arg="Execute")],
+                outputs=[LadderPin(arg="ENO"), LadderPin(arg="Done")],
+            ),
+            LadderNode(kind="coil", x=2, y=0, var="Conveyor_Outfeed_Lift_Enable_Cmd_A"),
+            LadderNode(kind="coil", x=2, y=1, var="Conveyor_Outfeed_Lift_Enable_Cmd_B"),
+        ],
+    )
+    svg = render_rung_svg(rung, mode="fbd")
+    root = ET.fromstring(svg)
+    texts = [el for el in root.iter() if el.tag.endswith("}text") and el.text]
+
+    vb_w = float(root.attrib["viewBox"].split()[2])
+    fb_rect = next(
+        el for el in root.iter()
+        if el.tag.endswith("}rect")
+        and float(el.attrib.get("height", "0")) >= 50
+        and float(el.attrib.get("width", "0")) < vb_w
+    )
+    fb_right = float(fb_rect.attrib["x"]) + float(fb_rect.attrib["width"])
+
+    coil_a_txt = next(el for el in texts if el.text == "Conveyor_Outfeed_Lift_Enable_Cmd_A")
+    coil_b_txt = next(el for el in texts if el.text == "Conveyor_Outfeed_Lift_Enable_Cmd_B")
+    coil_half = len(coil_a_txt.text) * 7.2 / 2.0
+    coil_a_left = float(coil_a_txt.attrib["x"]) - coil_half
+    assert coil_a_left > fb_right
+
+    coil_rects = [
+        el for el in root.iter()
+        if el.tag.endswith("}rect") and float(el.attrib.get("width", "0")) == 54.0
+    ]
+    assert len(coil_rects) == 2
+    ys = sorted(float(r.attrib["y"]) for r in coil_rects)
+    assert ys[1] - ys[0] >= 30.0 + 26.0
+    assert float(coil_b_txt.attrib["y"]) > ys[0] + 30.0

@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.16] - 2026-12-26
+
+### Changed
+- **Visualizer Typography Parity (`OS5.18`):** Removed `.btn-sm` from `Copy PNG` buttons (`[data-copy-png]`, `[data-copy-hmi-png]`) and locked them to `font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1.2; padding: 5px 10px; border-radius: 4px;`; aligned `.rung-header` / `.rung-title` / `.rung-comment` to `13px`, `line-height: 1.3` (`strong` `600`, comment `400`); added `font-weight="500"` to all `10.5px` pin labels in `ladder_svg.py`.
+
 ## [0.5.15] - 2026-12-26
 
 ### Fixed

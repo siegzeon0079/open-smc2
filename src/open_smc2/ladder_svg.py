@@ -256,14 +256,14 @@ def _render_lad_svg(rung: LadderRung) -> str:
                 parts.append(
                     f'<text x="{bx + 5}" y="{py}" '
                     'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
-                    f'font-size="10.5" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
+                    f'font-size="10.5" font-weight="500" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
                 )
             for idx, pin_lbl in enumerate(out_labels):
                 py = by + hdr_h + 13 + idx * pin_step
                 parts.append(
                     f'<text x="{bx + box_w - 5}" y="{py}" text-anchor="end" '
                     'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
-                    f'font-size="10.5" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
+                    f'font-size="10.5" font-weight="500" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
                 )
         elif node.kind == "ist":
             code_lines = (node.code or "").splitlines()[:6] or ["/* ST */"]
@@ -464,14 +464,14 @@ def _render_fbd_svg(rung: LadderRung) -> str:
             parts.append(
                 f'<text x="{blk_x + 5}" y="{py}" '
                 'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
-                f'font-size="10.5" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
+                f'font-size="10.5" font-weight="500" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
             )
         for idx, pin_lbl in enumerate(out_labels):
             py = blk_y + hdr_h + 13 + idx * pin_step
             parts.append(
                 f'<text x="{blk_x + blk_w - 5}" y="{py}" text-anchor="end" '
                 'font-family="ui-monospace, &quot;Cascadia Code&quot;, &quot;JetBrains Mono&quot;, Consolas, monospace" '
-                f'font-size="10.5" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
+                f'font-size="10.5" font-weight="500" fill="{_INK_COLOR}">{_esc(pin_lbl)}</text>'
             )
         cursor_x = blk_x + blk_w
 

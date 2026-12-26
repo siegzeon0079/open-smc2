@@ -483,7 +483,7 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
                     '<div class="rung-header">'
                     f'<span class="rung-title"><strong>{_esc(t.get("rung_label", "Rung"))} {rung.number}</strong>{comment_sep}</span>'
                     '<div class="rung-actions">'
-                    f'<button type="button" class="btn btn-sm" data-copy-png="{svg_fname.replace(".svg", ".png")}" data-copied-label="{copied_lbl}">{_esc(t.get("copy_png", "Copy PNG"))}</button>'
+                    f'<button type="button" class="btn" data-copy-png="{svg_fname.replace(".svg", ".png")}" data-copied-label="{copied_lbl}">{_esc(t.get("copy_png", "Copy PNG"))}</button>'
                     "</div>"
                     "</div>"
                     f'<div class="rung-svg-wrap rung-body" data-view="lad">{lad_svg}</div>'
@@ -1058,10 +1058,21 @@ body {
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
   padding: 6px 12px;
+  font-size: 13px;
+  line-height: 1.3;
 }
-.rung-title { font-size: 12.5px; color: var(--ink-primary); }
-.rung-comment { font-size: 12px; color: var(--ink-secondary); font-weight: 400; }
+.rung-title { font-size: 13px; line-height: 1.3; color: var(--ink-primary); }
+.rung-title strong { font-weight: 600; }
+.rung-comment { font-size: 13px; color: var(--ink-secondary); font-weight: 400; }
 .rung-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+[data-copy-png], [data-copy-hmi-png] {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 5px 10px;
+  border-radius: 4px;
+}
 .rung-svg-wrap, .rung-body { padding: 8px 10px; overflow-x: auto; background: var(--bg-elevated); }
 .rung-svg-wrap svg .svg-hdr, .rung-body svg .svg-hdr { display: none; }
 .ladder-svg { max-width: 100%; height: auto; display: block; border: 0; border-radius: 3px; }
@@ -2228,7 +2239,7 @@ def render_html_dossier(
                     '<div class="hmi-screen-meta">'
                     f'<span class="badge badge-info mono">{w_int} &times; {h_int}</span>'
                     f'<span class="badge badge-muted">{len(scr.controls)} {_esc(t.get("hmi_controls", "controls"))}</span>'
-                    f'<button type="button" class="btn btn-sm" data-copy-hmi-png="{hmi_svg_fname.replace(".svg", ".png")}" data-copied-label="{copied_lbl}">{_esc(t.get("copy_png", "Copy PNG"))}</button>'
+                    f'<button type="button" class="btn" data-copy-hmi-png="{hmi_svg_fname.replace(".svg", ".png")}" data-copied-label="{copied_lbl}">{_esc(t.get("copy_png", "Copy PNG"))}</button>'
                     "</div>"
                     "</div>"
                     f'<div class="hmi-svg-wrap">{svg_html}</div>'

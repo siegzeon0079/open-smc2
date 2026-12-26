@@ -2,6 +2,12 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.8.0] - 2026-12-26
+
+### Changed
+- **ISA-101.01 Data Tables Standardization (Section 3e):** Flush data-table cards (`padding: 0`) with `8px 12px` toolbar strip, hidden redundant tab-level `<h2>` headings inside `[data-layout="classic"]` data-table tabs (`Globals`, `Data Types`, `Cross-Reference`, `Lint`, `TIA Migration`, `Hardware`, `Tasks`), standardized `<th>` (`11px` / `700` / UPPERCASE / `0.04em` / `7px 10px` / `var(--bg-surface)`) and `<td>` (`13px` / `7px 10px`, no zebra striping, `#F7F8FA`/`#333C48` row hover), `4px` radius `.lint-pill`, monospace/`tabular-nums` helpers, and `#1D4ED8`/`#93C5FD` table links.
+- Added **Section 3e — ISA-101.01 Data Tables Standard** to `docs/design_guidelines.md` and synced byte-for-byte across all 4 web repos.
+
 ## [0.7.0] - 2026-12-26
 
 ### Changed

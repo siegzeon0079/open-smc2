@@ -47,3 +47,4 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 - [x] `OS5.18b` (`v0.5.17`) — Fix doubled spacing between `.pou-head` and `.rung-card` list via `[data-layout="classic"] .pou-card > .ladder-section-flat, [data-layout="classic"] .pou-card > .rung-list { margin: 0; }`
 - [x] `OS5.19` (`v0.5.18`) — Use sharp IEC 61131-3 square corners (`rx="0"`) on FB/FN/FBD/output rectangles in `ladder_svg.py`
 - [x] **Milestone `v0.7.0`** — Aligned with `open-zap` and `open-awl` at `v0.7.0` (ISA-101.01 + IEC 61131-3 parity milestone; strict SemVer 2.0.0 adopted)
+- [x] **Milestone `v0.8.0`** — Standardized Data Tables to ISA-101.01 Section 3e (flush cards, `8px 12px` toolbar, hidden classic `<h2>` headings, `7px 10px` cells, `4px` `.lint-pill`); added Section 3e to `docs/design_guidelines.md` and synced across all 4 repos

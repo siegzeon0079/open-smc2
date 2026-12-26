@@ -779,6 +779,7 @@ def _render_tasks_table(tasks: list[TaskInfo], t: dict[str, str]) -> str:
 
 _CSS = """
 :root, [data-theme="light"] {
+  --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
   --bg-canvas: #ECEEF2;
   --bg-surface: #F7F8FA;
   --bg-elevated: #FFFFFF;
@@ -960,9 +961,24 @@ body {
 }
 .checkbox-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-secondary); cursor: pointer; }
 .table-wrap { overflow-x: auto; }
-.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.data-table th, .data-table td { border-bottom: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
-.data-table th { background: var(--bg-surface); font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-secondary); }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--bg-elevated); }
+.data-table th, .data-table td { border-bottom: 1px solid var(--border); padding: 7px 10px; text-align: left; vertical-align: top; }
+.data-table th {
+  background: var(--bg-surface);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+}
+.data-table td { font-size: 13px; font-weight: 400; }
+.data-table tbody tr:hover td { background: #F7F8FA; }
+[data-theme="dark"] .data-table tbody tr:hover td { background: #333C48; }
+.data-table td.mono, .data-table th.mono { font-family: var(--font-mono); }
+.data-table td.num, .data-table th.num { font-variant-numeric: tabular-nums; text-align: right; }
+.data-table a { color: #1D4ED8; text-decoration: none; font-weight: 600; }
+.data-table a:hover { text-decoration: underline; }
+[data-theme="dark"] .data-table a { color: #93C5FD; }
 .pou-list { display: flex; flex-direction: column; gap: 10px; }
 .pou-card { border: 1px solid var(--border); border-radius: 5px; padding: 10px 12px; background: var(--bg-surface); }
 .pou-header, .pou-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
@@ -1029,7 +1045,7 @@ body {
   background: var(--bg-surface);
   color: var(--ink-primary);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 4px;
   padding: 4px 10px;
   font-size: 12px;
   font-weight: 600;
@@ -1414,6 +1430,57 @@ body {
 }
 [data-layout="classic"] #pous > h2 { display: none; }
 [data-layout="classic"] #pous > .toolbar { display: none; }
+[data-layout="classic"] #globals > h2,
+[data-layout="classic"] #datatypes > h2,
+[data-layout="classic"] #xref > h2,
+[data-layout="classic"] #lint > h2,
+[data-layout="classic"] #tia > h2,
+[data-layout="classic"] #hardware > h2,
+[data-layout="classic"] #tasks > h2 { display: none; }
+[data-layout="classic"] #globals,
+[data-layout="classic"] #datatypes,
+[data-layout="classic"] #xref,
+[data-layout="classic"] #lint,
+[data-layout="classic"] #tasks {
+  padding: 0;
+  overflow: hidden;
+}
+[data-layout="classic"] #globals > .toolbar,
+[data-layout="classic"] #datatypes > .toolbar,
+[data-layout="classic"] #xref > .toolbar,
+[data-layout="classic"] #lint > .toolbar {
+  padding: 8px 12px;
+  margin-bottom: 0;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+}
+[data-layout="classic"] #hardware {
+  padding: 0;
+  overflow: hidden;
+}
+[data-layout="classic"] #hardware > h3 {
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+}
+[data-layout="classic"] #hardware > h3:first-of-type { border-top: 0; }
+[data-layout="classic"] #hardware > .empty-msg,
+[data-layout="classic"] #globals > .empty-msg,
+[data-layout="classic"] #datatypes > .empty-msg,
+[data-layout="classic"] #xref > .empty-msg,
+[data-layout="classic"] #lint > .empty-msg,
+[data-layout="classic"] #tasks > .empty-msg {
+  padding: 12px 14px;
+  margin: 0;
+}
+[data-layout="classic"] .section > .toolbar .btn {
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+}
 [data-layout="classic"] .pou-split {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);

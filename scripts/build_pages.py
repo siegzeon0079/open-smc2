@@ -533,6 +533,444 @@ def _build_demo_project() -> Smc2Project:
     )
 
 
+def _build_na5_hmi_recipes_demo_project() -> Smc2Project:
+    """Return a clean-room synthetic NA5 HMI & Recipes Smc2Project with lint findings."""
+    sec_valve = "\n".join(
+        [
+            json.dumps(
+                {
+                    "CLs": [
+                        {"__type": "LD", "Var": "RecipeStartPB", "X": 0, "Y": 0},
+                        {"__type": "LD", "Var": "SafetyGateOK", "X": 1, "Y": 0},
+                        {"__type": "ST", "Var": "DoseValveCmd", "X": 2, "Y": 0},
+                    ],
+                    "VLs": [],
+                    "CMT": "Primary dosing valve enable",
+                }
+            ),
+            json.dumps(
+                {
+                    "CLs": [
+                        {"__type": "LD", "Var": "ManualPurgePB", "X": 0, "Y": 0},
+                        {"__type": "ST", "Var": "DoseValveCmd", "X": 1, "Y": 0},
+                    ],
+                    "VLs": [],
+                    "CMT": "Intentional OS001 duplicate coil on DoseValveCmd",
+                }
+            ),
+        ]
+    )
+    return Smc2Project(
+        solution_name="NA5_Recipes_Demo",
+        solution_id="00000000-0000-0000-0000-000000000301",
+        controller_model="NX1P2-1140DT",
+        firmware_version="1.61",
+        features=["V102Project", "SetUnit NX1P2-1140DT Ver. 1.61", "NA5-12W101S"],
+        devices=[
+            DeviceInfo(
+                name="Controller_NX1P2",
+                entity_id="00000000-0000-0000-0000-000000000310",
+                device_type="Device",
+                subtype="NX1P2",
+            ),
+            DeviceInfo(
+                name="HMI_NA5_12W",
+                entity_id="00000000-0000-0000-0000-000000000311",
+                device_type="HMI",
+                subtype="NA5-12W101S",
+            ),
+        ],
+        programs=[
+            PouInfo(
+                name="RecipeSupervisor",
+                entity_id="00000000-0000-0000-0000-000000000320",
+                kind="Program",
+                language="ST",
+                st_source=(
+                    "// NA5 Recipe loader and batch sequencer\n"
+                    "IF RecipeLoadCmd THEN\n"
+                    "    ActiveRecipe.BatchWeight := SelectedWeight;\n"
+                    "    ActiveRecipe.MixSeconds := SelectedTime;\n"
+                    "    RecipeLoaded := TRUE;\n"
+                    "END_IF;\n"
+                    "IF RecipeStartPB AND RecipeLoaded AND SafetyGateOK THEN\n"
+                    "    BatchRunning := TRUE;\n"
+                    "ELSIF AlarmActive THEN\n"
+                    "    BatchRunning := FALSE;\n"
+                    "END_IF;\n"
+                ),
+                variables=[
+                    VariableInfo(name="RecipeLoaded", data_type="BOOL", group="VAR", initial_value="FALSE", source_format="slwd"),
+                    VariableInfo(name="DebugStepCount", data_type="INT", group="VAR", initial_value="0", comment="Intentional OS003 unused local", source_format="slwd"),
+                ],
+            ),
+            PouInfo(
+                name="DosingValveLD",
+                entity_id="00000000-0000-0000-0000-000000000321",
+                kind="Program",
+                language="LAD",
+                ladder_format="ndjson",
+                rung_count=2,
+                raw_ladder_payload=sec_valve,
+                sections=[
+                    LadderSection(
+                        name="ValveControl",
+                        entity_id="00000000-0000-0000-0000-000000000322",
+                        ladder_format="ndjson",
+                        rung_count=2,
+                        raw_payload=sec_valve,
+                    )
+                ],
+                variables=[],
+            ),
+        ],
+        function_blocks=[
+            PouInfo(
+                name="FB_AlarmLatch",
+                entity_id="00000000-0000-0000-0000-000000000330",
+                kind="FunctionBlock",
+                language="ST",
+                st_source=(
+                    "IF FaultInput THEN\n"
+                    "    LatchedOut := TRUE;\n"
+                    "ELSIF AckInput THEN\n"
+                    "    LatchedOut := FALSE;\n"
+                    "END_IF;\n"
+                ),
+                variables=[
+                    VariableInfo(name="FaultInput", data_type="BOOL", group="VAR_INPUT", source_format="slwd"),
+                    VariableInfo(name="AckInput", data_type="BOOL", group="VAR_INPUT", source_format="slwd"),
+                    VariableInfo(name="LatchedOut", data_type="BOOL", group="VAR_OUTPUT", source_format="slwd"),
+                ],
+            )
+        ],
+        functions=[],
+        global_variables=[
+            VariableInfo(name="RecipeStartPB", data_type="BOOL", group="VAR_GLOBAL", address="%I0.0", comment="HMI recipe start command", source_format="slwd"),
+            VariableInfo(name="ManualPurgePB", data_type="BOOL", group="VAR_GLOBAL", address="%I0.1", comment="Manual purge pushbutton", source_format="slwd"),
+            VariableInfo(name="SafetyGateOK", data_type="BOOL", group="VAR_GLOBAL", address="%I0.2", comment="Safety interlock healthy", source_format="slwd"),
+            VariableInfo(name="RecipeLoadCmd", data_type="BOOL", group="VAR_GLOBAL", comment="Load selected NA5 recipe", source_format="slwd"),
+            VariableInfo(name="SelectedWeight", data_type="REAL", group="VAR_GLOBAL", initial_value="125.0", comment="Target weight (kg)", source_format="slwd"),
+            VariableInfo(name="SelectedTime", data_type="INT", group="VAR_GLOBAL", initial_value="60", comment="Mix duration (s)", source_format="slwd"),
+            VariableInfo(name="DoseValveCmd", data_type="BOOL", group="VAR_GLOBAL", address="%Q0.0", comment="Dosing valve solenoid", source_format="slwd"),
+            VariableInfo(name="BatchRunning", data_type="BOOL", group="VAR_GLOBAL", address="%Q0.1", comment="Batch active indicator", source_format="slwd"),
+            VariableInfo(name="AlarmActive", data_type="BOOL", group="VAR_GLOBAL", comment="Active plant alarm summary", source_format="slwd"),
+            VariableInfo(name="ActiveRecipe", data_type="RecipeRecord", group="VAR_GLOBAL", comment="Active batch recipe UDT", source_format="slwd"),
+            VariableInfo(name="SpareInterlock", data_type="BOOL", group="VAR_GLOBAL", comment="Intentional OS002 unused global", source_format="slwd"),
+        ],
+        data_types=[
+            DataTypeInfo(
+                name="RecipeRecord",
+                base_type="STRUCT",
+                is_controller_defined=False,
+                comment="Operator batch recipe structure",
+                members=[
+                    DataTypeInfo(name="BatchWeight", base_type="REAL", initial_value="125.0"),
+                    DataTypeInfo(name="MixSeconds", base_type="INT", initial_value="60"),
+                    DataTypeInfo(name="TempTarget", base_type="REAL", initial_value="72.5"),
+                ],
+            ),
+            DataTypeInfo(
+                name="AlarmSummary",
+                base_type="STRUCT",
+                is_controller_defined=False,
+                comment="HMI alarm status flags",
+                members=[
+                    DataTypeInfo(name="CriticalCount", base_type="INT", initial_value="0"),
+                    DataTypeInfo(name="WarningCount", base_type="INT", initial_value="0"),
+                ],
+            ),
+        ],
+        tasks=[
+            TaskInfo(
+                name="PrimaryTask",
+                entity_id="00000000-0000-0000-0000-000000000370",
+                programs=["RecipeSupervisor", "DosingValveLD"],
+                details={"Period": "4000"},
+            )
+        ],
+        hmi=HmiInventory(
+            present=True,
+            devices=["HMI_NA5_12W"],
+            graphical_pages=["Overview", "RecipeManager", "AlarmBanner"],
+            vb_pages=["RecipeEvents", "AlarmAckHandler"],
+            alarms_count=18,
+            recipes_count=6,
+            data_logs_count=3,
+            xaml_count=5,
+            asset_count=12,
+            screens=[
+                HmiScreen(
+                    name="Overview",
+                    page_index=0,
+                    width=1280,
+                    height=800,
+                    background="#F7F8FA",
+                    controls=[
+                        HmiControl(name="TopHeader", resource_key="Rectangle", left=0, top=0, width=1280, height=76, text="NA5 Batch Cell — Overview", fill="#1E242B", stroke="#38414D"),
+                        HmiControl(name="BtnStartBatch", resource_key="Button", left=48, top=120, width=220, height=84, text="Start Batch", fill="#DBEAFE", stroke="#2563EB"),
+                        HmiControl(name="BtnPurge", resource_key="Button", left=296, top=120, width=220, height=84, text="Manual Purge", fill="#FEF3C7", stroke="#D97706"),
+                        HmiControl(name="WeightDisp", resource_key="NumericDisplay", left=48, top=240, width=280, height=76, text="Weight: 125.0 kg", fill="#FFFFFF", stroke="#525D6B"),
+                        HmiControl(name="TempDisp", resource_key="NumericDisplay", left=356, top=240, width=280, height=76, text="Temp: 72.5 °C", fill="#FFFFFF", stroke="#525D6B"),
+                        HmiControl(name="LampBatchRun", resource_key="Indicator", left=680, top=120, width=180, height=84, text="Batch Active", fill="#DCFCE7", stroke="#16A34A"),
+                    ],
+                ),
+                HmiScreen(
+                    name="RecipeManager",
+                    page_index=1,
+                    width=1280,
+                    height=800,
+                    background="#F7F8FA",
+                    controls=[
+                        HmiControl(name="RecipeHeader", resource_key="Rectangle", left=0, top=0, width=1280, height=76, text="Recipe Manager (6 Recipes)", fill="#1E242B", stroke="#38414D"),
+                        HmiControl(name="LblRecipeName", resource_key="Label", left=48, top=116, width=420, height=44, text="Active Recipe: Standard_Blend_A", fill="#FFFFFF", stroke="#CFD5DE"),
+                        HmiControl(name="NumWeightSP", resource_key="NumericDisplay", left=48, top=184, width=260, height=72, text="Weight SP: 125.0 kg", fill="#FFFFFF", stroke="#525D6B"),
+                        HmiControl(name="NumMixTimeSP", resource_key="NumericDisplay", left=340, top=184, width=260, height=72, text="Mix Time: 60 s", fill="#FFFFFF", stroke="#525D6B"),
+                        HmiControl(name="BtnLoadRec", resource_key="Button", left=48, top=300, width=210, height=76, text="Load Recipe", fill="#DBEAFE", stroke="#2563EB"),
+                        HmiControl(name="BtnSaveRec", resource_key="Button", left=286, top=300, width=210, height=76, text="Save Recipe", fill="#E0F2FE", stroke="#0369A1"),
+                    ],
+                ),
+                HmiScreen(
+                    name="AlarmBanner",
+                    page_index=2,
+                    width=1280,
+                    height=800,
+                    background="#F7F8FA",
+                    controls=[
+                        HmiControl(name="AlarmHeader", resource_key="Rectangle", left=0, top=0, width=1280, height=76, text="Plant Alarm Summary (18 Configured)", fill="#1E242B", stroke="#38414D"),
+                        HmiControl(name="AlarmTable", resource_key="AlarmViewer", left=48, top=116, width=1184, height=420, text="Active Alarms: 0 | Historical Logs: 3"),
+                        HmiControl(name="BtnAckAll", resource_key="Button", left=48, top=572, width=240, height=76, text="Acknowledge All", fill="#FEE2E2", stroke="#DC2626"),
+                        HmiControl(name="LampSafety", resource_key="Indicator", left=320, top=572, width=220, height=76, text="Safety Gate OK", fill="#DCFCE7", stroke="#16A34A"),
+                    ],
+                ),
+            ],
+        ),
+        entities_count=18,
+        warnings=[],
+    )
+
+
+def _build_pick_place_motion_3d_demo_project() -> Smc2Project:
+    """Return a clean-room synthetic 2-Axis Pick & Place + 3D Smc2Project."""
+    motion_ld = "\n".join(
+        [
+            json.dumps(
+                {
+                    "CLs": [
+                        {"__type": "LD", "Var": "ServoEnablePB", "X": 0, "Y": 0},
+                        {
+                            "__type": "FB",
+                            "Name": "MC_Power",
+                            "X": 1,
+                            "Y": 0,
+                            "In": [{"__type": "PF", "Arg": "Enable"}],
+                            "Out": [{"__type": "PF", "Arg": "Status"}],
+                        },
+                        {"__type": "ST", "Var": "AxisX_Ready", "X": 2, "Y": 0},
+                    ],
+                    "VLs": [],
+                    "CMT": "Power on Axis_X 1S servo drive",
+                }
+            ),
+            json.dumps(
+                {
+                    "CLs": [
+                        {"__type": "LD", "Var": "HomeAllCmd", "X": 0, "Y": 0},
+                        {"__type": "LD", "Var": "AxisX_Ready", "X": 1, "Y": 0},
+                        {
+                            "__type": "FB",
+                            "Name": "MC_Home",
+                            "X": 2,
+                            "Y": 0,
+                            "In": [{"__type": "PF", "Arg": "Execute"}],
+                            "Out": [{"__type": "PF", "Arg": "Done"}],
+                        },
+                        {"__type": "ST", "Var": "AxesHomed", "X": 3, "Y": 0},
+                    ],
+                    "VLs": [],
+                    "CMT": "Home gantry X and Z axes",
+                }
+            ),
+            json.dumps(
+                {
+                    "CLs": [
+                        {"__type": "LD", "Var": "CycleStartPB", "X": 0, "Y": 0},
+                        {"__type": "LD", "Var": "AxesHomed", "X": 1, "Y": 0},
+                        {
+                            "__type": "FB",
+                            "Name": "MC_MoveAbsolute",
+                            "X": 2,
+                            "Y": 0,
+                            "In": [{"__type": "PF", "Arg": "Execute"}],
+                            "Out": [{"__type": "PF", "Arg": "Done"}],
+                        },
+                        {"__type": "ST", "Var": "MoveComplete", "X": 3, "Y": 0},
+                    ],
+                    "VLs": [],
+                    "CMT": "Execute pick-and-place absolute move",
+                }
+            ),
+        ]
+    )
+    return Smc2Project(
+        solution_name="PickPlace_2Axis_3D_Demo",
+        solution_id="00000000-0000-0000-0000-000000000401",
+        controller_model="NJ501-1500",
+        firmware_version="1.64",
+        features=["V102Project", "SetUnit NJ501-1500 Ver. 1.64", "EtherCAT Motion 2-Axis"],
+        devices=[
+            DeviceInfo(
+                name="Controller_NJ501",
+                entity_id="00000000-0000-0000-0000-000000000410",
+                device_type="Device",
+                subtype="NJ501",
+            )
+        ],
+        programs=[
+            PouInfo(
+                name="GantryMotionLD",
+                entity_id="00000000-0000-0000-0000-000000000420",
+                kind="Program",
+                language="LAD",
+                ladder_format="ndjson",
+                rung_count=3,
+                raw_ladder_payload=motion_ld,
+                sections=[
+                    LadderSection(
+                        name="ServoControl",
+                        entity_id="00000000-0000-0000-0000-000000000421",
+                        ladder_format="ndjson",
+                        rung_count=3,
+                        raw_payload=motion_ld,
+                    )
+                ],
+                variables=[
+                    VariableInfo(name="MoveComplete", data_type="BOOL", group="VAR", source_format="slwd"),
+                ],
+            ),
+            PouInfo(
+                name="PickPlaceSequenceST",
+                entity_id="00000000-0000-0000-0000-000000000425",
+                kind="Program",
+                language="ST",
+                st_source=(
+                    "// 2-Axis EtherCAT Pick & Place Coordinator\n"
+                    "MC_Power_Z(Axis := Axis_Z, Enable := ServoEnablePB, Status => AxisZ_Ready);\n"
+                    "CASE PickStep OF\n"
+                    "    0: (* Ready *)\n"
+                    "        IF CycleStartPB AND AxesHomed AND AxisZ_Ready THEN\n"
+                    "            PickStep := 10;\n"
+                    "        END_IF;\n"
+                    "    10: (* Move X to pick position *)\n"
+                    "        MC_MoveAbsolute_X(Axis := Axis_X, Execute := TRUE, Position := PickPosX, Velocity := 600.0);\n"
+                    "        IF MC_MoveAbsolute_X.Done THEN\n"
+                    "            PickStep := 20;\n"
+                    "        END_IF;\n"
+                    "    20: (* Lower Z and grip part *)\n"
+                    "        MC_MoveAbsolute_Z(Axis := Axis_Z, Execute := TRUE, Position := PickPosZ, Velocity := 350.0);\n"
+                    "        IF MC_MoveAbsolute_Z.Done THEN\n"
+                    "            GripperClose := TRUE;\n"
+                    "            PickStep := 30;\n"
+                    "        END_IF;\n"
+                    "    30: (* Transfer to place lane *)\n"
+                    "        MC_MoveAbsolute_X(Axis := Axis_X, Execute := TRUE, Position := PlacePosX, Velocity := 600.0);\n"
+                    "        IF MC_MoveAbsolute_X.Done THEN\n"
+                    "            GripperClose := FALSE;\n"
+                    "            PickStep := 0;\n"
+                    "        END_IF;\n"
+                    "END_CASE;\n"
+                ),
+                variables=[
+                    VariableInfo(name="PickStep", data_type="INT", group="VAR", initial_value="0", source_format="slwd"),
+                    VariableInfo(name="AxisZ_Ready", data_type="BOOL", group="VAR", source_format="slwd"),
+                ],
+            ),
+        ],
+        function_blocks=[],
+        functions=[],
+        global_variables=[
+            VariableInfo(name="ServoEnablePB", data_type="BOOL", group="VAR_GLOBAL", address="%I0.0", comment="Enable servo drives", source_format="slwd"),
+            VariableInfo(name="HomeAllCmd", data_type="BOOL", group="VAR_GLOBAL", address="%I0.1", comment="Home X and Z axes", source_format="slwd"),
+            VariableInfo(name="CycleStartPB", data_type="BOOL", group="VAR_GLOBAL", address="%I0.2", comment="Start pick & place cycle", source_format="slwd"),
+            VariableInfo(name="AxisX_Ready", data_type="BOOL", group="VAR_GLOBAL", comment="Axis_X servo ready", source_format="slwd"),
+            VariableInfo(name="AxesHomed", data_type="BOOL", group="VAR_GLOBAL", comment="Both gantry axes homed", source_format="slwd"),
+            VariableInfo(name="GripperClose", data_type="BOOL", group="VAR_GLOBAL", address="%Q0.0", comment="Pneumatic vacuum gripper", source_format="slwd"),
+            VariableInfo(name="PickPosX", data_type="LREAL", group="VAR_GLOBAL", initial_value="120.0", comment="Pick X coordinate (mm)", source_format="slwd"),
+            VariableInfo(name="PickPosZ", data_type="LREAL", group="VAR_GLOBAL", initial_value="85.0", comment="Pick Z coordinate (mm)", source_format="slwd"),
+            VariableInfo(name="PlacePosX", data_type="LREAL", group="VAR_GLOBAL", initial_value="480.0", comment="Place X coordinate (mm)", source_format="slwd"),
+        ],
+        data_types=[
+            DataTypeInfo(
+                name="GantryPoint",
+                base_type="STRUCT",
+                is_controller_defined=False,
+                comment="2-Axis gantry target point",
+                members=[
+                    DataTypeInfo(name="PosX", base_type="LREAL", initial_value="120.0"),
+                    DataTypeInfo(name="PosZ", base_type="LREAL", initial_value="85.0"),
+                    DataTypeInfo(name="Speed", base_type="LREAL", initial_value="600.0"),
+                ],
+            )
+        ],
+        axes=[
+            AxisInfo(
+                name="Axis_X",
+                entity_id="00000000-0000-0000-0000-000000000460",
+                sections=["NexAxisGeneralSetting", "NexAxisDynamics", "NexAxisHoming"],
+                details={"NexAxisDynamics.MaxVelocity": "1200", "NexAxisGeneralSetting.AxisNo": "0"},
+            ),
+            AxisInfo(
+                name="Axis_Z",
+                entity_id="00000000-0000-0000-0000-000000000461",
+                sections=["NexAxisGeneralSetting", "NexAxisDynamics", "NexAxisHoming"],
+                details={"NexAxisDynamics.MaxVelocity": "800", "NexAxisGeneralSetting.AxisNo": "1"},
+            ),
+        ],
+        servos=[
+            ServoInfo(
+                device_name="Drive_AxisX",
+                model="R88D-1SN01H-ECT",
+                type_name="R88D-1SN01H-ECT",
+                family="1S",
+                firmware="2.10",
+                vendor_id="131",
+                product_code="10",
+                revision="2",
+                address="1001",
+            ),
+            ServoInfo(
+                device_name="Drive_AxisZ",
+                model="R88D-1SN04H-ECT",
+                type_name="R88D-1SN04H-ECT",
+                family="1S",
+                firmware="2.10",
+                vendor_id="131",
+                product_code="12",
+                revision="2",
+                address="1002",
+            ),
+        ],
+        tasks=[
+            TaskInfo(
+                name="PrimaryTask",
+                entity_id="00000000-0000-0000-0000-000000000470",
+                programs=["GantryMotionLD", "PickPlaceSequenceST"],
+                details={"Period": "1000"},
+            )
+        ],
+        scene_3d=Scene3DInfo(
+            present=True,
+            obj_count=6,
+            mtl_count=4,
+            extobj_count=2,
+            hulobj_count=2,
+            axis_names=["Axis_X", "Axis_Z"],
+        ),
+        entities_count=20,
+        warnings=[],
+    )
+
+
 def _package_wheel_zip(out_zip: Path) -> None:
     """Bundle src/open_smc2/*.py into a pure-Python zip importable by Pyodide."""
     with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -894,6 +1332,8 @@ _INDEX_HTML = r"""<!DOCTYPE html>
         <option value="demos/st_only.html" id="demo-st">ST Only</option>
         <option value="demos/ld_only.html" id="demo-ld">LD Only</option>
         <option value="demos/mixed_3d.html" id="demo-mixed" selected>Mixed + 3D</option>
+        <option value="demos/na5_hmi_recipes.html" id="demo-hmi">NA5 HMI &amp; Recipes</option>
+        <option value="demos/pick_place_3d.html" id="demo-pickplace">Pick &amp; Place (2-Axis + 3D)</option>
       </select>
     </div>
     <div id="dropzone" role="button" tabindex="0">
@@ -961,6 +1401,8 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       demoSt: 'ST Only',
       demoLd: 'LD Only',
       demoMixed: 'Mixed + 3D',
+      demoHmi: 'NA5 HMI & Recipes',
+      demoPickPlace: 'Pick & Place (2-Axis + 3D)',
       ready: 'Ready. Select a built-in demo or drop a .smc2 file (Pyodide loads on first file inspection).',
       footerDisclaimer: 'Independent clean-room MIT project — not affiliated with or endorsed by OMRON Corporation, Siemens AG, or PLCopen. All trademarks belong to their respective owners.'
     },
@@ -989,6 +1431,8 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       demoSt: 'Solo ST',
       demoLd: 'Solo LD',
       demoMixed: 'Mixto + 3D',
+      demoHmi: 'HMI NA5 y Recetas',
+      demoPickPlace: 'Pick & Place (2 Ejes + 3D)',
       ready: 'Listo. Seleccione una demo integrada o arrastre un archivo .smc2 (Pyodide se carga al inspeccionar).',
       footerDisclaimer: 'Proyecto independiente MIT (clean-room) — no está afiliado ni respaldado por OMRON Corporation, Siemens AG ni PLCopen. Todas las marcas pertenecen a sus respectivos propietarios.'
     }
@@ -1107,6 +1551,8 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     document.getElementById('demo-st').textContent = t.demoSt;
     document.getElementById('demo-ld').textContent = t.demoLd;
     document.getElementById('demo-mixed').textContent = t.demoMixed;
+    document.getElementById('demo-hmi').textContent = t.demoHmi;
+    document.getElementById('demo-pickplace').textContent = t.demoPickPlace;
     var footerDiscEl = document.getElementById('footer-disclaimer');
     if (footerDiscEl) footerDiscEl.textContent = t.footerDisclaimer;
     if (!hasLoadedContent) statusEl.textContent = t.ready;
@@ -1428,17 +1874,25 @@ def build_pages(out_dir: Path) -> None:
     st_html = render_html_dossier(_build_st_demo_project(), lang="en")
     ld_html = render_html_dossier(_build_ld_demo_project(), lang="en")
     mixed_html = render_html_dossier(_build_demo_project(), lang="en")
+    hmi_html = render_html_dossier(_build_na5_hmi_recipes_demo_project(), lang="en")
+    pickplace_html = render_html_dossier(_build_pick_place_motion_3d_demo_project(), lang="en")
 
     st_html_es = render_html_dossier(_build_st_demo_project(), lang="es")
     ld_html_es = render_html_dossier(_build_ld_demo_project(), lang="es")
     mixed_html_es = render_html_dossier(_build_demo_project(), lang="es")
+    hmi_html_es = render_html_dossier(_build_na5_hmi_recipes_demo_project(), lang="es")
+    pickplace_html_es = render_html_dossier(_build_pick_place_motion_3d_demo_project(), lang="es")
 
     (demos_dir / "st_only.html").write_text(st_html, encoding="utf-8")
     (demos_dir / "ld_only.html").write_text(ld_html, encoding="utf-8")
     (demos_dir / "mixed_3d.html").write_text(mixed_html, encoding="utf-8")
+    (demos_dir / "na5_hmi_recipes.html").write_text(hmi_html, encoding="utf-8")
+    (demos_dir / "pick_place_3d.html").write_text(pickplace_html, encoding="utf-8")
     (demos_dir / "st_only_es.html").write_text(st_html_es, encoding="utf-8")
     (demos_dir / "ld_only_es.html").write_text(ld_html_es, encoding="utf-8")
     (demos_dir / "mixed_3d_es.html").write_text(mixed_html_es, encoding="utf-8")
+    (demos_dir / "na5_hmi_recipes_es.html").write_text(hmi_html_es, encoding="utf-8")
+    (demos_dir / "pick_place_3d_es.html").write_text(pickplace_html_es, encoding="utf-8")
     (out_dir / "demo.html").write_text(mixed_html, encoding="utf-8")
     (out_dir / "index.html").write_text(
         _INDEX_HTML.replace("__BUILD_HASH__", build_hash), encoding="utf-8"

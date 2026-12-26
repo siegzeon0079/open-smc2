@@ -128,16 +128,37 @@ def test_build_pages_script_smoke(tmp_path: Path) -> None:
     assert (out_dir / "demos" / "st_only.html").is_file()
     assert (out_dir / "demos" / "ld_only.html").is_file()
     assert (out_dir / "demos" / "mixed_3d.html").is_file()
+    assert (out_dir / "demos" / "na5_hmi_recipes.html").is_file()
+    assert (out_dir / "demos" / "pick_place_3d.html").is_file()
     assert (out_dir / "demos" / "st_only_es.html").is_file()
     assert (out_dir / "demos" / "ld_only_es.html").is_file()
     assert (out_dir / "demos" / "mixed_3d_es.html").is_file()
+    assert (out_dir / "demos" / "na5_hmi_recipes_es.html").is_file()
+    assert (out_dir / "demos" / "pick_place_3d_es.html").is_file()
     assert "líneas" in (out_dir / "demos" / "st_only_es.html").read_text(encoding="utf-8")
     assert (out_dir / "open_smc2_pkg.zip").is_file()
     assert "ServoStation_Demo" in (out_dir / "demo.html").read_text(encoding="utf-8")
     assert "BatchMixer_ST" in (out_dir / "demos" / "st_only.html").read_text(encoding="utf-8")
     assert "ConveyorLatch_LD" in (out_dir / "demos" / "ld_only.html").read_text(encoding="utf-8")
     assert "ServoStation_Demo" in (out_dir / "demos" / "mixed_3d.html").read_text(encoding="utf-8")
+    hmi_text = (out_dir / "demos" / "na5_hmi_recipes.html").read_text(encoding="utf-8")
+    assert "NA5_Recipes_Demo" in hmi_text
+    assert "RecipeManager" in hmi_text
+    assert "AlarmBanner" in hmi_text
+    assert "OS001" in hmi_text
+    pp_text = (out_dir / "demos" / "pick_place_3d.html").read_text(encoding="utf-8")
+    assert "PickPlace_2Axis_3D_Demo" in pp_text
+    assert "Axis_X" in pp_text
+    assert "Axis_Z" in pp_text
+    assert "R88D-1SN01H-ECT" in pp_text
+    assert "R88D-1SN04H-ECT" in pp_text
     index_text = (out_dir / "index.html").read_text(encoding="utf-8")
+    for opt_id in ("demo-st", "demo-ld", "demo-mixed", "demo-hmi", "demo-pickplace"):
+        assert f'id="{opt_id}"' in index_text
+    assert "NA5 HMI &amp; Recipes" in index_text
+    assert "HMI NA5 y Recetas" in index_text
+    assert "Pick &amp; Place (2-Axis + 3D)" in index_text
+    assert "Pick & Place (2 Ejes + 3D)" in index_text
     assert 'data-theme="light"' in index_text
     assert "--bg-canvas: #ECEEF2;" in index_text
     assert "--accent-active: #2563EB;" in index_text

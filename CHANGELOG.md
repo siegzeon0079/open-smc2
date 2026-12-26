@@ -2,6 +2,14 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.11.0] - 2026-12-26
+
+### Added
+- **Expanded Built-In Instant Demo Library (`scripts/build_pages.py`):** Expanded the `DEMOS` dropdown from 3 to 5 clean-room MIT synthetic demos (each rendered in both EN and ES) by adding:
+  - **NA5 HMI & Recipes** (`demos/na5_hmi_recipes.html` / `demos/na5_hmi_recipes_es.html`): Multi-screen NA5 HMI (`Overview`, `RecipeManager`, `AlarmBanner`) with buttons/displays/indicators, recipes/alarms/data-logs inventory, user UDTs, scheduled tasks, ST/LD lint findings (`OS001`–`OS003`), and TIA Portal migration mappings.
+  - **Pick & Place (2-Axis + 3D)** (`demos/pick_place_3d.html` / `demos/pick_place_3d_es.html`): Dual-axis EtherCAT gantry (`Axis_X`, `Axis_Z`) with two 1S servos (`R88D-1SN01H-ECT`, `R88D-1SN04H-ECT`), `MC_Power`/`MC_Home`/`MC_MoveAbsolute` LD/ST calls, and a synthetic 3D scene inventory.
+- Updated `tests/test_html_and_cli.py` to assert all 5 EN + 5 ES demo HTML files and all 5 `#demo-select` options.
+
 ## [0.10.0] - 2026-12-26
 
 ### Changed

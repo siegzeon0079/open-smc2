@@ -1025,6 +1025,9 @@ body {
 .rung-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .rung-svg-wrap, .rung-body { padding: 12px; overflow-x: auto; background: var(--bg-surface); }
 .ladder-svg { max-width: 100%; height: auto; display: block; border: 1px solid var(--border); border-radius: 3px; }
+.rung-body svg.ladder-lad, .rung-svg-wrap svg.ladder-lad { display: block; width: 100%; height: auto; }
+.rung-body svg.ladder-lad.wide-svg, .rung-svg-wrap svg.ladder-lad.wide-svg { display: block; width: auto; min-width: 100%; max-width: none; height: auto; }
+.rung-body svg.ladder-fbd, .rung-svg-wrap svg.ladder-fbd { display: block; max-width: 100%; height: auto; }
 .st-card { border: 1px solid var(--border); border-radius: 5px; background: var(--bg-elevated); margin-top: 10px; overflow: hidden; }
 .st-header {
   display: flex;

@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import warnings
 import zipfile
 from pathlib import Path
 
@@ -169,3 +170,34 @@ def test_build_tia_migration_zip_and_cli(tmp_path: Path) -> None:
         assert "MIGRATION_GUIDE.md" in zf.namelist()
         assert "tags/PLC_Tags.csv" in zf.namelist()
         assert "plcopen.xml" in zf.namelist()
+
+
+def test_build_tia_migration_zip_deduplicates_duplicate_udt_and_pou_names() -> None:
+    proj = Smc2Project(
+        solution_name="DupZipDemo",
+        controller_model="NX102-9000",
+        data_types=[
+            DataTypeInfo(name="Data Types", base_type="INT", is_controller_defined=False),
+            DataTypeInfo(name="Data Types", base_type="DINT", is_controller_defined=False),
+            DataTypeInfo(name="data types", base_type="REAL", is_controller_defined=False),
+        ],
+        programs=[
+            PouInfo(name="MainProg", kind="Program", language="ST", st_source=";\n"),
+            PouInfo(name="mainprog", kind="Program", language="ST", st_source=";\n"),
+        ],
+    )
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        raw_zip = build_tia_migration_zip_bytes(proj)
+
+    user_warnings = [w for w in caught if issubclass(w.category, UserWarning)]
+    assert not user_warnings, f"Unexpected UserWarning(s): {[str(w.message) for w in user_warnings]}"
+
+    with zipfile.ZipFile(io.BytesIO(raw_zip), "r") as zf:
+        names = zf.namelist()
+        assert len(names) == len({n.lower() for n in names})
+        assert "udts/Data_Types.udt" in names
+        assert "udts/Data_Types_2.udt" in names
+        assert "udts/data_types_3.udt" in names
+        assert "scl/MainProg.scl" in names
+        assert "scl/mainprog_2.scl" in names

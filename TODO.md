@@ -31,3 +31,4 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 - [x] `OS5.2` (`v0.5.1`) — `LAD -> ST` translator (`st_export.py`), 3-way `LAD | FBD | ST` switcher, `PLCopen XML` dossier tab, and OpenPLC-ready `<resource>/<task>/<pouInstance>`
 - [x] `OS5.3` (`v0.5.2`) — Air-gapped localhost UI (`open-smc2 ui` / `web_ui.py`), `export.zip` bundle, and `open-smc2 batch`
 - [x] `OS5.4` (`v0.5.3`) — `TIA Portal Migration` (`tia_migration.py`, `.scl`/`.udt`/Tag Table/checklist + `tia_migration.zip`)
+- [x] `OS5.6` (`v0.5.4`) — Deduplicate `udts/*.udt` & `scl/*.scl` ZIP entries in `tia_migration.py` and mirror `open-awl` wide-monitor (`1920px+`) LAD SVG fill + `> 1600px` `wide-svg` horizontal-scroll CSS

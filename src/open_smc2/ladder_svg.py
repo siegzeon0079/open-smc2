@@ -112,9 +112,10 @@ def _render_lad_svg(rung: LadderRung) -> str:
     for n in rung.nodes:
         if n.kind != "wire":
             row_max_x[n.y] = max(row_max_x.get(n.y, -1), n.x)
+    svg_class = "ladder-svg ladder-lad wide-svg" if width > 1600 else "ladder-svg ladder-lad"
     parts: list[str] = [
         (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
-        f'width="{width}" height="{height}" class="ladder-svg ladder-lad" role="img" '
+        f'width="{width}" height="{height}" class="{svg_class}" role="img" '
         f'aria-label="Rung {rung.number} LAD">'),
         f'<rect x="0" y="0" width="{width}" height="{height}" fill="{_CANVAS_BG}" rx="2"/>',
         *_svg_banner_parts(width, rung, "LAD"),

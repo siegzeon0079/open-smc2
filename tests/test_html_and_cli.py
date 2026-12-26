@@ -411,3 +411,43 @@ def test_dossier_tia_migration_tab_en_es() -> None:
         assert needle in en_html, f"Missing {needle!r} in EN dossier"
 
     assert "Migración TIA" in es_html
+
+
+def test_wide_monitor_lad_svg_and_dossier_css() -> None:
+    import xml.etree.ElementTree as ET
+
+    from open_smc2.ladder_ast import LadderNode, LadderRung
+    from open_smc2.ladder_svg import render_rung_svg
+
+    normal_rung = LadderRung(
+        number=1,
+        nodes=[
+            LadderNode(kind="contact", var="StartBtn", x=0, y=0),
+            LadderNode(kind="coil", var="MotorOut", x=1, y=0),
+        ],
+    )
+    wide_rung = LadderRung(
+        number=2,
+        nodes=[
+            LadderNode(kind="contact", var=f"C{i}", x=i, y=0) for i in range(15)
+        ]
+        + [LadderNode(kind="coil", var="WideOut", x=15, y=0)],
+    )
+
+    normal_svg = render_rung_svg(normal_rung, mode="lad")
+    wide_svg = render_rung_svg(wide_rung, mode="lad")
+    fbd_svg = render_rung_svg(normal_rung, mode="fbd")
+
+    assert 'class="ladder-svg ladder-lad"' in normal_svg
+    assert "wide-svg" not in normal_svg
+    assert int(ET.fromstring(normal_svg).attrib["width"]) <= 1600
+
+    assert 'class="ladder-svg ladder-lad wide-svg"' in wide_svg
+    assert int(ET.fromstring(wide_svg).attrib["width"]) > 1600
+
+    assert 'class="ladder-svg ladder-fbd"' in fbd_svg
+
+    doc = render_html_dossier(_sample_nj301_project(), lang="en")
+    assert ".rung-body svg.ladder-lad, .rung-svg-wrap svg.ladder-lad { display: block; width: 100%; height: auto; }" in doc
+    assert ".rung-body svg.ladder-lad.wide-svg, .rung-svg-wrap svg.ladder-lad.wide-svg { display: block; width: auto; min-width: 100%; max-width: none; height: auto; }" in doc
+    assert ".rung-body svg.ladder-fbd, .rung-svg-wrap svg.ladder-fbd { display: block; max-width: 100%; height: auto; }" in doc

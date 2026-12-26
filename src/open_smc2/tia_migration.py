@@ -62,6 +62,16 @@ def _slug(name: str, fallback: str = "item") -> str:
     return cleaned or fallback
 
 
+def _unique_archive_path(folder: str, stem: str, ext: str, used_lower: set[str]) -> str:
+    candidate = f"{folder}/{stem}.{ext}"
+    suffix = 2
+    while candidate.lower() in used_lower:
+        candidate = f"{folder}/{stem}_{suffix}.{ext}"
+        suffix += 1
+    used_lower.add(candidate.lower())
+    return candidate
+
+
 def map_sysmac_type_to_tia(type_name: str) -> str:
     """Map an Omron Sysmac Studio IEC type name to a Siemens TIA Portal type name."""
     cleaned = (type_name or "BOOL").strip()
@@ -377,14 +387,18 @@ def build_tia_migration_zip_bytes(project: Smc2Project) -> bytes:
         zf.writestr("MIGRATION_GUIDE.md", render_tia_migration_markdown(project).encode("utf-8"))
         zf.writestr("tags/PLC_Tags.csv", render_tia_tag_table_csv(project).encode("utf-8"))
 
+        used_lower: set[str] = {"migration_guide.md", "tags/plc_tags.csv", "plcopen.xml"}
+
         user_dts = [dt for dt in project.data_types if not dt.is_controller_defined and dt.name]
         for dt in user_dts:
-            zf.writestr(f"udts/{_slug(dt.name, 'udt')}.udt", _render_single_udt(dt).encode("utf-8"))
+            arc_name = _unique_archive_path("udts", _slug(dt.name, "udt"), "udt", used_lower)
+            zf.writestr(arc_name, _render_single_udt(dt).encode("utf-8"))
 
         all_pous = list(project.programs) + list(project.function_blocks) + list(project.functions)
         for pou in all_pous:
+            arc_name = _unique_archive_path("scl", _slug(pou.name, "pou"), "scl", used_lower)
             zf.writestr(
-                f"scl/{_slug(pou.name, 'pou')}.scl",
+                arc_name,
                 render_tia_pou_scl(pou, project).encode("utf-8"),
             )
 

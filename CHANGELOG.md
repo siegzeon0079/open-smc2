@@ -2,6 +2,14 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.4] - 2026-12-25
+
+### Fixed
+- `OS5.6`: Deduplicate case-insensitive ZIP archive paths (`udts/<name>.udt` and `scl/<name>.scl`) in `build_tia_migration_zip_bytes()` (`src/open_smc2/tia_migration.py`) by appending `_2`, `_3`, ... on collision so `zipfile` never emits `UserWarning: Duplicate name`.
+
+### Changed
+- `OS5.6`: Mirror `open-awl` wide-monitor (`1920px+`) LAD SVG fill and `> 1600px` horizontal-scroll CSS in `src/open_smc2/ladder_svg.py` (`wide-svg` class when `width > 1600`) and `src/open_smc2/html_dossier.py` (`.ladder-lad`, `.ladder-lad.wide-svg`, `.ladder-fbd`).
+
 ## [0.5.3] - 2026-12-25
 
 ### Added

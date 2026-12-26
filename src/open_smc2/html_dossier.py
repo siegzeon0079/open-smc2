@@ -1029,18 +1029,28 @@ body {
   margin: 8px 0 0;
 }
 .badge {
-  display: inline-block;
-  padding: 1px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
   border-radius: 4px;
+  border: 1px solid #CFD5DE;
   font-size: 11px;
   font-weight: 600;
+  line-height: 1.3;
   letter-spacing: 0.02em;
+  white-space: nowrap;
 }
-.badge-info { background: var(--accent-info-bg); color: var(--info-fg); }
-.badge-warn { background: var(--accent-warn-bg); color: var(--warn-fg); }
-.badge-error { background: var(--accent-error-bg); color: var(--accent-error); border: 1px solid var(--accent-error); }
-.badge-accent { background: var(--accent-active-bg); color: var(--accent-fg); }
-.badge-muted { background: var(--bg-surface); color: var(--ink-secondary); border: 1px solid var(--border); }
+.badge-info { background: #E0F2FE; border-color: #0369A1; color: #0369A1; }
+[data-theme="dark"] .badge-info { background: rgba(3, 105, 161, 0.24); border-color: #38BDF8; color: #93C5FD; }
+.badge-warn { background: #FEF3C7; border-color: #D97706; color: #B45309; }
+[data-theme="dark"] .badge-warn { background: rgba(217, 119, 6, 0.22); border-color: #F59E0B; color: #FCD34D; }
+.badge-error { background: #FEE2E2; border-color: #DC2626; color: #B91C1C; }
+[data-theme="dark"] .badge-error { background: rgba(220, 38, 38, 0.22); border-color: #EF4444; color: #FCA5A5; }
+.badge-accent { background: var(--accent-active-bg); border-color: var(--accent-active); color: var(--accent-fg); }
+[data-theme="dark"] .badge-accent { color: #93C5FD; border-color: #3B82F6; }
+.badge-muted { background: #F7F8FA; border-color: #CFD5DE; color: #525D6B; }
+[data-theme="dark"] .badge-muted { background: #252B33; border-color: #38414D; color: #CBD5E1; }
 .lint-pill {
   background: var(--bg-surface);
   color: var(--ink-primary);
@@ -1435,6 +1445,7 @@ body {
 [data-layout="classic"] #xref > h2,
 [data-layout="classic"] #lint > h2,
 [data-layout="classic"] #tia > h2,
+[data-layout="classic"] #plcopen > h2,
 [data-layout="classic"] #hardware > h2,
 [data-layout="classic"] #tasks > h2 { display: none; }
 [data-layout="classic"] #globals,

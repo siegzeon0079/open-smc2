@@ -5,7 +5,7 @@ from open_smc2 import cli
 
 
 def test_version_is_defined() -> None:
-    assert open_smc2.__version__ == "0.8.0"
+    assert open_smc2.__version__ == "0.8.1"
 
 
 def test_cli_version_flag(capsys) -> None:

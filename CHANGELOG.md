@@ -2,6 +2,13 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.8.1] - 2026-12-26
+
+### Fixed
+- **Dark-Mode Inline Table Badges (Section 3e):** Fixed `.badge-error` (`#FCA5A5` / `#EF4444` border), `.badge-warn` (`#FCD34D` / `#F59E0B`), `.badge-info` (`#93C5FD` / `#38BDF8` border), and `.badge-muted` (`#CBD5E1` / `#38414D`) to match Section 2 & 3e.
+- **PLCopen XML Classic Header (Section 3f):** Hid redundant `<h2>PLCopen TC6 XML 2.01</h2>` inside `[data-layout="classic"] #plcopen` (kept visible in compact mode).
+- Updated `docs/design_guidelines.md` (Section 3e badges, Section 3f export/migration panels, and Section 2/3 cleanup) and synced byte-for-byte across all 4 web repos.
+
 ## [0.8.0] - 2026-12-26
 
 ### Changed

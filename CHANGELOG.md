@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.12] - 2026-12-26
+
+### Changed
+- `OS5.14`: Locked Text Code Visualizer (`.st-code` / `.code-block` recessed well `#F1F3F6`/`#161A20`, `font-family: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace; font-size: 13px; line-height: 1.5; padding: 12px 14px;`), ISA-101.01 ST syntax palette (`.st-kw` `#0550AE`/`#79C0FF`, `.st-cmt` `#6B7280`/`#8B949E`, `.st-num` `#9A3412`/`#FDBA74`, `.st-str` `#116329`/`#7EE787`, `.st-op` `#953800`/`#FFA657`), `.disclosure summary` (`#1D4ED8` Light / `#93C5FD` Dark), and `.st-header .btn` `Copy`/`Download .st` buttons (`12px`, `600`, `padding: 5px 10px;`, `4px` radius) in `src/open_smc2/html_dossier.py`.
+
 ## [0.5.11] - 2026-12-26
 
 ### Changed

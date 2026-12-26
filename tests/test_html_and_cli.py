@@ -517,3 +517,18 @@ def test_compact_mode_desktop_space_and_embedded_theme_toggle(tmp_path: Path) ->
     assert '[data-layout="compact"] .dropzone-sub { display: none; }' in index
     assert '[data-layout="compact"] #viewer {' in index
     assert "min-height: 0;" in index
+
+
+def test_text_code_visualizer_and_syntax_palette() -> None:
+    proj = _sample_nj301_project()
+    doc = render_html_dossier(proj, lang="en")
+    assert "background: #161A20;" in doc
+    assert "background: #F1F3F6;" in doc
+    assert "padding: 12px 14px;" in doc
+    assert "line-height: 1.5;" in doc
+    assert "padding: 5px 10px;" in doc
+    assert "#79C0FF" in doc
+    assert "#FDBA74" in doc
+    assert "#7EE787" in doc
+    assert "#FFA657" in doc
+    assert "[data-theme=\"dark\"] .disclosure summary { color: #93C5FD; }" in doc

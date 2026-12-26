@@ -39,3 +39,4 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 - [x] `OS5.12` (`v0.5.9`) — Align `.classic-dossier-header` padding (`8px 18px`), `.cdh-title` `line-height: 1.5`, and `.cdh-sub` `margin-top: 2px` to match `open-awl` and `open-zap` (`67px`)
 - [x] `OS5.13` (`v0.5.10`) — Lock Classic Tab Bar (`.classic-tabs` / `.classic-tab-btn`) and `.classic-tabs-right .btn` bulk view toggle to the canonical ISA-101.01 spec matching `open-awl` `v0.6.20` and `open-zap` `v0.6.20`
 - [x] `OS5.13b` (`v0.5.11`) — Shorten Classic tab labels (`Globals` / `Globales`, `Hardware`) and hide `.classic-tabs` scrollbar (`scrollbar-width: none;`) for zero-scrollbar fit at `1368×768` and `1920×1080`
+- [x] `OS5.14` (`v0.5.12`) — Lock Text Code Visualizer (`.st-code` / `.code-block`), ISA-101.01 ST syntax tokens, `.disclosure summary` dark contrast, and `.st-header .btn` `Copy`/`Download .st` buttons (`12px`, `5px 10px`)

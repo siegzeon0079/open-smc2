@@ -966,16 +966,20 @@ body {
 .seg-toggle .btn { border: 0; border-radius: 0; border-right: 1px solid var(--border); }
 .seg-toggle .btn:last-child { border-right: 0; }
 .disclosure { margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 6px; }
-.disclosure summary { cursor: pointer; font-size: 12.5px; font-weight: 500; color: var(--accent-active); }
+.disclosure summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: #1D4ED8; }
+[data-theme="dark"] .disclosure summary { color: #93C5FD; }
 .disclosure summary.section-summary-neutral { color: var(--ink-secondary); font-weight: 600; }
 .ladder-section-flat { margin-top: 10px; }
 .code-block {
-  background: var(--code-bg);
+  background: #F1F3F6;
+  color: #1E242B;
   border: 1px solid var(--border);
   border-radius: 4px;
-  padding: 10px;
+  padding: 12px 14px;
   overflow-x: auto;
+  font-family: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
   font-size: 13px;
+  line-height: 1.5;
   margin: 8px 0 0;
 }
 .badge {
@@ -1045,10 +1049,51 @@ body {
   padding: 6px 12px;
 }
 .st-title { font-size: 12.5px; font-weight: 600; color: var(--ink-primary); }
-.st-code { margin: 0; border: 0; border-radius: 0; background: var(--bg-elevated); }
-.st-kw { color: var(--accent-active); font-weight: 600; }
-.st-cmt { color: var(--ink-secondary); font-style: italic; }
-.st-num { color: var(--accent-warn); }
+.st-header .btn, .code-toolbar .btn {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 4px;
+  background: #FFFFFF;
+  color: #1E242B;
+  border: 1px solid #CFD5DE;
+}
+[data-theme="dark"] .st-header .btn, [data-theme="dark"] .code-toolbar .btn {
+  background: #2D3540;
+  color: #E2E6EC;
+  border-color: #38414D;
+}
+.st-header .btn-primary, .code-toolbar .btn-primary {
+  background: #2563EB;
+  color: #FFFFFF;
+  border-color: #2563EB;
+}
+.st-code {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #F1F3F6;
+  color: #1E242B;
+  font-family: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 12px 14px;
+}
+[data-theme="dark"] .st-code, [data-theme="dark"] .code-block {
+  background: #161A20;
+  color: #E2E6EC;
+}
+.st-kw { color: #0550AE; font-weight: 600; }
+.st-cmt { color: #6B7280; font-style: italic; }
+.st-num { color: #9A3412; }
+.st-str { color: #116329; }
+.st-op { color: #953800; }
+[data-theme="dark"] .st-kw { color: #79C0FF; font-weight: 600; }
+[data-theme="dark"] .st-cmt { color: #8B949E; font-style: italic; }
+[data-theme="dark"] .st-num { color: #FDBA74; }
+[data-theme="dark"] .st-str { color: #7EE787; }
+[data-theme="dark"] .st-op { color: #FFA657; }
 .xref-uses { margin: 4px 0 0; padding-left: 16px; font-size: 12px; }
 .xref-uses li { margin-bottom: 2px; }
 .viewer3d-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }

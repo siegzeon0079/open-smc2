@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.7.0] - 2026-12-26
+
+### Changed
+- **Milestone Alignment & Strict SemVer 2.0.0:** Aligned `open-smc2`, `open-zap`, and `open-awl` at **`v0.7.0`** marking completion of the ISA-101.01 + IEC 61131-3:2013 (Ed. 3) graphical visualizer parity milestone (sharp `rx="0"` logic boxes & SFC steps, uppercase `EN`/`ENO`, attached Table 42 `[ Qualifier | Action ]` blocks, implicit downward flow, solid upward loop-back arrows, `2×` HiDPI `Copy PNG`, and `export.zip` SVG bundles), and adopted strict SemVer 2.0.0 going forward.
+
 ## [0.5.18] - 2026-12-26
 
 ### Changed

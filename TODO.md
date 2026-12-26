@@ -49,3 +49,4 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 - [x] **Milestone `v0.7.0`** — Aligned with `open-zap` and `open-awl` at `v0.7.0` (ISA-101.01 + IEC 61131-3 parity milestone; strict SemVer 2.0.0 adopted)
 - [x] **Milestone `v0.8.0`** — Standardized Data Tables to ISA-101.01 Section 3e (flush cards, `8px 12px` toolbar, hidden classic `<h2>` headings, `7px 10px` cells, `4px` `.lint-pill`); added Section 3e to `docs/design_guidelines.md` and synced across all 4 repos
 - [x] **Patch `v0.8.1`** — Fixed Dark-mode `.badge-*` contrast, hid `[data-layout="classic"] #plcopen > h2`, added Section 3e badges & Section 3f to `docs/design_guidelines.md` and synced across all 4 repos
+- [x] **Milestone `v0.9.0`** — Aligned `#hardware` to Section 3g (toolbar strip with filter + `hardware.csv`, neutral `CATEGORY` badges `DEVICE`/`SERVO`/`AXIS`); added Section 3g to `docs/design_guidelines.md` and synced across all 4 repos

@@ -130,9 +130,12 @@ I18N: dict[str, dict[str, str]] = {
         "show_controller_vars": "Show built-in controller variables",
         "show_controller_types": "Show controller-defined data types",
         "sec_hardware": "Hardware & Motion",
-        "sub_devices": "Devices",
+        "sub_devices": "Devices & Modules",
         "sub_servos": "EtherCAT Servos",
         "sub_axes": "Motion Axes",
+        "col_category": "Category",
+        "hw_search_placeholder": "Filter devices, servos, axes...",
+        "hw_dl_csv": "Download hardware.csv",
         "sec_tasks": "Tasks",
         "sec_hmi": "NA-HMI Inventory",
         "hmi_graphical_pages": "Graphical Pages",
@@ -296,9 +299,12 @@ I18N: dict[str, dict[str, str]] = {
         "show_controller_vars": "Mostrar variables integradas del controlador",
         "show_controller_types": "Mostrar tipos de datos definidos por el controlador",
         "sec_hardware": "Hardware y movimiento",
-        "sub_devices": "Dispositivos",
+        "sub_devices": "Dispositivos y módulos",
         "sub_servos": "Servos EtherCAT",
         "sub_axes": "Ejes de movimiento",
+        "col_category": "Categoría",
+        "hw_search_placeholder": "Filtrar dispositivos, servos, ejes...",
+        "hw_dl_csv": "Descargar hardware.csv",
         "sec_tasks": "Tareas",
         "sec_hmi": "Inventario NA-HMI",
         "hmi_graphical_pages": "Páginas gráficas",
@@ -624,13 +630,46 @@ def _render_datatype_table(data_types: list[DataTypeInfo], t: dict[str, str]) ->
     )
 
 
+def _csv_cell(val: str) -> str:
+    return f'"{val.replace(chr(34), chr(34) * 2)}"' if any(c in val for c in '",\n') else val
+
+
+def _render_hardware_toolbar(project: Smc2Project, t: dict[str, str]) -> str:
+    has_hw = bool(project.devices or project.servos or project.axes)
+    rows: list[list[str]] = [["name", "model", "category", "location", "details"]]
+    for d in project.devices:
+        rows.append([d.name, d.device_type, "DEVICE", d.subtype or "-", d.entity_id or ""])
+    for s in project.servos:
+        details = f"{s.family} fw={s.firmware}".strip()
+        rows.append([s.device_name, s.model or s.type_name, "SERVO", s.address or "-", details])
+    for a in project.axes:
+        details = ", ".join(f"{k}={v}" for k, v in a.details.items())
+        rows.append([a.name, "Motion Axis", "AXIS", ", ".join(a.sections) or "-", details])
+    csv_text = "\n".join(",".join(_csv_cell(str(c)) for c in r) for r in rows) + "\n"
+    dl_btn = (
+        f'<button type="button" class="btn btn-primary" data-dl-hw-csv>'
+        f'{_esc(t.get("hw_dl_csv", "Download hardware.csv"))}</button>'
+        if has_hw
+        else ""
+    )
+    placeholder = _esc(t.get("hw_search_placeholder", "Filter devices, servos, axes..."))
+    return (
+        '<div class="toolbar">'
+        f'<input type="search" class="search-input" id="hw-search" placeholder="{placeholder}">'
+        f"{dl_btn}"
+        "</div>"
+        f'<textarea id="hw-csv-raw" hidden>{_esc(csv_text)}</textarea>'
+    )
+
+
 def _render_devices_table(devices: list[DeviceInfo], t: dict[str, str]) -> str:
     if not devices:
         return f'<p class="empty-msg">{_esc(t["empty_none"])}</p>'
     rows = [
-        "<tr>"
+        f'<tr class="hw-filter-row" data-hw-search="{_esc((d.name + " " + d.device_type + " " + d.subtype + " device").lower())}">'
         f'<td class="mono">{_esc(d.name)}</td>'
         f'<td>{_esc(d.device_type)}</td>'
+        '<td><span class="badge badge-muted">DEVICE</span></td>'
         f'<td class="mono">{_esc(d.subtype)}</td>'
         f'<td class="mono muted">{_esc(d.entity_id)}</td>'
         "</tr>"
@@ -641,6 +680,7 @@ def _render_devices_table(devices: list[DeviceInfo], t: dict[str, str]) -> str:
         "<thead><tr>"
         f'<th>{_esc(t["col_name"])}</th>'
         f'<th>{_esc(t["col_entity_type"])}</th>'
+        f'<th>{_esc(t.get("col_category", "Category"))}</th>'
         f'<th>{_esc(t["col_subtype"])}</th>'
         "<th>Entity ID</th>"
         "</tr></thead>"
@@ -655,12 +695,13 @@ def _render_servos_table(servos: list[ServoInfo], t: dict[str, str]) -> str:
     for s in servos:
         vendor_triplet = f"{s.vendor_id or '-'} / {s.product_code or '-'} / {s.revision or '-'}"
         rows.append(
-            "<tr>"
+            f'<tr class="hw-filter-row" data-hw-search="{_esc((s.device_name + " " + (s.model or s.type_name) + " " + s.family + " servo").lower())}">'
             f'<td class="mono">{_esc(s.device_name)}</td>'
             f'<td class="mono">{_esc(s.model or s.type_name)}</td>'
+            '<td><span class="badge badge-muted">SERVO</span></td>'
             f'<td>{_esc(s.family)}</td>'
             f'<td class="mono">{_esc(s.firmware)}</td>'
-            f'<td class="mono">{_esc(s.address)}</td>'
+            f'<td class="mono num">{_esc(s.address)}</td>'
             f'<td class="mono">{_esc(vendor_triplet)}</td>'
             "</tr>"
         )
@@ -669,9 +710,10 @@ def _render_servos_table(servos: list[ServoInfo], t: dict[str, str]) -> str:
         "<thead><tr>"
         f'<th>{_esc(t["col_name"])}</th>'
         f'<th>{_esc(t["col_model"])}</th>'
+        f'<th>{_esc(t.get("col_category", "Category"))}</th>'
         f'<th>{_esc(t["col_family"])}</th>'
         f'<th>{_esc(t["col_firmware"])}</th>'
-        f'<th>{_esc(t["col_address"])}</th>'
+        f'<th class="num">{_esc(t["col_address"])}</th>'
         f'<th>{_esc(t["col_vendor"])}</th>'
         "</tr></thead>"
         f'<tbody>{"".join(rows)}</tbody></table></div>'
@@ -685,8 +727,9 @@ def _render_axes_table(axes: list[AxisInfo], t: dict[str, str]) -> str:
     for a in axes:
         details_str = ", ".join(f"{k}={v}" for k, v in a.details.items())
         rows.append(
-            "<tr>"
+            f'<tr class="hw-filter-row" data-hw-search="{_esc((a.name + " " + " ".join(a.sections) + " " + details_str + " axis").lower())}">'
             f'<td class="mono">{_esc(a.name)}</td>'
+            '<td><span class="badge badge-muted">AXIS</span></td>'
             f'<td class="mono">{_esc(", ".join(a.sections))}</td>'
             f'<td class="mono">{_esc(details_str) if details_str else "-"}</td>'
             "</tr>"
@@ -695,6 +738,7 @@ def _render_axes_table(axes: list[AxisInfo], t: dict[str, str]) -> str:
         '<div class="table-wrap"><table class="data-table">'
         "<thead><tr>"
         f'<th>{_esc(t["col_name"])}</th>'
+        f'<th>{_esc(t.get("col_category", "Category"))}</th>'
         f'<th>{_esc(t["col_sections"])}</th>'
         f'<th>{_esc(t["col_details"])}</th>'
         "</tr></thead>"
@@ -1459,11 +1503,13 @@ body {
 [data-layout="classic"] #globals > .toolbar,
 [data-layout="classic"] #datatypes > .toolbar,
 [data-layout="classic"] #xref > .toolbar,
-[data-layout="classic"] #lint > .toolbar {
+[data-layout="classic"] #lint > .toolbar,
+[data-layout="classic"] #hardware > .toolbar {
   padding: 8px 12px;
   margin-bottom: 0;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
+  justify-content: space-between;
 }
 [data-layout="classic"] #hardware {
   padding: 0;
@@ -2037,6 +2083,22 @@ _JS = """
       if (raw) copyTextWithFeedback(raw.value, btn);
     });
   });
+  var hwSearch = document.getElementById('hw-search');
+  if (hwSearch) {
+    hwSearch.addEventListener('input', function() {
+      var q = hwSearch.value.trim().toLowerCase();
+      document.querySelectorAll('#hardware .hw-filter-row').forEach(function(tr) {
+        var hay = tr.getAttribute('data-hw-search') || '';
+        tr.style.display = (!q || hay.indexOf(q) !== -1) ? '' : 'none';
+      });
+    });
+  }
+  document.querySelectorAll('[data-dl-hw-csv]').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var raw = document.getElementById('hw-csv-raw');
+      if (raw) downloadBlob(raw.value, 'hardware.csv', 'text/csv;charset=utf-8');
+    });
+  });
   document.querySelectorAll('[data-dl-plcopen]').forEach(function(btn) {
     btn.addEventListener('click', function() {
       var raw = document.getElementById('plcopen-raw');
@@ -2542,6 +2604,7 @@ def render_html_dossier(
 
     <section class="section" id="hardware">
       <h2>{_esc(t["sec_hardware"])}</h2>
+      {_render_hardware_toolbar(project, t)}
       <h3>{_esc(t["sub_devices"])}</h3>
       {_render_devices_table(project.devices, t)}
       <h3>{_esc(t["sub_servos"])}</h3>

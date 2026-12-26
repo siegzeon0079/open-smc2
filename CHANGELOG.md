@@ -2,6 +2,12 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.9.0] - 2026-12-26
+
+### Changed
+- **Hardware, Motion & Device Inventory (Section 3g):** Aligned `#hardware` with a top toolbar strip (`filter` + `Download hardware.csv` when hardware rows exist), added neutral slate `CATEGORY` badges (`DEVICE`, `SERVO`, `AXIS`) across the stacked `Devices & Modules` / `EtherCAT Servos` / `Motion Axes` tables, and added EN/ES i18n keys.
+- Added **Section 3g — ISA-101.01 Hardware, Motion & Device Inventory Standard** (ISA-101.01 + IEC 62714 AutomationML hierarchy) to `docs/design_guidelines.md` and synced byte-for-byte across all 4 web repos.
+
 ## [0.8.1] - 2026-12-26
 
 ### Fixed

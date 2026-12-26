@@ -83,6 +83,7 @@ OMRON and Sysmac Studio are trademarks of OMRON Corporation. Siemens, SIMATIC, S
 
 This project is MIT clean-room software built from synthetic fixtures and independent format observations, with no proprietary source or customer/project data. Companion clean-room projects:
 
+- [open-ab](https://github.com/siegzeon0079/open-ab) ([Live web app](https://siegzeon0079.github.io/open-ab/)) — Offline Allen-Bradley / Rockwell Automation PLC, HMI, Motion, Safety, and Drive inspector (`.ACD`, `.L5X`, `.L5K`, `.RSS`, `.ccwarc`, `.apa`, `.optix`, `.PBA`/`.PVA`, `.cd3`, `.iuux`, `.csf`)
 - [open-zap](https://github.com/siegzeon0079/open-zap)
 - [open-awl](https://github.com/siegzeon0079/open-awl)
 - [smc2-3d-viewer](https://github.com/siegzeon0079/smc2-3d-viewer)

@@ -2,6 +2,12 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.10.0] - 2026-12-26
+
+### Changed
+- **Unified ISA-101 Outer Shell Dropdowns (`scripts/build_pages.py`):** Replaced the demo button strip and export button strip with two canonical `.shell-select` dropdowns (`#demo-select` left with muted uppercase `DEMOS` label, centered `flex: 1; min-width: 240px` dropzone, and reset-on-change `#export-select` right in `#2563EB` when enabled) with full Light/Dark, EN/ES, and 3D Viewer parity.
+- Updated Section 2 (`Outer GitHub Pages Shell`) in `docs/design_guidelines.md` and synced byte-for-byte across all 4 web repos (`open-smc2`, `open-awl`, `open-zap`, `smc2-3d-viewer`).
+
 ## [0.9.1] - 2026-12-26
 
 ### Fixed

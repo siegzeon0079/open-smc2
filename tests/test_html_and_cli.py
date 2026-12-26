@@ -149,8 +149,8 @@ def test_build_pages_script_smoke(tmp_path: Path) -> None:
     assert "color: #93C5FD;" in index_text
     assert "border-radius: 4px;" in index_text
     assert "font-size: 12px;" in index_text
-    assert "background: rgba(37, 99, 235, 0.28);" in index_text
-    assert "border: 1px solid #3B82F6;" in index_text
+    assert ".shell-select {" in index_text
+    assert ".shell-select-export:not(:disabled) {" in index_text
     assert "background: #2563EB;" in index_text
     assert "color: #FFFFFF;" in index_text
     assert "max-width: 100%;" in index_text
@@ -216,6 +216,10 @@ def test_generated_pages_index_has_valid_inline_javascript(tmp_path: Path) -> No
     assert "viewer.srcdoc =" not in index
     assert "dossierThemeChanged" in index
     assert 'id="btn-diff"' in index
+    assert 'id="demo-select"' in index
+    assert 'id="export-select"' in index
+    assert ".shell-select" in index
+    assert ".shell-select-export" in index
     assert 'id="dl-plcopen"' in index
     assert 'id="dl-sarif"' in index
     assert 'id="dl-bundle"' in index

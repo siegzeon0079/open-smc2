@@ -660,32 +660,47 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   }
   .btn:hover { border-color: var(--accent-active); }
   .btn.active { background: var(--accent-active); color: #fff; border-color: var(--accent-active); }
-  .demo-strip .btn, .demo-btn {
+  .shell-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+  }
+  .shell-select {
+    height: 28px;
+    padding: 0 26px 0 10px;
+    font-family: inherit;
     font-size: 12px;
     font-weight: 600;
-    padding: 4px 9px;
     border-radius: 4px;
-    background: var(--bg-elevated);
-    color: var(--ink-primary);
     border: 1px solid var(--border);
+    background-color: var(--bg-elevated);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23525D6B' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 9px center;
+    color: var(--ink-primary);
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    white-space: nowrap;
   }
-  .demo-strip .btn.active, .demo-btn.active {
-    background: #DBEAFE;
-    color: #1D4ED8;
-    border: 1px solid #2563EB;
-    font-weight: 600;
+  [data-theme="dark"] .shell-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2398A2B3' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
-  [data-theme="dark"] .demo-strip .btn.active,
-  [data-theme="dark"] .demo-btn.active {
-    background: rgba(37, 99, 235, 0.28);
-    color: #93C5FD;
-    border: 1px solid #3B82F6;
+  .shell-select:hover:not(:disabled) { border-color: #2563EB; }
+  .shell-select:focus-visible { outline: 2px solid #2563EB; outline-offset: 1px; border-color: #2563EB; }
+  .shell-select:disabled { opacity: 0.45; cursor: not-allowed; }
+  .shell-select-export:not(:disabled) {
+    border-color: #2563EB;
+    background-color: #2563EB;
+    color: #FFFFFF;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23FFFFFF' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
-  .export-strip .btn, .export-btn {
-    font-size: 12px;
-    font-weight: 500;
-    padding: 4px 9px;
-    border-radius: 4px;
+  .shell-select-export option {
+    background-color: var(--bg-elevated);
+    color: var(--ink-primary);
   }
   .btn:disabled { opacity: 0.48; cursor: not-allowed; }
   .container { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
@@ -695,30 +710,33 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     display: flex;
     align-items: center;
     justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
+    flex-wrap: nowrap;
+    gap: 12px;
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
-    padding: 7px 16px;
+    padding: 6px 14px;
+    min-height: 44px;
+    flex-shrink: 0;
   }
-  [data-layout="classic"] .demo-strip { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  .demo-label { font-size: 12px; font-weight: 600; color: var(--ink-secondary); margin-right: 2px; }
+  [data-layout="classic"] .demo-strip { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; flex-shrink: 0; }
   [data-layout="classic"] #dropzone {
     flex: 1;
-    min-width: 150px;
-    max-width: 360px;
+    min-width: 240px;
     border: 1px dashed var(--border);
     border-radius: 4px;
     background: var(--bg-elevated);
-    padding: 5px 10px;
+    padding: 5px 12px;
     cursor: pointer;
     font-size: 12px;
     text-align: center;
     color: var(--ink-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  [data-layout="classic"] #dropzone strong { font-weight: 500; color: var(--ink-primary); }
+  [data-layout="classic"] #dropzone strong { font-weight: 500; color: var(--ink-secondary); }
   [data-layout="classic"] .dropzone-sub { display: none; }
-  .export-strip { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .export-strip { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; flex-shrink: 0; }
   [data-layout="classic"] .status {
     display: none;
   }
@@ -739,29 +757,27 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     align-items: center;
     justify-content: space-between;
     flex-wrap: nowrap;
-    gap: 8px;
+    gap: 12px;
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border);
     padding: 6px 14px;
     min-height: 44px;
     flex-shrink: 0;
-    overflow-x: auto;
   }
   [data-layout="compact"] .demo-strip {
     display: flex;
-    gap: 5px;
+    gap: 6px;
     align-items: center;
     flex-wrap: nowrap;
     flex-shrink: 0;
   }
   [data-layout="compact"] #dropzone {
-    flex: 1 1 200px;
-    min-width: 160px;
-    max-width: 340px;
+    flex: 1;
+    min-width: 240px;
     border: 1px dashed var(--border);
     border-radius: 4px;
     background: var(--bg-elevated);
-    padding: 4px 10px;
+    padding: 5px 12px;
     cursor: pointer;
     font-size: 12px;
     text-align: center;
@@ -770,11 +786,11 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  [data-layout="compact"] #dropzone strong { font-weight: 500; color: var(--ink-primary); }
+  [data-layout="compact"] #dropzone strong { font-weight: 500; color: var(--ink-secondary); }
   [data-layout="compact"] .dropzone-sub { display: none; }
   [data-layout="compact"] .export-strip {
     display: flex;
-    gap: 5px;
+    gap: 6px;
     align-items: center;
     flex-wrap: nowrap;
     flex-shrink: 0;
@@ -872,23 +888,29 @@ _INDEX_HTML = r"""<!DOCTYPE html>
 <main class="container">
   <div class="toolbar-bar">
     <div class="demo-strip">
-      <span class="demo-label" id="demo-label">Instant Demos:</span>
-      <button type="button" class="btn demo-btn" data-demo="demos/st_only.html" id="demo-st">ST Only</button>
-      <button type="button" class="btn demo-btn" data-demo="demos/ld_only.html" id="demo-ld">LD Only</button>
-      <button type="button" class="btn demo-btn active" data-demo="demos/mixed_3d.html" id="demo-mixed">Mixed + 3D</button>
+      <label for="demo-select" class="shell-label" id="demo-label">Demos</label>
+      <select id="demo-select" class="shell-select" aria-label="Instant Demos">
+        <option value="" disabled id="demo-placeholder">Instant Demos…</option>
+        <option value="demos/st_only.html" id="demo-st">ST Only</option>
+        <option value="demos/ld_only.html" id="demo-ld">LD Only</option>
+        <option value="demos/mixed_3d.html" id="demo-mixed" selected>Mixed + 3D</option>
+      </select>
     </div>
     <div id="dropzone" role="button" tabindex="0">
       <strong id="dropzone-label">Drop a .smc2 archive here, or click to select</strong>
       <div class="dropzone-sub" id="dropzone-sub">Files stay entirely inside your browser — nothing is uploaded.</div>
     </div>
     <div class="export-strip">
-      <button type="button" class="btn export-btn" id="open-3d" hidden>3D Viewer</button>
-      <button type="button" class="btn export-btn" id="dl-html" disabled>dossier.html</button>
-      <button type="button" class="btn export-btn" id="dl-json" disabled>project.json</button>
-      <button type="button" class="btn export-btn" id="dl-plcopen" disabled>plcopen.xml</button>
-      <button type="button" class="btn export-btn" id="dl-sarif" disabled>lint.sarif</button>
-      <button type="button" class="btn export-btn" id="dl-tia-zip" disabled>tia_migration.zip</button>
-      <button type="button" class="btn export-btn" id="dl-bundle" disabled>export.zip</button>
+      <button type="button" class="btn" id="open-3d" hidden>3D Viewer</button>
+      <select id="export-select" class="shell-select shell-select-export" aria-label="Export" disabled>
+        <option value="" id="export-placeholder">Export…</option>
+        <option id="dl-html" value="html">dossier.html</option>
+        <option id="dl-json" value="json">project.json</option>
+        <option id="dl-plcopen" value="plcopen">plcopen.xml</option>
+        <option id="dl-sarif" value="sarif">lint.sarif</option>
+        <option id="dl-tia-zip" value="tia_zip">tia_migration.zip</option>
+        <option id="dl-bundle" value="bundle">export.zip</option>
+      </select>
     </div>
   </div>
   <div id="diff-bar" aria-label="Semantic Diff">
@@ -919,7 +941,9 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       classic: 'Classic',
       compact: 'Compact',
       themeToggle: 'Toggle Theme',
-      demoLabel: 'Instant Demos:',
+      demoLabel: 'Demos',
+      demoPlaceholder: 'Instant Demos…',
+      exportPlaceholder: 'Export…',
       open3d: '3D Viewer',
       dlHtml: 'dossier.html',
       dlJson: 'project.json',
@@ -945,7 +969,9 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       classic: 'Clásico',
       compact: 'Compacto',
       themeToggle: 'Cambiar tema',
-      demoLabel: 'Demos instantáneas:',
+      demoLabel: 'Demos',
+      demoPlaceholder: 'Demos rápidos…',
+      exportPlaceholder: 'Exportar…',
       open3d: 'Visor 3D',
       dlHtml: 'dossier.html',
       dlJson: 'project.json',
@@ -998,13 +1024,15 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   var statusEl = document.getElementById('status');
   var viewer = document.getElementById('viewer');
   var themeToggleBtn = document.getElementById('theme-toggle');
+  var demoSelect = document.getElementById('demo-select');
+  var exportSelect = document.getElementById('export-select');
   var open3dBtn = document.getElementById('open-3d');
-  var dlHtmlBtn = document.getElementById('dl-html');
-  var dlJsonBtn = document.getElementById('dl-json');
-  var dlPlcopenBtn = document.getElementById('dl-plcopen');
-  var dlSarifBtn = document.getElementById('dl-sarif');
-  var dlTiaZipBtn = document.getElementById('dl-tia-zip');
-  var dlBundleBtn = document.getElementById('dl-bundle');
+  var dlHtmlOpt = document.getElementById('dl-html');
+  var dlJsonOpt = document.getElementById('dl-json');
+  var dlPlcopenOpt = document.getElementById('dl-plcopen');
+  var dlSarifOpt = document.getElementById('dl-sarif');
+  var dlTiaZipOpt = document.getElementById('dl-tia-zip');
+  var dlBundleOpt = document.getElementById('dl-bundle');
   var btnDiff = document.getElementById('btn-diff');
   var diffBar = document.getElementById('diff-bar');
   var diffBeforeInput = document.getElementById('diff-before');
@@ -1056,13 +1084,17 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     if (themeToggleBtn) themeToggleBtn.textContent = t.themeToggle;
     var demoLabelEl = document.getElementById('demo-label');
     if (demoLabelEl) demoLabelEl.textContent = t.demoLabel;
+    var demoPhEl = document.getElementById('demo-placeholder');
+    if (demoPhEl) demoPhEl.textContent = t.demoPlaceholder;
+    var exportPhEl = document.getElementById('export-placeholder');
+    if (exportPhEl) exportPhEl.textContent = t.exportPlaceholder;
     open3dBtn.textContent = t.open3d;
-    dlHtmlBtn.textContent = t.dlHtml;
-    dlJsonBtn.textContent = t.dlJson;
-    if (dlPlcopenBtn) dlPlcopenBtn.textContent = t.dlPlcopen;
-    if (dlSarifBtn) dlSarifBtn.textContent = t.dlSarif;
-    if (dlTiaZipBtn) dlTiaZipBtn.textContent = t.dlTiaZip;
-    if (dlBundleBtn) dlBundleBtn.textContent = t.dlBundle;
+    if (dlHtmlOpt) dlHtmlOpt.textContent = t.dlHtml;
+    if (dlJsonOpt) dlJsonOpt.textContent = t.dlJson;
+    if (dlPlcopenOpt) dlPlcopenOpt.textContent = t.dlPlcopen;
+    if (dlSarifOpt) dlSarifOpt.textContent = t.dlSarif;
+    if (dlTiaZipOpt) dlTiaZipOpt.textContent = t.dlTiaZip;
+    if (dlBundleOpt) dlBundleOpt.textContent = t.dlBundle;
     if (btnDiff) btnDiff.textContent = t.diffBtn;
     var diffBeforeLbl = document.getElementById('diff-before-label');
     if (diffBeforeLbl) diffBeforeLbl.textContent = t.diffBefore;
@@ -1103,6 +1135,19 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     }
   }
 
+  function setExportState(enabled, onlyHtml) {
+    if (!exportSelect) return;
+    exportSelect.disabled = !enabled;
+    exportSelect.value = '';
+    if (dlHtmlOpt) dlHtmlOpt.disabled = !enabled;
+    var restDisabled = !enabled || Boolean(onlyHtml);
+    if (dlJsonOpt) dlJsonOpt.disabled = restDisabled;
+    if (dlPlcopenOpt) dlPlcopenOpt.disabled = restDisabled;
+    if (dlSarifOpt) dlSarifOpt.disabled = restDisabled;
+    if (dlTiaZipOpt) dlTiaZipOpt.disabled = restDisabled;
+    if (dlBundleOpt) dlBundleOpt.disabled = restDisabled;
+  }
+
   function loadDemo(src) {
     clearBlobUrl();
     currentDemoBase = src;
@@ -1112,9 +1157,9 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     viewer.removeAttribute('srcdoc');
     viewer.src = resolvedSrc;
     viewer.style.display = 'block';
-    document.querySelectorAll('[data-demo]').forEach(function(b) {
-      b.classList.toggle('active', b.getAttribute('data-demo') === src);
-    });
+    if (demoSelect) demoSelect.value = src;
+    if (open3dBtn) open3dBtn.hidden = true;
+    setExportState(false, false);
     statusEl.textContent = 'Demo: ' + resolvedSrc;
   }
 
@@ -1191,14 +1236,9 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     hasLoadedContent = true;
     showLoadedHtml();
     viewer.style.display = 'block';
-    document.querySelectorAll('[data-demo]').forEach(function(b) { b.classList.remove('active'); });
+    if (demoSelect) demoSelect.value = '';
     if (open3dBtn) open3dBtn.hidden = !parsed.has3d;
-    dlHtmlBtn.disabled = false;
-    dlJsonBtn.disabled = false;
-    if (dlPlcopenBtn) dlPlcopenBtn.disabled = false;
-    if (dlSarifBtn) dlSarifBtn.disabled = false;
-    if (dlTiaZipBtn) dlTiaZipBtn.disabled = false;
-    if (dlBundleBtn) dlBundleBtn.disabled = false;
+    setExportState(true, false);
   }
 
   async function runSemanticDiff() {
@@ -1230,14 +1270,9 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       hasLoadedContent = true;
       showLoadedHtml();
       viewer.style.display = 'block';
-      document.querySelectorAll('[data-demo]').forEach(function(b) { b.classList.remove('active'); });
+      if (demoSelect) demoSelect.value = '';
       if (open3dBtn) open3dBtn.hidden = true;
-      dlHtmlBtn.disabled = false;
-      dlJsonBtn.disabled = true;
-      if (dlPlcopenBtn) dlPlcopenBtn.disabled = true;
-      if (dlSarifBtn) dlSarifBtn.disabled = true;
-      if (dlTiaZipBtn) dlTiaZipBtn.disabled = true;
-      if (dlBundleBtn) dlBundleBtn.disabled = true;
+      setExportState(true, true);
       setStatus('Semantic diff ready: ' + f1.name + ' -> ' + f2.name);
     } catch (err) {
       setStatus('Diff error: ' + err.message);
@@ -1262,9 +1297,11 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   document.querySelectorAll('[data-layout-btn]').forEach(function(btn) {
     btn.addEventListener('click', function() { applyLayout(btn.getAttribute('data-layout-btn')); });
   });
-  document.querySelectorAll('[data-demo]').forEach(function(btn) {
-    btn.addEventListener('click', function() { loadDemo(btn.getAttribute('data-demo')); });
-  });
+  if (demoSelect) {
+    demoSelect.addEventListener('change', function() {
+      if (demoSelect.value) loadDemo(demoSelect.value);
+    });
+  }
   if (themeToggleBtn) {
     themeToggleBtn.addEventListener('click', function() {
       applyTheme(selectedTheme === 'dark' ? 'light' : 'dark');
@@ -1298,52 +1335,37 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     });
   }
 
-  dlHtmlBtn.addEventListener('click', function() {
-    if (lastHtml) downloadText(lastHtml, lastBaseName + '.html', 'text/html;charset=utf-8');
-  });
-  dlJsonBtn.addEventListener('click', function() {
-    if (lastJson) downloadText(lastJson, lastBaseName + '.json', 'application/json;charset=utf-8');
-  });
-  if (dlPlcopenBtn) {
-    dlPlcopenBtn.addEventListener('click', function() {
-      if (lastPlcopen) downloadText(lastPlcopen, lastBaseName + '_plcopen.xml', 'application/xml;charset=utf-8');
-    });
+  function downloadBase64Zip(b64, filename) {
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   }
-  if (dlSarifBtn) {
-    dlSarifBtn.addEventListener('click', function() {
-      if (lastSarif) downloadText(lastSarif, lastBaseName + '_lint.sarif', 'application/sarif+json;charset=utf-8');
-    });
-  }
-  if (dlTiaZipBtn) {
-    dlTiaZipBtn.addEventListener('click', function() {
-      if (!lastTiaZipB64) return;
-      var bin = atob(lastTiaZipB64);
-      var bytes = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      var url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = lastBaseName + '_tia_migration.zip';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    });
-  }
-  if (dlBundleBtn) {
-    dlBundleBtn.addEventListener('click', function() {
-      if (!lastBundleB64) return;
-      var bin = atob(lastBundleB64);
-      var bytes = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      var url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = lastBaseName + '_export.zip';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+  if (exportSelect) {
+    exportSelect.addEventListener('change', function() {
+      var kind = exportSelect.value;
+      exportSelect.value = '';
+      if (!kind) return;
+      if (kind === 'html' && lastHtml) {
+        downloadText(lastHtml, lastBaseName + '.html', 'text/html;charset=utf-8');
+      } else if (kind === 'json' && lastJson) {
+        downloadText(lastJson, lastBaseName + '.json', 'application/json;charset=utf-8');
+      } else if (kind === 'plcopen' && lastPlcopen) {
+        downloadText(lastPlcopen, lastBaseName + '_plcopen.xml', 'application/xml;charset=utf-8');
+      } else if (kind === 'sarif' && lastSarif) {
+        downloadText(lastSarif, lastBaseName + '_lint.sarif', 'application/sarif+json;charset=utf-8');
+      } else if (kind === 'tia_zip' && lastTiaZipB64) {
+        downloadBase64Zip(lastTiaZipB64, lastBaseName + '_tia_migration.zip');
+      } else if (kind === 'bundle' && lastBundleB64) {
+        downloadBase64Zip(lastBundleB64, lastBaseName + '_export.zip');
+      }
     });
   }
   if (btnDiff && diffBar) {

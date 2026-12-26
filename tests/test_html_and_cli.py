@@ -451,3 +451,28 @@ def test_wide_monitor_lad_svg_and_dossier_css() -> None:
     assert ".rung-body svg.ladder-lad, .rung-svg-wrap svg.ladder-lad { display: block; width: 100%; height: auto; }" in doc
     assert ".rung-body svg.ladder-lad.wide-svg, .rung-svg-wrap svg.ladder-lad.wide-svg { display: block; width: auto; min-width: 100%; max-width: none; height: auto; }" in doc
     assert ".rung-body svg.ladder-fbd, .rung-svg-wrap svg.ladder-fbd { display: block; max-width: 100%; height: auto; }" in doc
+
+
+def test_compact_mode_desktop_space_and_embedded_theme_toggle(tmp_path: Path) -> None:
+    dossier = render_html_dossier(_sample_nj301_project(), lang="en")
+    assert ".main { padding: 20px 24px 40px; max-width: none; width: 100%; }" in dossier
+    assert "max-width: 1280px;" not in dossier
+    assert "var embeddedThemeBtn = document.getElementById('theme-toggle');" in dossier
+    assert "embeddedThemeBtn.style.display = 'none';" in dossier
+
+    script = Path(__file__).resolve().parent.parent / "scripts" / "build_pages.py"
+    out_dir = tmp_path / "_site"
+    subprocess.run(
+        [sys.executable, str(script), "--out", str(out_dir)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    index = (out_dir / "index.html").read_text(encoding="utf-8")
+    assert "height: 100vh;" in index
+    assert "overflow: hidden;" in index
+    assert '[data-layout="compact"] .toolbar-bar {' in index
+    assert "flex-wrap: nowrap;" in index
+    assert '[data-layout="compact"] .dropzone-sub { display: none; }' in index
+    assert '[data-layout="compact"] #viewer {' in index
+    assert "min-height: 0;" in index

@@ -32,3 +32,4 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 - [x] `OS5.3` (`v0.5.2`) — Air-gapped localhost UI (`open-smc2 ui` / `web_ui.py`), `export.zip` bundle, and `open-smc2 batch`
 - [x] `OS5.4` (`v0.5.3`) — `TIA Portal Migration` (`tia_migration.py`, `.scl`/`.udt`/Tag Table/checklist + `tia_migration.zip`)
 - [x] `OS5.6` (`v0.5.4`) — Deduplicate `udts/*.udt` & `scl/*.scl` ZIP entries in `tia_migration.py` and mirror `open-awl` wide-monitor (`1920px+`) LAD SVG fill + `> 1600px` `wide-svg` horizontal-scroll CSS
+- [x] `OS5.7` (`v0.5.5`) — Optimize desktop/laptop `Compact` mode: locked `100vh` shell, single-row utility bar, hide embedded sidebar `Toggle Theme`, and uncap `.main` width

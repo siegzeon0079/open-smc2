@@ -2,6 +2,15 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.5] - 2026-12-25
+
+### Changed
+- `OS5.7`: Optimized desktop/laptop screen space in `Compact` mode (`scripts/build_pages.py` and `src/open_smc2/html_dossier.py`):
+  - Locked the outer Pages shell to `height: 100vh; overflow: hidden;` with `flex-shrink: 0` on `<header>` / `<footer>` and internal `#viewer` scrolling so the top `open-smc2` bar stays visible in `Compact` mode.
+  - Collapsed `Compact` mode's 3-row stacked `.toolbar-bar` into a single `flex-wrap: nowrap` row matching `Classic` mode's height (~`44px`) at `1280px`–`1920px+`.
+  - Hid the Compact sidebar's duplicate `Toggle Theme` button (`#theme-toggle`) when embedded (`window.parent !== window`), keeping it visible in standalone offline exports.
+  - Uncapped `.main` width (`max-width: none; width: 100%;`) so Ladder and ST cards fill 100% of the available pane width on wide screens.
+
 ## [0.5.4] - 2026-12-25
 
 ### Fixed

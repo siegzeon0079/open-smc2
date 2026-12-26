@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.11] - 2026-12-26
+
+### Changed
+- `OS5.13b`: Shortened Classic tab labels (`Global Variables` → `Globals` / ES `Globales`, `Hardware & Motion` → `Hardware`) while preserving section `<h2>` headings and Compact sidebar labels, and added `scrollbar-width: none;` + `.classic-tabs::-webkit-scrollbar { display: none; }` on `.classic-tabs` in `src/open_smc2/html_dossier.py` so all tabs + bulk toggle fit cleanly with zero scrollbar at `1368×768` and `1920×1080`.
+
 ## [0.5.10] - 2026-12-26
 
 ### Changed

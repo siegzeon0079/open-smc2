@@ -39,12 +39,14 @@ I18N: dict[str, dict[str, str]] = {
         "nav_overview": "Overview",
         "nav_pous": "POUs",
         "nav_globals": "Global Variables",
+        "tab_globals": "Globals",
         "nav_datatypes": "Data Types",
         "nav_xref": "Cross-Reference",
         "nav_lint": "Lint",
         "nav_plcopen": "PLCopen XML",
         "nav_tia": "TIA Migration",
         "nav_hardware": "Hardware & Motion",
+        "tab_hardware": "Hardware",
         "nav_tasks": "Tasks",
         "nav_hmi": "NA-HMI",
         "nav_scene3d": "3D Scene",
@@ -202,12 +204,14 @@ I18N: dict[str, dict[str, str]] = {
         "nav_overview": "Resumen",
         "nav_pous": "POUs",
         "nav_globals": "Variables globales",
+        "tab_globals": "Globales",
         "nav_datatypes": "Tipos de datos",
         "nav_xref": "Referencia cruzada",
         "nav_lint": "Diagnóstico",
         "nav_plcopen": "PLCopen XML",
         "nav_tia": "Migración TIA",
         "nav_hardware": "Hardware y movimiento",
+        "tab_hardware": "Hardware",
         "nav_tasks": "Tareas",
         "nav_hmi": "NA-HMI",
         "nav_scene3d": "Escena 3D",
@@ -1080,11 +1084,13 @@ body {
   display: none;
   flex-wrap: nowrap;
   overflow-x: auto;
+  scrollbar-width: none;
   gap: 2px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
   padding: 0 14px;
 }
+.classic-tabs::-webkit-scrollbar { display: none; }
 .classic-tab-btn {
   border: 0;
   border-bottom: 2px solid transparent;
@@ -2190,13 +2196,13 @@ def render_html_dossier(
 
     <nav class="classic-tabs" aria-label="Dossier sections">
       <button type="button" class="classic-tab-btn active" data-tab="pous">{_esc(t["nav_pous"])} ({len(all_pous)})</button>
-      <button type="button" class="classic-tab-btn" data-tab="globals">{_esc(t["nav_globals"])} ({len(project.global_variables)})</button>
+      <button type="button" class="classic-tab-btn" data-tab="globals">{_esc(t.get("tab_globals", "Globals"))} ({len(project.global_variables)})</button>
       <button type="button" class="classic-tab-btn" data-tab="datatypes">{_esc(t["nav_datatypes"])} ({user_dt_count})</button>
       <button type="button" class="classic-tab-btn" data-tab="xref">{_esc(t.get("nav_xref", "Cross-Reference"))} ({len(xref_entries)})</button>
       <button type="button" class="classic-tab-btn" data-tab="lint">{_esc(t.get("nav_lint", "Lint"))} ({len(lint_findings)})</button>
       <button type="button" class="classic-tab-btn" data-tab="plcopen">{_esc(t.get("nav_plcopen", "PLCopen XML"))}</button>
       <button type="button" class="classic-tab-btn" data-tab="tia">{_esc(t.get("nav_tia", "TIA Migration"))}</button>
-      <button type="button" class="classic-tab-btn" data-tab="hardware">{_esc(t["nav_hardware"])}</button>
+      <button type="button" class="classic-tab-btn" data-tab="hardware">{_esc(t.get("tab_hardware", "Hardware"))}</button>
       <button type="button" class="classic-tab-btn" data-tab="tasks">{_esc(t["nav_tasks"])} ({len(project.tasks)})</button>
       {tab_hmi}
       {tab_scene}

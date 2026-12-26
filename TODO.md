@@ -53,3 +53,4 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 - [x] **Patch `v0.9.1`** — Pre-1.0 stabilization pass: 0 ruff errors, `-V` alias for `--version`, `Development Status :: 4 - Beta`, refreshed `README.md`
 - [x] **Milestone `v0.10.0`** — Replaced Pages demo/export button strips with unified ISA-101 `#demo-select` & `#export-select` dropdowns (`.shell-select`); updated Section 2 of `docs/design_guidelines.md` and synced across all 4 repos
 - [x] **Milestone `v0.11.0`** — Expanded built-in instant demo library from 3 to 5 clean-room MIT synthetic demos (`NA5 HMI & Recipes` and `Pick & Place (2-Axis + 3D)`, EN + ES) with full test coverage
+- [x] **Patch `v0.11.1`** — Dynamic LAD/FBD SVG box width, column stride, and right-coil margin sizing (`ladder_svg.py`) so long FB pin pairs and 32-char English tag names never collide or overflow, with regression test

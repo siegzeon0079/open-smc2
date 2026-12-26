@@ -2,6 +2,15 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.11.1] - 2026-12-26
+
+### Fixed
+- **Dynamic LAD/FBD SVG Box & Label Widths (`src/open_smc2/ladder_svg.py`):**
+  - Added `_measure_fb_box_w()` to dynamically size FB/function boxes from the widest of title text, instance name, and `max_in_pin + max_out_pin + center_gap` (`7.5px`/char, `24px` minimum center clearance) in both LAD and FBD renderers.
+  - Dynamically widened LAD contact/coil columns and right-rail coil margin (`half_label_px + 16`) so long 28–36 character English tag names stay strictly inside the SVG `viewBox`.
+  - Dynamically sized FBD left input margin and right coil viewport padding.
+- Added regression test `test_long_fb_pins_and_coil_label_dynamic_widths` in `tests/test_ladder.py`.
+
 ## [0.11.0] - 2026-12-26
 
 ### Added

@@ -12,6 +12,9 @@ _CELL_H = 56
 _PAD_X = 28
 _PAD_Y = 14
 _COIL_MARGIN = 48
+_PIN_CHAR_W = 7.5
+_LABEL_CHAR_W = 7.2
+_FB_CENTER_GAP = 24
 _SVG_HEADER_H = 44
 _SVG_MARGIN_X = 20
 
@@ -92,6 +95,20 @@ def _coil_modifier(node: LadderNode) -> str:
     return ""
 
 
+def _measure_fb_box_w(node: LadderNode) -> int:
+    """Compute a dynamic box width so title, instance name, and left/right pins never collide."""
+    in_labels, out_labels = _normalize_en_eno_pins(node)
+    title_str = node.name or node.kind.upper()
+    title_w = len(title_str) * _PIN_CHAR_W + 20
+    inst_str = node.var if (node.kind == "fb" and node.var and node.var != node.name) else ""
+    inst_w = len(inst_str) * _PIN_CHAR_W + 16 if inst_str else 0.0
+    max_in_w = max((len(lbl) for lbl in in_labels), default=0) * _PIN_CHAR_W
+    max_out_w = max((len(lbl) for lbl in out_labels), default=0) * _PIN_CHAR_W
+    # Account for 5px left/right pin text padding plus minimum center clearance.
+    pins_w = max_in_w + max_out_w + _FB_CENTER_GAP + 12
+    return max(_CELL_W - 14, round(max(title_w, inst_w, pins_w)))
+
+
 def _render_lad_svg(rung: LadderRung) -> str:
     max_x = max((n.x for n in rung.nodes), default=0)
     max_y = max((n.y for n in rung.nodes), default=0)
@@ -101,19 +118,46 @@ def _render_lad_svg(rung: LadderRung) -> str:
 
     cols = max_x + 1
     rows = max_y + 1
+    col_widths = [_CELL_W] * cols
+    row_max_x: dict[int, int] = {}
+    for n in rung.nodes:
+        if n.kind != "wire":
+            row_max_x[n.y] = max(row_max_x.get(n.y, -1), n.x)
+        if n.x < 0 or n.x >= cols:
+            continue
+        if n.kind in ("fn", "fb"):
+            needed = _measure_fb_box_w(n) + 18
+        elif n.kind in ("contact", "coil"):
+            needed = round(len(n.var or "?") * _LABEL_CHAR_W + 24)
+        elif n.kind == "var":
+            needed = round(len(n.var or "") * 6.8 + 16)
+        else:
+            needed = _CELL_W
+        col_widths[n.x] = max(col_widths[n.x], needed)
+
+    col_x_starts: list[int] = []
+    acc_x = _PAD_X
+    for cw in col_widths:
+        col_x_starts.append(acc_x)
+        acc_x += cw
+
+    max_coil_half_px = 0.0
+    for n in rung.nodes:
+        if n.kind == "coil" and n.x == row_max_x.get(n.y, -1):
+            half_px = len(n.var or "?") * _LABEL_CHAR_W / 2.0
+            max_coil_half_px = max(max_coil_half_px, half_px)
+    coil_margin = max(_COIL_MARGIN, round(max_coil_half_px + 16))
+
     extra_h = max((_node_box_extra_h(n) for n in rung.nodes), default=0)
     row_h = _CELL_H + extra_h
-    width = max(MIN_LAD_WIDTH, _PAD_X * 2 + cols * _CELL_W)
+    extra_right = max(0, coil_margin - _COIL_MARGIN)
+    width = max(MIN_LAD_WIDTH, _PAD_X * 2 + sum(col_widths) + extra_right)
     body_y0 = _SVG_HEADER_H
     body_h = max(84, _PAD_Y * 2 + rows * row_h)
     height = body_y0 + body_h
 
     left_rail_x = _PAD_X - 8
     right_rail_x = width - _PAD_X + 8
-    row_max_x: dict[int, int] = {}
-    for n in rung.nodes:
-        if n.kind != "wire":
-            row_max_x[n.y] = max(row_max_x.get(n.y, -1), n.x)
     svg_class = "ladder-svg ladder-lad wide-svg" if width > 1600 else "ladder-svg ladder-lad"
     parts: list[str] = [
         (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
@@ -129,7 +173,7 @@ def _render_lad_svg(rung: LadderRung) -> str:
 
     # Parallel branch rails (VLs)
     for br in rung.branches:
-        bx = _PAD_X + br.x1 * _CELL_W
+        bx = col_x_starts[br.x1] if 0 <= br.x1 < cols else _PAD_X + br.x1 * _CELL_W
         by1 = body_y0 + _PAD_Y + br.y1 * row_h + row_h // 2
         by2 = body_y0 + _PAD_Y + br.y2 * row_h + row_h // 2
         parts.append(
@@ -147,7 +191,10 @@ def _render_lad_svg(rung: LadderRung) -> str:
         )
 
     for node in rung.nodes:
-        cx = _PAD_X + node.x * _CELL_W + _CELL_W // 2
+        if 0 <= node.x < cols:
+            cx = col_x_starts[node.x] + col_widths[node.x] // 2
+        else:
+            cx = _PAD_X + node.x * _CELL_W + _CELL_W // 2
         cy = body_y0 + _PAD_Y + node.y * row_h + row_h // 2
 
         if node.kind == "wire":
@@ -191,7 +238,7 @@ def _render_lad_svg(rung: LadderRung) -> str:
             mod = _coil_modifier(node)
             label = _esc(node.var or "?")
             if node.x == row_max_x.get(node.y, -1):
-                cx = max(cx, right_rail_x - _COIL_MARGIN)
+                cx = max(cx, right_rail_x - coil_margin)
             arc_dx = 8
             gap = 15
             parts.append(
@@ -222,7 +269,7 @@ def _render_lad_svg(rung: LadderRung) -> str:
             pin_rows = max(len(in_labels), len(out_labels), 1)
             hdr_h = 20
             pin_step = 15
-            box_w = _CELL_W - 14
+            box_w = _measure_fb_box_w(node)
             box_h = hdr_h + 6 + pin_rows * pin_step
             bx = cx - box_w // 2
             # Align the EN (left) / ENO (right) pin row center (by + hdr_h + 10) with the power bus cy.
@@ -343,7 +390,8 @@ def _render_fbd_svg(rung: LadderRung) -> str:
     height = body_y0 + body_h
     mid_y = body_y0 + top_pad + (body_h - top_pad - 20) // 2
 
-    pin_x = 128
+    max_in_lbl_px = max((len(c.var or "?") * _LABEL_CHAR_W for c in contacts), default=40.0)
+    pin_x = max(128, round(max_in_lbl_px + 28))
     cursor_x = pin_x
     parts: list[str] = []
 
@@ -431,7 +479,7 @@ def _render_fbd_svg(rung: LadderRung) -> str:
         pin_rows = max(len(in_labels), len(out_labels), 1)
         hdr_h = 20
         pin_step = 15
-        blk_w = 108
+        blk_w = max(108, _measure_fb_box_w(blk))
         blk_h = hdr_h + 6 + pin_rows * pin_step
         # Align EN (left) / ENO (right) pin row center (blk_y + hdr_h + 10) with mid_y.
         blk_y = mid_y - (hdr_h + 10)
@@ -518,7 +566,9 @@ def _render_fbd_svg(rung: LadderRung) -> str:
                 f'font-size="13" font-weight="700" fill="{_INK_COLOR}">{_esc(sym)}</text>'
             )
 
-    width = max(MIN_LAD_WIDTH, out_x + coil_box_w + 48)
+    max_coil_half_px = max((len(c.var or "?") * _LABEL_CHAR_W / 2.0 for c in coils), default=0.0)
+    right_pad = max(48, round(max_coil_half_px + 16))
+    width = max(MIN_LAD_WIDTH, out_x + coil_box_w + right_pad)
     header = [
         (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" '
         f'width="{width}" height="{height}" class="ladder-svg ladder-fbd" role="img" '

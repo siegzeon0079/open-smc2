@@ -191,3 +191,64 @@ def test_multisection_program_and_html_dossier_svgs() -> None:
     assert 'data-view="fbd"' in html_out
     assert "ladder-svg ladder-lad" in html_out
     assert "ladder-svg ladder-fbd" in html_out
+
+
+def test_long_fb_pins_and_coil_label_dynamic_widths() -> None:
+    import xml.etree.ElementTree as ET
+
+    from open_smc2.ladder_ast import LadderNode, LadderPin, LadderRung
+
+    long_fb_rung = LadderRung(
+        number=1,
+        comment="Long pin clearance test",
+        nodes=[
+            LadderNode(kind="contact", x=0, y=0, var="StartCycleRequest"),
+            LadderNode(
+                kind="fb",
+                x=1,
+                y=0,
+                name="EtherNetIpClient",
+                var="ClientInst_Main",
+                inputs=[
+                    LadderPin(arg="EN"),
+                    LadderPin(arg="TargetIpAddress"),
+                    LadderPin(arg="NodeTimeoutMs"),
+                ],
+                outputs=[
+                    LadderPin(arg="ENO"),
+                    LadderPin(arg="RequestCycleComplete"),
+                    LadderPin(arg="ResponseErrorCode"),
+                ],
+            ),
+            LadderNode(kind="coil", x=2, y=0, var="Conveyor_Infeed_Latch_Complete_1"),
+        ],
+    )
+
+    for mode in ("lad", "fbd"):
+        svg = render_rung_svg(long_fb_rung, mode=mode)
+        root = ET.fromstring(svg)
+        vb_w = float(root.attrib["viewBox"].split()[2])
+        assert vb_w >= 960
+
+        # FB box widens beyond the old default (98px / 108px)
+        fb_rect = next(
+            el for el in root.iter()
+            if el.tag.endswith("}rect") and float(el.attrib.get("height", "0")) >= 50
+        )
+        fb_w = float(fb_rect.attrib["width"])
+        assert fb_w > 280
+
+        # Left input pin and right output pin have clear horizontal clearance
+        texts = [el for el in root.iter() if el.tag.endswith("}text") and el.text]
+        in_el = next(el for el in texts if el.text == "TargetIpAddress")
+        out_el = next(el for el in texts if el.text == "RequestCycleComplete")
+        in_right = float(in_el.attrib["x"]) + len(in_el.text) * 7.5
+        out_left = float(out_el.attrib["x"]) - len(out_el.text) * 7.5
+        assert out_left - in_right >= 16
+
+        # Long 32-character coil label stays strictly inside [0, viewBox width]
+        coil_el = next(el for el in texts if el.text == "Conveyor_Infeed_Latch_Complete_1")
+        coil_cx = float(coil_el.attrib["x"])
+        coil_half = len(coil_el.text) * 7.2 / 2.0
+        assert coil_cx - coil_half >= 0
+        assert coil_cx + coil_half <= vb_w

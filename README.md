@@ -4,9 +4,10 @@ Clean-room, Python 3.11+ stdlib-only offline inspector for Omron Sysmac Studio (
 
 Live GitHub Pages: https://siegzeon0079.github.io/open-smc2/
 
-## Features (`v0.9.x`)
+## Features (`v0.11.2`)
 
 - **Strict SemVer 2.0.0 & Zero Dependencies:** Pure Python 3.11+ stdlib with CLI `--version` / `-V` parity (`python3 -m open_smc2 --version`).
+- **Unified `v0.10.0` GitHub Pages Shell & 5 Bilingual (`EN`/`ES`) Instant Demos:** Features the `Demos` dropdown, centered drop zone, and reset-on-change `Export` dropdown with 5 built-in clean-room synthetic instant demos in both English and Spanish: **`ST Only`**, **`LD Only`**, **`Mixed + 3D`**, **`NA5 HMI & Recipes`**, and **`Pick & Place (2-Axis + 3D)`**.
 - **IEC 61131-3:2013 & ISA-101.01 Visualizers:** Light/Dark palettes, `Classic | Compact` layouts, standardized Section 3e data tables & Dark-mode inline badges, sharp `rx="0"` logic boxes, uppercase `EN`/`ENO`, `LAD | FBD | ST` zero-gap SVG viewer with global `Default | All LAD | All FBD | All ST` switcher, single-action **`Copy PNG`** (`2×` HiDPI), and **`export.zip`** full SVG bundles.
 - **Hardware & Motion Inventory (Section 3g / IEC 62714):** Single flush **Hardware** card with stacked `DEVICES & MODULES`, `ETHERCAT SERVOS`, and `MOTION AXES` tables, neutral slate `CATEGORY` badges (`DEVICE`, `SERVO`, `AXIS`), filter toolbar, and `hardware.csv` export.
 - **PLCopen TC6 XML v2.01 & Cross-Vendor Migration:** Dedicated `PLCopen XML` tab (OpenPLC/Beremiz-ready `<ST>` bodies, `<resource>`, `<task>`, `<pouInstance>`) and bilingual `TIA Migration` kit (`tia_migration.py`, `open-smc2 migrate-tia`, `tia_migration.zip` generating `.scl`, `.udt`, `PLC_Tags.csv`, and `MIGRATION_GUIDE.md`).
@@ -57,6 +58,26 @@ html = render_html_dossier(project, lang="en")
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - [`docs/design_guidelines.md`](docs/design_guidelines.md)
 - [Spanish README](README.es.md)
+
+## Disclaimers & Notices
+
+### Trademark & Non-Affiliation Disclaimer
+
+`open-smc2` is an independent, clean-room open-source project and is **not affiliated with, endorsed by, or sponsored by OMRON Corporation, Siemens AG, or PLCopen**.
+
+OMRON and Sysmac Studio are trademarks of OMRON Corporation. Siemens, SIMATIC, STEP 7, TIA Portal, and SINAMICS are trademarks of Siemens AG. PLCopen is a trademark of PLCopen.
+
+### Engineering & Industrial Safety Disclaimer
+
+`open-smc2` is a read-only offline inspection, documentation, linting, and migration-assistance tool provided **"as is"** under the [MIT License](LICENSE). It is **not safety-rated**; all PLC logic, motion parameters, and hardware configurations must be verified in official vendor engineering software before commissioning on live industrial machinery.
+
+### Clean-Room & Privacy Notice
+
+`open-smc2` is MIT clean-room software built from synthetic fixtures and independent format observations, with zero telemetry, zero external Python runtime dependencies, and no vendor binaries or proprietary archives committed. In the GitHub Pages web app, all archive parsing runs 100% client-side in your browser via WebAssembly (Pyodide).
+
+### AI-Assisted Development
+
+`open-smc2` was designed, implemented, tested, and documented with the assistance of AI-assisted software engineering tools under human direction, review, and verification.
 
 ## Clean-room and companions
 

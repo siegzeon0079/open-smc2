@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.5.7] - 2026-12-26
+
+### Changed
+- `OS5.10`: Locked Classic Block Explorer (`grid-template-columns: 260px minmax(0, 1fr);`) and Compact Sidebar (`grid-template-columns: 220px minmax(0, 1fr);`) in `src/open_smc2/html_dossier.py` to match `open-awl` and `open-zap` pixel-for-pixel: updated `.pou-explorer-hdr` (`font-weight: 700; letter-spacing: 0.05em; padding: 8px 12px;`), `.pou-explorer-item` (`gap: 8px; font-size: 13px;`, plus `:last-child { border-bottom: 0; }`), and `.pou-explorer-item.active` (`#1D4ED8` light, `#E2E6EC` dark).
+
 ## [0.5.6] - 2026-12-25
 
 ### Changed

@@ -267,6 +267,14 @@ def test_dossier_smooth_scroll_and_theme_postmessage() -> None:
     assert "color: #93C5FD;" in dossier
     assert "font-size: 14px;" in dossier
     assert "line-height: 1.5;" in dossier
+    # OS5.10 canonical Classic Block Explorer and Compact Sidebar parity
+    assert "grid-template-columns: 260px minmax(0, 1fr);" in dossier
+    assert "grid-template-columns: 220px minmax(0, 1fr);" in dossier
+    assert ".pou-explorer-item:last-child { border-bottom: 0; }" in dossier
+    assert "font-size: 13px;" in dossier
+    assert "color: #1D4ED8;" in dossier
+    assert '[data-theme="dark"] .pou-explorer-item.active' in dossier
+    assert "color: #E2E6EC;" in dossier
     assert 'class="classic-dossier-header"' in dossier
     assert 'class="classic-tabs"' in dossier
     assert 'class="pou-explorer"' in dossier

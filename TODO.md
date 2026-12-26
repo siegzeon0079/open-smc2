@@ -34,3 +34,4 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 - [x] `OS5.6` (`v0.5.4`) — Deduplicate `udts/*.udt` & `scl/*.scl` ZIP entries in `tia_migration.py` and mirror `open-awl` wide-monitor (`1920px+`) LAD SVG fill + `> 1600px` `wide-svg` horizontal-scroll CSS
 - [x] `OS5.7` (`v0.5.5`) — Optimize desktop/laptop `Compact` mode: locked `100vh` shell, single-row utility bar, hide embedded sidebar `Toggle Theme`, and uncap `.main` width
 - [x] `OS5.9` (`v0.5.6`) — Align `.privacy-pill`, `.demo-btn` dark active text, segmented toggles, `26px` `.kpi-chip` severity pills, and ISA-101.01 typography with `docs/design_guidelines.md`
+- [x] `OS5.10` (`v0.5.7`) — Lock Classic Block Explorer (`260px minmax(0, 1fr)`) and Compact Sidebar (`220px minmax(0, 1fr)`), row spacing/dividers, and Light `#1D4ED8` / Dark `#E2E6EC` active text to match `open-awl` and `open-zap`

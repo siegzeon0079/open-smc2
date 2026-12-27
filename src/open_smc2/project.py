@@ -11,6 +11,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, BinaryIO
 
+from .limits import MAX_ZIP_TOTAL_BYTES, check_zip_limits, read_zip_member_bounded
+
 _SETUNIT_RE = re.compile(r"SetUnit\s+(\S+)\s+Ver\.\s*(\S+)")
 _UUID_RE = re.compile(
     r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
@@ -964,6 +966,19 @@ def load_smc2(source: str | Path | bytes | BinaryIO) -> Smc2Project:
     project = Smc2Project()
 
     with _open_zip(source) as zf:
+        check_zip_limits(zf)
+        total_read = 0
+
+        def _read_info(info: zipfile.ZipInfo) -> bytes:
+            nonlocal total_read
+            data = read_zip_member_bounded(zf, info)
+            total_read += len(data)
+            if total_read > MAX_ZIP_TOTAL_BYTES:
+                raise ValueError(
+                    f"ZIP archive exceeds maximum total decompressed size ({MAX_ZIP_TOTAL_BYTES} bytes)"
+                )
+            return data
+
         infos = [info for info in zf.infolist() if not info.is_dir()]
 
         manifest_members: list[zipfile.ZipInfo] = []
@@ -1006,7 +1021,7 @@ def load_smc2(source: str | Path | bytes | BinaryIO) -> Smc2Project:
         # 1. Parse .manifest (with .manifest2 fallback)
         for info in manifest_members or manifest2_members:
             try:
-                text = _decode_text(zf.read(info))
+                text = _decode_text(_read_info(info))
                 _parse_manifest(text, project)
             except (ET.ParseError, UnicodeDecodeError, KeyError, zipfile.BadZipFile) as exc:
                 project.warnings.append(f"Failed to parse manifest {info.filename}: {exc}")
@@ -1015,7 +1030,7 @@ def load_smc2(source: str | Path | bytes | BinaryIO) -> Smc2Project:
         entities: dict[str, _OemEntity] = {}
         for info in oem_members:
             try:
-                text = _decode_text(zf.read(info))
+                text = _decode_text(_read_info(info))
                 entities.update(_parse_oem(text, project))
             except (ET.ParseError, UnicodeDecodeError, KeyError, zipfile.BadZipFile) as exc:
                 project.warnings.append(f"Failed to parse .oem {info.filename}: {exc}")
@@ -1025,7 +1040,7 @@ def load_smc2(source: str | Path | bytes | BinaryIO) -> Smc2Project:
         xml_texts: list[tuple[str, str]] = []
         for info in xml_members:
             try:
-                raw = zf.read(info)
+                raw = _read_info(info)
                 if not raw:
                     continue
                 text = _decode_text(raw)

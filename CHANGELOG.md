@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [0.11.3] - 2026-12-27
+
+### Security
+- **Bounded archive decompression caps (`src/open_smc2/limits.py`):** Added `MAX_DECOMPRESSED_BYTES` (128 MiB), `MAX_ZIP_TOTAL_BYTES` (256 MiB), `MAX_ZIP_MEMBERS` (10,000), `MAX_ZIP_DEPTH` (3), `check_zip_limits()`, `read_zip_member_bounded()`, and `decompress_zlib_bounded()`, wired into `load_smc2()` in `src/open_smc2/project.py` with running cumulative byte tracking.
+
 ## [0.11.2] - 2026-12-26
 
 ### Fixed

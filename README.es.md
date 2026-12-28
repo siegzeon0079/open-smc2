@@ -6,12 +6,13 @@ GitHub Pages en vivo: https://siegzeon0079.github.io/open-smc2/
 
 ## Funciones de v0.5.3
 
-- Visor SVG ISA-101 Claro/Oscuro e IEC 61131-3 `LAD | FBD | ST` sin espacios en blanco (arcos `<path>` curvos para bobinas, bloques `EN`/`ENO` con encabezado sombreado, encabezados esquemáticos integrados, `Copiar SVG` / `Descargar SVG`, selector global `Predeterminado | Todo LAD | Todo FBD | Todo ST`) y traductor `LAD -> ST` (`st_export.py`) con tarjetas ST abiertas con resaltado de sintaxis (`Copiar` / `Descargar .st`).
+- Visor SVG ISA-101 Claro/Oscuro e IEC 61131-3 `LAD | FBD | ST` sin espacios en blanco (arcos `<path>` curvos para bobinas, bloques `EN`/`ENO` con encabezado sombreado, encabezados esquemáticos integrados, `Copiar SVG` / `Descargar SVG`, selector global `Predeterminado | Todo LAD | Todo FBD | Todo ST`), renderizado SVG bilingüe de SFC inferido y traductor `LAD -> ST` (`st_export.py`) con tarjetas ST abiertas con resaltado de sintaxis (`Copiar` / `Descargar .st`).
+- Inventario de seguridad NX-SL5x00 solo de metadatos (`SafetyInfo`) y detección defensiva de `.xml` con ZIP anidado `PK\x03\x04` (sin decodificar ni ejecutar cargas útiles binarias/firmadas de seguridad).
 - Kit de migración a Siemens TIA Portal (`tia_migration.py`): pestaña bilingüe `Migración TIA` en el dossier, `open-smc2 migrate-tia` y botón `tia_migration.zip` en Pages que genera `.scl`, `.udt`, `PLC_Tags.csv` y `MIGRATION_GUIDE.md`.
 - Paquete offline `export.zip` (`open-smc2 export` y botón `#dl-bundle` en Pages), conversión recursiva de directorios `open-smc2 batch` e inspector web local aislado en `127.0.0.1` (`open-smc2 ui`).
 - Pestaña dedicada `PLCopen XML` en el dossier respaldada por exportación `PLCopen TC6 XML 2.01` con formato legible y compatible con OpenPLC/Beremiz (cuerpos `<ST>` mediante `render_pou_st()`, `<resource name="Res0">`, `<task>` / `<pouInstance>` con `MainTask` predeterminada a `T#20ms`).
 - Analizador estático PLC (`OS001`–`OS006`) con `open-smc2 lint [--format md|json|sarif] [--fail-on-error]`, pestaña `Diagnóstico` en el dossier, indicadores KPI semánticos (`! Errores / ▲ Advertencias / ◆ Info`) y exportación `lint.sarif` en Pages.
-- Inventario NA-HMI y bocetos de pantalla SVG ISA-101 integrados (`hmi_svg.py`) con `Copiar SVG` / `Descargar SVG`.
+- Inventario profundo NA-HMI y bocetos de pantalla SVG ISA-101 integrados (`hmi_svg.py`) con `Copiar SVG` / `Descargar SVG`, enlaces de controles (`Expression`, `Variable.Name`, `IagControls[]`), `Events[]`/`Actions[]`, `Animations[]`, decodificación dual de color `{c}` / `{A,R,G,B}`, extracción de código VB.NET `<CodeEditorModel>`, filtrado de páginas visuales, `RotationAngle` y búsqueda reforzada en `LocalisationResourcesModel`.
 - `Diferencia semántica` de 2 archivos en el navegador, exportaciones CSV (`--csv-dir`), puente diferido `smc2-3d-viewer` (`--embed-3d`) y aplicación Pyodide de GitHub Pages con invalidación de caché SHA-256.
 - Especificación visual compartida en [`docs/design_guidelines.md`](docs/design_guidelines.md) (estándar ISA-101 e IEC 61131-3).
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import json
 import zipfile
+from pathlib import Path
 
 from open_smc2 import HmiAction, HmiAnimation, HmiEvent, load_smc2
 from open_smc2.project import _color_to_hex
@@ -243,3 +244,115 @@ End Sub</Text>
     roundtrip = json.loads(json.dumps(proj.to_dict()))
     assert roundtrip["hmi"]["vb_sources"]["MainPage"] == proj.hmi.vb_sources["MainPage"]
     assert roundtrip["hmi"]["screens"][0]["page_type"] == "Popup"
+
+
+def test_os65_rotation_explicit_size_filtering_and_loc(tmp_path: Path) -> None:
+    from open_smc2.project import UUID_RE, is_uuid
+
+    attr_guid = "11111111-2222-3333-4444-555555555555"
+    child_guid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+    assert is_uuid(attr_guid) is True
+    assert is_uuid("not-a-guid") is False
+    assert UUID_RE.match(attr_guid.upper())
+
+    oem_xml = """<?xml version="1.0" encoding="utf-8"?>
+<sysmac schemaVersion="1">
+  <Entity type="Solution" subtype="" id="00000000-0000-0000-0000-000000000001" name="Os65Synth">
+    <ChildEntities>
+      <Entity type="HmiPage" subtype="GraphicalPage" id="10000000-0000-0000-0000-000000000001" name="PopupPage" />
+      <Entity type="HmiPage" subtype="GraphicalPage" id="20000000-0000-0000-0000-000000000002" name="Global Events" />
+      <Entity type="AlarmGroup" subtype="SubAlarmGroup" id="30000000-0000-0000-0000-000000000003" name="Group0" />
+    </ChildEntities>
+  </Entity>
+</sysmac>
+"""
+    loc_xml = f"""<?xml version="1.0" encoding="utf-8"?>
+<LocalisationResourcesModel>
+  <Items>
+    <Item Key="{attr_guid.upper()}" Value="Attr Label" />
+    <Entry>
+      <Key>{child_guid}</Key>
+      <Value>Child Label</Value>
+    </Entry>
+  </Items>
+</LocalisationResourcesModel>
+"""
+    popup_page = {
+        "Name": "PopupPage",
+        "PageIndex": 0,
+        "Width": None,
+        "Height": None,
+        "ChildControls": [
+            {
+                "Name": "AutoLabel",
+                "ResourceKey": "Omron.StandardControls.Label",
+                "Left": None,
+                "Top": None,
+                "Width": None,
+                "Height": None,
+                "Text": attr_guid,
+            },
+            {
+                "Name": "GraphContainer",
+                "ResourceKey": "Omron.StandardControls.Container",
+                "Left": 130,
+                "Top": 30,
+                "Width": 400,
+                "Height": 300,
+                "IagControls": [
+                    {
+                        "Name": "YAxisLabel",
+                        "ResourceKey": "Omron.StandardControls.DataDisplay",
+                        "Left": -285,
+                        "Top": 305,
+                        "Width": 600,
+                        "Height": 30,
+                        "RotationAngle": -90,
+                        "Text": child_guid.upper(),
+                    }
+                ],
+            },
+        ],
+    }
+    empty_global_events = {
+        "Name": "Global Events",
+        "PageIndex": 1,
+        "Width": None,
+        "Height": None,
+        "ChildControls": [],
+    }
+    alarm_group = {
+        "Name": "Group0",
+        "PageElementIdentifier": "ag-0",
+        "Alarms": [],
+    }
+
+    archive = tmp_path / "os65_synth.smc2"
+    with zipfile.ZipFile(archive, "w") as zf:
+        zf.writestr("proj/root.oem", oem_xml)
+        zf.writestr("proj/loc.xml", loc_xml)
+        zf.writestr("proj/10000000-0000-0000-0000-000000000001.xml", json.dumps(popup_page))
+        zf.writestr("proj/20000000-0000-0000-0000-000000000002.xml", json.dumps(empty_global_events))
+        zf.writestr("proj/30000000-0000-0000-0000-000000000003.xml", json.dumps(alarm_group))
+
+    proj = load_smc2(archive)
+    assert [s.name for s in proj.hmi.screens] == ["PopupPage"]
+
+    screen = proj.hmi.screens[0]
+    assert 400 <= screen.width < 1280
+    assert 300 <= screen.height < 800
+
+    by_name = {c.name: c for c in screen.controls}
+    auto_lbl = by_name["AutoLabel"]
+    assert auto_lbl.left == 0.0
+    assert auto_lbl.top == 0.0
+    assert auto_lbl.has_explicit_width is False
+    assert auto_lbl.has_explicit_height is False
+    assert auto_lbl.text == "Attr Label"
+
+    y_lbl = by_name["YAxisLabel"]
+    assert y_lbl.rotation_angle == -90.0
+    assert y_lbl.has_explicit_width is True
+    assert y_lbl.has_explicit_height is True
+    assert y_lbl.text == "Child Label"
+    assert y_lbl.to_dict()["rotation_angle"] == -90.0

@@ -516,3 +516,162 @@ def test_os72_nahmi_alarms_recipes_datasets_and_dossier(tmp_path: Path) -> None:
     assert 'id="hmi-alarms-summary"' not in html_empty
     assert 'id="hmi-recipes-summary"' not in html_empty
     assert 'id="hmi-datasets-summary"' not in html_empty
+
+
+def test_os74_hmi_svg_hairlines_labels_rotation_uuid_and_dossier() -> None:
+    import xml.etree.ElementTree as ET
+
+    from open_smc2 import (
+        HmiControl,
+        HmiInventory,
+        HmiScreen,
+        Smc2Project,
+        render_hmi_screen_svg,
+    )
+    from open_smc2.html_dossier import render_html_dossier
+
+    raw_uuid = "99999999-8888-7777-6666-555555555555"
+    screen = HmiScreen(
+        name="SvgPreviewPage",
+        page_index=0,
+        width=800,
+        height=600,
+        background="#F0F2F5",
+        controls=[
+            # Transparent label with no border when fill/stroke omitted
+            HmiControl(
+                name="HeaderLbl",
+                resource_key="Omron.StandardControls.Label",
+                left=20,
+                top=16,
+                width=220,
+                height=32,
+                text="Line <A> & \"B\"",
+            ),
+            # Unresolved UUID label: suppressed from visible <text>, retained in <title>
+            HmiControl(
+                name="UuidLbl",
+                resource_key="Omron.StandardControls.Label",
+                left=20,
+                top=60,
+                width=240,
+                height=28,
+                text=raw_uuid,
+                variable_name="StatusTag",
+            ),
+            # 1px hairline horizontal rectangle: preserved height=1.0, borderless solid fill
+            HmiControl(
+                name="GridLineH",
+                resource_key="Omron.ShapeControls.Rectangle",
+                left=20,
+                top=100,
+                width=300,
+                height=1,
+                fill="#CBD5E1",
+            ),
+            # Orthogonal rotation (-90): center-preserving swapped bounds + rotated <text>
+            HmiControl(
+                name="YAxisTitle",
+                resource_key="Omron.StandardControls.DataDisplay",
+                left=100,
+                top=280,
+                width=200,
+                height=30,
+                rotation_angle=-90,
+                text="Pressure (bar)",
+                expression="TankPressure",
+            ),
+            # Wholly outside viewport: skipped
+            HmiControl(
+                name="OffscreenBtn",
+                resource_key="Omron.ButtonControls.MomentaryButton",
+                left=900,
+                top=700,
+                width=120,
+                height=40,
+                text="Hidden",
+            ),
+            # Distinct MomentaryButton with events/animations in tooltip
+            HmiControl(
+                name="StartBtn",
+                resource_key="Omron.ButtonControls.MomentaryButton",
+                left=360,
+                top=200,
+                width=140,
+                height=44,
+                text="Start",
+                variable_name="StartCmd",
+                events=[HmiEvent(name="Click0", resource_key="Omron.StandardEvents.Click")],
+                animations=[HmiAnimation(resource_key="Omron.Animations.ColorAnimation")],
+            ),
+        ],
+    )
+
+    svg = render_hmi_screen_svg(screen)
+    root = ET.fromstring(svg)
+    ns = {"svg": "http://www.w3.org/2000/svg"}
+
+    assert 'viewBox="0 0 800 600"' in svg
+    assert "clipPath" in svg
+
+    # 1. Transparent label (fill="none" stroke="none") + HTML escaping
+    header_rect = next(
+        el for el in root.findall(".//svg:rect", ns) if el.find("svg:title", ns) is not None and "HeaderLbl" in (el.find("svg:title", ns).text or "")
+    )
+    assert header_rect.attrib["fill"] == "none"
+    assert header_rect.attrib["stroke"] == "none"
+    assert 'Line &lt;A&gt; &amp; &quot;B&quot;' in svg
+
+    # 2. Unresolved UUID suppressed in <text>, preserved in <title>
+    all_text_nodes = ["".join(t.itertext()) for t in root.findall(".//svg:text", ns)]
+    all_titles = [t.text or "" for t in root.findall(".//svg:title", ns)]
+    assert not any(raw_uuid in txt for txt in all_text_nodes)
+    assert any(raw_uuid in title for title in all_titles)
+
+    # 3. 1px hairline rectangle preserved (height="1.0", stroke="none")
+    hair_rect = next(
+        el for el in root.findall(".//svg:rect", ns) if el.find("svg:title", ns) is not None and "GridLineH" in (el.find("svg:title", ns).text or "")
+    )
+    assert hair_rect.attrib["height"] == "1.0"
+    assert hair_rect.attrib["stroke"] == "none"
+    assert hair_rect.attrib["fill"] == "#CBD5E1"
+
+    # 4. Orthogonal -90 rotation: center (200, 295) -> swapped box (185, 195, 30, 200)
+    y_rect = next(
+        el for el in root.findall(".//svg:rect", ns) if el.find("svg:title", ns) is not None and "YAxisTitle" in (el.find("svg:title", ns).text or "")
+    )
+    assert float(y_rect.attrib["x"]) == 185.0
+    assert float(y_rect.attrib["y"]) == 195.0
+    assert float(y_rect.attrib["width"]) == 30.0
+    assert float(y_rect.attrib["height"]) == 200.0
+    y_text = next(t for t in root.findall(".//svg:text", ns) if "Pressure" in "".join(t.itertext()))
+    assert 'rotate(-90 200.0 295.0)' in y_text.attrib.get("transform", "")
+
+    # 5. Offscreen control skipped
+    assert "OffscreenBtn" not in svg
+    assert "Hidden" not in svg
+
+    # 6. Rich tooltip metadata on StartBtn
+    btn_title = next(title for title in all_titles if "StartBtn" in title)
+    assert "StartCmd" in btn_title
+    assert "Click" in btn_title
+    assert "ColorAnimation" in btn_title
+
+    # 7. Inline SVG present in render_html_dossier() (EN & ES) when controls non-empty
+    proj = Smc2Project(
+        solution_name="Os74Synth",
+        hmi=HmiInventory(present=True, screens=[screen]),
+    )
+    html_en = render_html_dossier(proj, lang="en")
+    html_es = render_html_dossier(proj, lang="es")
+    assert '<div class="hmi-svg-wrap">' in html_en
+    assert '<div class="hmi-svg-wrap">' in html_es
+    assert html_en.index('<div class="hmi-svg-wrap">') < html_en.index("Controls &amp; Captions")
+    assert html_es.index('<div class="hmi-svg-wrap">') < html_es.index("Controles y leyendas")
+
+    # 8. Empty controls screen omits .hmi-svg-wrap
+    empty_proj = Smc2Project(
+        solution_name="Os74Empty",
+        hmi=HmiInventory(present=True, screens=[HmiScreen(name="EmptyScr", width=640, height=480, controls=[])]),
+    )
+    assert '<div class="hmi-svg-wrap">' not in render_html_dossier(empty_proj, lang="en")

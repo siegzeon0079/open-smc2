@@ -2755,7 +2755,7 @@ def render_html_dossier(
             for scr in project.hmi.screens:
                 w_int = round(scr.width)
                 h_int = round(scr.height)
-                svg_html = render_hmi_screen_svg(scr)
+                svg_wrap = f'<div class="hmi-svg-wrap">{render_hmi_screen_svg(scr)}</div>' if scr.controls else ""
                 ctrl_rows_list: list[str] = []
                 for c in scr.controls:
                     bind_parts = [
@@ -2830,7 +2830,7 @@ def render_html_dossier(
                     f'<button type="button" class="btn" data-copy-hmi-png="{hmi_svg_fname.replace(".svg", ".png")}" data-copied-label="{copied_lbl}">{_esc(t.get("copy_png", "Copy PNG"))}</button>'
                     "</div>"
                     "</div>"
-                    f'<div class="hmi-svg-wrap">{svg_html}</div>'
+                    f"{svg_wrap}"
                     f"{ctrl_table}"
                     f"{events_table}"
                     f"{anims_table}"

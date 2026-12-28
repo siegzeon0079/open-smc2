@@ -173,6 +173,42 @@ class TaskInfo:
 
 
 @dataclass
+class HmiAction:
+    name: str = ""
+    resource_key: str = ""
+    page_name: str = ""
+    subroutine_name: str = ""
+    variable_name: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class HmiEvent:
+    name: str = ""
+    resource_key: str = ""
+    expression: str = ""
+    actions: list[HmiAction] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class HmiAnimation:
+    resource_key: str = ""
+    expression: str = ""
+    horizontal_expression: str = ""
+    vertical_expression: str = ""
+    direction: str = ""
+    on_color: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
 class HmiControl:
     name: str = ""
     resource_key: str = ""
@@ -183,6 +219,13 @@ class HmiControl:
     text: str = ""
     fill: str = ""
     stroke: str = ""
+    expression: str = ""
+    variable_name: str = ""
+    text_on: str = ""
+    visibility_level: str = ""
+    access_level: str = ""
+    events: list[HmiEvent] = field(default_factory=list)
+    animations: list[HmiAnimation] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -196,6 +239,9 @@ class HmiScreen:
     height: int = 800
     background: str = ""
     controls: list[HmiControl] = field(default_factory=list)
+    page_type: str = ""
+    background_page: str = ""
+    events: list[HmiEvent] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -213,6 +259,7 @@ class HmiInventory:
     xaml_count: int = 0
     asset_count: int = 0
     screens: list[HmiScreen] = field(default_factory=list)
+    vb_sources: dict[str, str] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -586,17 +633,25 @@ def _parse_ndjson_ladder(text: str) -> tuple[bool, int, int]:
 
 
 def _color_to_hex(value: Any) -> str:
-    """Decode an Omron HMI JSON color dict ({\"c\": int32}) or hex string into #RRGGBB."""
+    """Decode an Omron HMI JSON color dict ({c: int32} or WPF {A,R,G,B}) or hex string into #RRGGBB."""
     if isinstance(value, str):
         s = value.strip()
         if s.startswith("#") and len(s) in (4, 7):
             return s.upper()
         return ""
-    if isinstance(value, dict) and "c" in value:
-        raw = value.get("c")
-        if isinstance(raw, (int, float)) and not isinstance(raw, bool):
-            rgb = int(raw) & 0xFFFFFF
-            return f"#{rgb:06X}"
+    if isinstance(value, dict):
+        if "c" in value:
+            raw = value.get("c")
+            if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+                rgb = int(raw) & 0xFFFFFF
+                return f"#{rgb:06X}"
+        if all(k in value for k in ("R", "G", "B")):
+            r, g, b = value.get("R"), value.get("G"), value.get("B")
+            if all(isinstance(ch, (int, float)) and not isinstance(ch, bool) for ch in (r, g, b)):
+                ri = max(0, min(255, int(r)))
+                gi = max(0, min(255, int(g)))
+                bi = max(0, min(255, int(b)))
+                return f"#{ri:02X}{gi:02X}{bi:02X}"
     if isinstance(value, int) and not isinstance(value, bool):
         return f"#{value & 0xFFFFFF:06X}"
     return ""
@@ -675,6 +730,72 @@ def _resolve_hmi_text(raw_text: Any, loc_map: dict[str, str]) -> str:
     return s
 
 
+def _parse_hmi_events(raw_events: Any) -> list[HmiEvent]:
+    """Parse declarative NA-HMI Events[] and nested Actions[] defensively."""
+    if not isinstance(raw_events, list):
+        return []
+    events: list[HmiEvent] = []
+    for ev in raw_events:
+        if not isinstance(ev, dict):
+            continue
+        actions: list[HmiAction] = []
+        raw_actions = ev.get("Actions")
+        if isinstance(raw_actions, list):
+            for act in raw_actions:
+                if not isinstance(act, dict):
+                    continue
+                raw_var = act.get("VariableName")
+                if isinstance(raw_var, dict):
+                    var_name = str(raw_var.get("Name") or "")
+                elif isinstance(raw_var, str):
+                    var_name = raw_var
+                else:
+                    var_name = ""
+                actions.append(
+                    HmiAction(
+                        name=str(act.get("Name") or ""),
+                        resource_key=str(act.get("ResourceKey") or ""),
+                        page_name=str(act.get("PageName") or ""),
+                        subroutine_name=str(act.get("SubroutineName") or ""),
+                        variable_name=var_name,
+                    )
+                )
+        events.append(
+            HmiEvent(
+                name=str(ev.get("Name") or ""),
+                resource_key=str(ev.get("ResourceKey") or ""),
+                expression=str(ev.get("Expression") or "") if isinstance(ev.get("Expression"), str) else "",
+                actions=actions,
+            )
+        )
+    return events
+
+
+def _parse_hmi_animations(raw_animations: Any) -> list[HmiAnimation]:
+    """Parse NA-HMI Animations[] entries defensively."""
+    if not isinstance(raw_animations, list):
+        return []
+    animations: list[HmiAnimation] = []
+    for anim in raw_animations:
+        if not isinstance(anim, dict):
+            continue
+        expr = anim.get("Expression")
+        h_expr = anim.get("HorizontalExpression")
+        v_expr = anim.get("VerticalExpression")
+        direction = anim.get("Direction") or anim.get("DirectionOfFill")
+        animations.append(
+            HmiAnimation(
+                resource_key=str(anim.get("ResourceKey") or ""),
+                expression=expr if isinstance(expr, str) else "",
+                horizontal_expression=h_expr if isinstance(h_expr, str) else "",
+                vertical_expression=v_expr if isinstance(v_expr, str) else "",
+                direction=direction if isinstance(direction, str) else "",
+                on_color=_color_to_hex(anim.get("OnColor")),
+            )
+        )
+    return animations
+
+
 def _walk_hmi_controls(
     children: Any,
     offset_x: float,
@@ -699,10 +820,19 @@ def _walk_hmi_controls(
         name = str(item.get("Name") or "")
         resource_key = str(item.get("ResourceKey") or item.get("$type") or "")
         text = _resolve_hmi_text(item.get("Text"), loc_map)
+        text_on = _resolve_hmi_text(item.get("TextOn"), loc_map)
         fill = _color_to_hex(item.get("Fill")) or _color_to_hex(item.get("Background"))
         stroke = _color_to_hex(item.get("Stroke")) or _color_to_hex(item.get("BorderBrush"))
 
-        nested = item.get("ChildControls")
+        raw_expr = item.get("Expression")
+        expression = raw_expr if isinstance(raw_expr, str) else ""
+        raw_var = item.get("Variable")
+        variable_name = str(raw_var.get("Name") or "") if isinstance(raw_var, dict) else ""
+        raw_vis = item.get("VisibilityLevel")
+        visibility_level = raw_vis if isinstance(raw_vis, str) else ""
+        raw_acc = item.get("AccessLevel")
+        access_level = raw_acc if isinstance(raw_acc, str) else ""
+
         out.append(
             HmiControl(
                 name=name,
@@ -714,10 +844,21 @@ def _walk_hmi_controls(
                 text=text,
                 fill=fill,
                 stroke=stroke,
+                expression=expression,
+                variable_name=variable_name,
+                text_on=text_on,
+                visibility_level=visibility_level,
+                access_level=access_level,
+                events=_parse_hmi_events(item.get("Events")),
+                animations=_parse_hmi_animations(item.get("Animations")),
             )
         )
+        nested = item.get("ChildControls")
         if isinstance(nested, list) and nested:
             _walk_hmi_controls(nested, left, top, loc_map, out)
+        nested_iag = item.get("IagControls")
+        if isinstance(nested_iag, list) and nested_iag:
+            _walk_hmi_controls(nested_iag, left, top, loc_map, out)
 
 
 def _parse_hmi_screen(
@@ -747,6 +888,8 @@ def _parse_hmi_screen(
     fallback_label = f"Page{page_index}" if page_index is not None else "Screen"
     screen_name = str(obj.get("Name") or fallback_name or fallback_label)
     background = _color_to_hex(obj.get("Background")) or _color_to_hex(obj.get("Fill"))
+    page_type = obj.get("PageType") if isinstance(obj.get("PageType"), str) else ""
+    background_page = obj.get("BackgroundPage") if isinstance(obj.get("BackgroundPage"), str) else ""
 
     return HmiScreen(
         name=screen_name,
@@ -755,6 +898,9 @@ def _parse_hmi_screen(
         height=height,
         background=background,
         controls=controls,
+        page_type=page_type,
+        background_page=background_page,
+        events=_parse_hmi_events(obj.get("Events")),
     )
 
 
@@ -891,6 +1037,19 @@ def _parse_xml_member(
         dev_name = root.attrib.get("Name", "") or (node.name if node is not None else "")
         if dev_name and dev_name not in project.hmi.devices:
             project.hmi.devices.append(dev_name)
+        return
+
+    if root_tag == "CodeEditorModel" and (
+        node is not None and node.entity_type == "HmiPage" and node.subtype == "VisualBasicPage"
+    ):
+        project.hmi.present = True
+        vb_text = ""
+        for child in root:
+            if _local_tag(child.tag) == "Text" and child.text is not None:
+                vb_text = child.text
+                break
+        page_key = node.name or stem
+        project.hmi.vb_sources[page_key] = vb_text
         return
 
     if root_tag.endswith("MachinePersistRootModel"):

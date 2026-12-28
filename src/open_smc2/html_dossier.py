@@ -175,6 +175,13 @@ I18N: dict[str, dict[str, str]] = {
         "hmi_col_color": "On Color",
         "hmi_vb_sources_title": "VB.NET Code-Behind (Read-Only)",
         "hmi_vb_readonly_note": "Extracted from archive as HTML-escaped text for inspection only; never executed.",
+        "hmi_alarm_groups_title": "Alarms",
+        "hmi_recipes_title": "Recipes",
+        "hmi_datasets_title": "Data Logging",
+        "hmi_col_name": "Name",
+        "hmi_col_entity_type": "Entity Type",
+        "hmi_col_count": "Items",
+        "hmi_col_details": "Details",
         "hmi_page_type": "Page Type",
         "hmi_bg_page": "Background Page",
         "sec_safety": "Safety Controller (Metadata Only)",
@@ -373,6 +380,13 @@ I18N: dict[str, dict[str, str]] = {
         "hmi_col_color": "Color activo",
         "hmi_vb_sources_title": "Código VB.NET (Solo Lectura)",
         "hmi_vb_readonly_note": "Extraído del archivo como texto escapado para inspección únicamente; nunca se ejecuta.",
+        "hmi_alarm_groups_title": "Alarmas",
+        "hmi_recipes_title": "Recetas",
+        "hmi_datasets_title": "Registro de Datos",
+        "hmi_col_name": "Nombre",
+        "hmi_col_entity_type": "Tipo de entidad",
+        "hmi_col_count": "Elementos",
+        "hmi_col_details": "Detalles",
         "hmi_page_type": "Tipo de página",
         "hmi_bg_page": "Página de fondo",
         "sec_safety": "Controlador de Seguridad (Solo Metadatos)",
@@ -996,6 +1010,102 @@ def _render_hmi_vb_sources(vb_sources: dict[str, str], t: dict[str, str]) -> str
         f'<summary>{_esc(t.get("hmi_vb_sources_title", "VB.NET Code-Behind (Read-Only)"))} ({len(vb_sources)})</summary>'
         f'<p class="vb-readonly-note">{_esc(t.get("hmi_vb_readonly_note", ""))}</p>'
         f'<div class="vb-source-list">{"".join(items)}</div>'
+        "</details>"
+    )
+
+
+def _render_hmi_alarm_groups(alarm_groups: list[dict[str, Any]], t: dict[str, str]) -> str:
+    if not alarm_groups:
+        return ""
+    rows: list[str] = []
+    for grp in alarm_groups:
+        items = grp.get("items") or []
+        sample = ", ".join(
+            str(it.get("message") or it.get("name") or "") for it in items[:3] if isinstance(it, dict)
+        )
+        rows.append(
+            "<tr>"
+            f'<td class="mono">{_esc(str(grp.get("name", "")))}</td>'
+            f'<td class="mono">{_esc(str(grp.get("entity_type", "")))}</td>'
+            f'<td class="mono">{_esc(str(grp.get("count", len(items))))}</td>'
+            f"<td>{_esc(sample or '-')}</td>"
+            "</tr>"
+        )
+    return (
+        '<details class="disclosure hmi-alarms-section" id="hmi-alarms-summary">'
+        f'<summary>{_esc(t.get("hmi_alarm_groups_title", "Alarms"))} ({len(alarm_groups)})</summary>'
+        '<table class="data-table"><thead><tr>'
+        f'<th>{_esc(t.get("hmi_col_name", "Name"))}</th>'
+        f'<th>{_esc(t.get("hmi_col_entity_type", "Entity Type"))}</th>'
+        f'<th>{_esc(t.get("hmi_col_count", "Items"))}</th>'
+        f'<th>{_esc(t.get("hmi_col_details", "Details"))}</th>'
+        f'</tr></thead><tbody>{"".join(rows)}</tbody></table>'
+        "</details>"
+    )
+
+
+def _render_hmi_recipes(recipes: list[dict[str, Any]], t: dict[str, str]) -> str:
+    if not recipes:
+        return ""
+    rows: list[str] = []
+    for rec in recipes:
+        items = rec.get("items") or []
+        sample = ", ".join(
+            str(it.get("name") or "") for it in items[:4] if isinstance(it, dict)
+        )
+        rows.append(
+            "<tr>"
+            f'<td class="mono">{_esc(str(rec.get("name", "")))}</td>'
+            f'<td class="mono">{_esc(str(rec.get("entity_type", "")))}</td>'
+            f'<td class="mono">{_esc(str(rec.get("count", len(items))))}</td>'
+            f"<td>{_esc(sample or '-')}</td>"
+            "</tr>"
+        )
+    return (
+        '<details class="disclosure hmi-recipes-section" id="hmi-recipes-summary">'
+        f'<summary>{_esc(t.get("hmi_recipes_title", "Recipes"))} ({len(recipes)})</summary>'
+        '<table class="data-table"><thead><tr>'
+        f'<th>{_esc(t.get("hmi_col_name", "Name"))}</th>'
+        f'<th>{_esc(t.get("hmi_col_entity_type", "Entity Type"))}</th>'
+        f'<th>{_esc(t.get("hmi_col_count", "Items"))}</th>'
+        f'<th>{_esc(t.get("hmi_col_details", "Details"))}</th>'
+        f'</tr></thead><tbody>{"".join(rows)}</tbody></table>'
+        "</details>"
+    )
+
+
+def _render_hmi_data_sets(data_sets: list[dict[str, Any]], t: dict[str, str]) -> str:
+    if not data_sets:
+        return ""
+    rows: list[str] = []
+    for ds in data_sets:
+        meta_parts = [
+            str(p)
+            for p in (ds.get("storage_type"), ds.get("timing_type"), ds.get("update_rate"))
+            if p
+        ]
+        vars_list = ds.get("variables") or []
+        details = " · ".join(meta_parts)
+        if vars_list:
+            vars_preview = ", ".join(str(v) for v in vars_list[:4])
+            details = f"{details} ({vars_preview})" if details else vars_preview
+        rows.append(
+            "<tr>"
+            f'<td class="mono">{_esc(str(ds.get("name", "")))}</td>'
+            f'<td class="mono">{_esc(str(ds.get("entity_type", "")))}</td>'
+            f'<td class="mono">{_esc(str(ds.get("count", len(vars_list))))}</td>'
+            f"<td>{_esc(details or '-')}</td>"
+            "</tr>"
+        )
+    return (
+        '<details class="disclosure hmi-datasets-section" id="hmi-datasets-summary">'
+        f'<summary>{_esc(t.get("hmi_datasets_title", "Data Logging"))} ({len(data_sets)})</summary>'
+        '<table class="data-table"><thead><tr>'
+        f'<th>{_esc(t.get("hmi_col_name", "Name"))}</th>'
+        f'<th>{_esc(t.get("hmi_col_entity_type", "Entity Type"))}</th>'
+        f'<th>{_esc(t.get("hmi_col_count", "Items"))}</th>'
+        f'<th>{_esc(t.get("hmi_col_details", "Details"))}</th>'
+        f'</tr></thead><tbody>{"".join(rows)}</tbody></table>'
         "</details>"
     )
 
@@ -2732,6 +2842,9 @@ def render_html_dossier(
             )
 
         vb_sources_html = _render_hmi_vb_sources(project.hmi.vb_sources, t)
+        alarm_groups_html = _render_hmi_alarm_groups(project.hmi.alarm_groups, t)
+        recipes_html = _render_hmi_recipes(project.hmi.recipes, t)
+        data_sets_html = _render_hmi_data_sets(project.hmi.data_sets, t)
 
         hmi_section = (
             '<section class="section" id="hmi">'
@@ -2748,6 +2861,9 @@ def render_html_dossier(
             f'<p><strong>{_esc(t["hmi_vb_pages"])}:</strong> <span class="mono">{_esc(vb_list)}</span></p>'
             f"{screens_html}"
             f"{vb_sources_html}"
+            f"{alarm_groups_html}"
+            f"{recipes_html}"
+            f"{data_sets_html}"
             "</section>"
         )
 

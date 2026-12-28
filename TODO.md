@@ -66,3 +66,4 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 
 ## OS7 — Dossier Rich Metadata Surfacing
 - [x] `OS7.1` — Surface `SafetyInfo` metadata-only card in Hardware tab and NA-HMI `Events[]`/`Actions[]`, `Animations[]`, `Expression`/`Variable.Name`, `RotationAngle`, and HTML-escaped read-only `vb_sources` in HMI tab (`html_dossier.py`, `tests/test_html_and_cli.py`)
+- [x] `OS7.2` — Extract NA-HMI `alarm_groups` (`AlarmGroup|SubAlarmGroup`), `recipes` (`HmiRecipeTemplate|`, `HmiRecipeInstances|`), and `data_sets` (`HmiDataSet|`) into `HmiInventory` and surface conditional EN/ES collapsible ISA-101 summary tables in the HMI tab (`project.py`, `html_dossier.py`, `tests/test_nahmi_bindings.py`)

@@ -356,3 +356,163 @@ def test_os65_rotation_explicit_size_filtering_and_loc(tmp_path: Path) -> None:
     assert y_lbl.has_explicit_height is True
     assert y_lbl.text == "Child Label"
     assert y_lbl.to_dict()["rotation_angle"] == -90.0
+
+
+def test_os72_nahmi_alarms_recipes_datasets_and_dossier(tmp_path: Path) -> None:
+    from open_smc2.html_dossier import render_html_dossier
+
+    oem_xml = """<?xml version="1.0" encoding="utf-8"?>
+<sysmac schemaVersion="1">
+  <Entity type="Solution" subtype="" id="00000000-0000-0000-0000-000000000001" name="Os72Synth">
+    <ChildEntities>
+      <Entity type="HmiPage" subtype="GraphicalPage" id="10000000-0000-0000-0000-000000000010" name="Overview" />
+      <Entity type="AlarmGroup" subtype="SubAlarmGroup" id="20000000-0000-0000-0000-000000000020" name="LineAlarms" />
+      <Entity type="HmiRecipeTemplate" subtype="" id="30000000-0000-0000-0000-000000000030" name="BottleRecipe" />
+      <Entity type="HmiRecipeInstances" subtype="" id="40000000-0000-0000-0000-000000000040" name="BottlePresets" />
+      <Entity type="HmiDataSet" subtype="" id="50000000-0000-0000-0000-000000000050" name="TempLog" />
+    </ChildEntities>
+  </Entity>
+</sysmac>
+"""
+    overview_json = json.dumps(
+        {
+            "Name": "Overview",
+            "PageIndex": 0,
+            "Width": 800,
+            "Height": 480,
+            "ChildControls": [
+                {
+                    "Name": "StatusLbl",
+                    "ResourceKey": "Omron.StandardControls.Label",
+                    "Left": 10,
+                    "Top": 10,
+                    "Width": 120,
+                    "Height": 24,
+                    "Text": "OK",
+                }
+            ],
+        }
+    )
+    alarm_json = json.dumps(
+        {
+            "Name": "LineAlarms",
+            "PageElementIdentifier": "ag-1",
+            "Alarms": [
+                {
+                    "Name": "ALM_01",
+                    "EventCode": "101",
+                    "Expression": "FaultBit",
+                    "Message": "Motor Overload",
+                }
+            ],
+        }
+    )
+    recipe_tpl_xml = """<?xml version="1.0" encoding="utf-8"?>
+<RecipeTemplateModel>
+  <ingredients>
+    <IngredientTemplateModel>
+      <Name>FillTime</Name>
+      <DataTypeName>REAL</DataTypeName>
+      <DefaultValue>1.5</DefaultValue>
+      <Variable>gFillTime</Variable>
+    </IngredientTemplateModel>
+  </ingredients>
+</RecipeTemplateModel>
+"""
+    recipe_inst_xml = """<?xml version="1.0" encoding="utf-8"?>
+<RecipeInstancesModel>
+  <recipeInstances>
+    <RecipeInstanceModel>
+      <Name>Size500ml</Name>
+      <SequenceNumber>1</SequenceNumber>
+    </RecipeInstanceModel>
+  </recipeInstances>
+</RecipeInstancesModel>
+"""
+    dataset_xml = """<?xml version="1.0" encoding="utf-8"?>
+<DataSetModel>
+  <StorageType>SDCard</StorageType>
+  <TimingType>Cyclic</TimingType>
+  <UpdateRate>1000</UpdateRate>
+  <MaxNumberOfRecords>10000</MaxNumberOfRecords>
+  <dataLoggingItems>
+    <DataLoggingItemModel>
+      <VariableName>Zone1Temp</VariableName>
+    </DataLoggingItemModel>
+  </dataLoggingItems>
+</DataSetModel>
+"""
+
+    archive = tmp_path / "os72_full.smc2"
+    with zipfile.ZipFile(archive, "w") as zf:
+        zf.writestr("proj/root.oem", oem_xml)
+        zf.writestr("proj/10000000-0000-0000-0000-000000000010.xml", overview_json)
+        zf.writestr("proj/20000000-0000-0000-0000-000000000020.xml", alarm_json)
+        zf.writestr("proj/30000000-0000-0000-0000-000000000030.xml", recipe_tpl_xml)
+        zf.writestr("proj/40000000-0000-0000-0000-000000000040.xml", recipe_inst_xml)
+        zf.writestr("proj/50000000-0000-0000-0000-000000000050.xml", dataset_xml)
+
+    proj = load_smc2(archive)
+    assert len(proj.hmi.alarm_groups) == 1
+    assert proj.hmi.alarm_groups[0]["name"] == "LineAlarms"
+    assert proj.hmi.alarm_groups[0]["count"] == 1
+    assert proj.hmi.alarm_groups[0]["items"][0]["message"] == "Motor Overload"
+
+    assert len(proj.hmi.recipes) == 2
+    rec_by_type = {r["entity_type"]: r for r in proj.hmi.recipes}
+    assert rec_by_type["HmiRecipeTemplate"]["name"] == "BottleRecipe"
+    assert rec_by_type["HmiRecipeTemplate"]["count"] == 1
+    assert rec_by_type["HmiRecipeInstances"]["name"] == "BottlePresets"
+    assert rec_by_type["HmiRecipeInstances"]["items"][0]["name"] == "Size500ml"
+
+    assert len(proj.hmi.data_sets) == 1
+    ds = proj.hmi.data_sets[0]
+    assert ds["name"] == "TempLog"
+    assert ds["storage_type"] == "SDCard"
+    assert ds["variables"] == ["Zone1Temp"]
+
+    # Roundtrip backwards-compatibility check
+    d = proj.to_dict()
+    assert len(d["hmi"]["alarm_groups"]) == 1
+    assert len(d["hmi"]["recipes"]) == 2
+    assert len(d["hmi"]["data_sets"]) == 1
+
+    # HTML dossier (EN & ES) renders new collapsible cards when populated
+    html_en = render_html_dossier(proj, lang="en")
+    assert 'id="hmi-alarms-summary"' in html_en
+    assert 'id="hmi-recipes-summary"' in html_en
+    assert 'id="hmi-datasets-summary"' in html_en
+    assert "Motor Overload" in html_en
+    assert "BottleRecipe" in html_en
+    assert "Zone1Temp" in html_en
+
+    html_es = render_html_dossier(proj, lang="es")
+    assert "Alarmas (1)" in html_es
+    assert "Recetas (2)" in html_es
+    assert "Registro de Datos (1)" in html_es
+
+    # Screen-only HMI archive omits the new cards cleanly
+    empty_archive = tmp_path / "os72_screen_only.smc2"
+    with zipfile.ZipFile(empty_archive, "w") as zf:
+        zf.writestr(
+            "proj/root.oem",
+            """<?xml version="1.0" encoding="utf-8"?>
+<sysmac schemaVersion="1">
+  <Entity type="Solution" subtype="" id="00000000-0000-0000-0000-000000000001" name="ScreenOnly">
+    <ChildEntities>
+      <Entity type="HmiPage" subtype="GraphicalPage" id="10000000-0000-0000-0000-000000000010" name="Overview" />
+    </ChildEntities>
+  </Entity>
+</sysmac>
+""",
+        )
+        zf.writestr("proj/10000000-0000-0000-0000-000000000010.xml", overview_json)
+
+    proj_empty = load_smc2(empty_archive)
+    assert proj_empty.hmi.alarm_groups == []
+    assert proj_empty.hmi.recipes == []
+    assert proj_empty.hmi.data_sets == []
+    html_empty = render_html_dossier(proj_empty, lang="en")
+    assert 'id="hmi-alarms-summary"' not in html_empty
+    assert 'id="hmi-recipes-summary"' not in html_empty
+    assert 'id="hmi-datasets-summary"' not in html_empty

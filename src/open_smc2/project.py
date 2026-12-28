@@ -280,6 +280,9 @@ class HmiInventory:
     asset_count: int = 0
     screens: list[HmiScreen] = field(default_factory=list)
     vb_sources: dict[str, str] = field(default_factory=dict)
+    alarm_groups: list[dict[str, Any]] = field(default_factory=list)
+    recipes: list[dict[str, Any]] = field(default_factory=list)
+    data_sets: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -939,6 +942,121 @@ def _parse_hmi_screen(
     )
 
 
+def _xml_child_text(parent: ET.Element, tag: str) -> str:
+    for child in parent:
+        if _local_tag(child.tag) == tag and child.text is not None:
+            return child.text.strip()
+    return ""
+
+
+def _extract_hmi_alarm_group(
+    obj: dict[str, Any],
+    node: _OemEntity | None,
+    fallback_name: str,
+) -> dict[str, Any]:
+    raw_alarms = obj.get("Alarms")
+    alarm_list = raw_alarms if isinstance(raw_alarms, list) else []
+    items: list[dict[str, str]] = []
+    for entry in alarm_list[:200]:
+        if not isinstance(entry, dict):
+            continue
+        items.append(
+            {
+                "name": str(entry.get("Name") or ""),
+                "event_code": str(entry.get("EventCode") or ""),
+                "expression": str(entry.get("Expression") or ""),
+                "message": str(entry.get("Message") or ""),
+            }
+        )
+    if node is not None and (node.entity_type or node.subtype):
+        entity_type = f"{node.entity_type}|{node.subtype}".strip("|")
+    else:
+        entity_type = "AlarmGroup"
+    return {
+        "name": str(obj.get("Name") or fallback_name or ""),
+        "entity_type": entity_type,
+        "count": len(alarm_list),
+        "items": items,
+    }
+
+
+def _extract_hmi_recipe_template(
+    root: ET.Element,
+    node: _OemEntity | None,
+    fallback_name: str,
+) -> dict[str, Any]:
+    ingredients: list[dict[str, str]] = []
+    for el in root.iter():
+        if _local_tag(el.tag) == "IngredientTemplateModel" and len(ingredients) < 200:
+            ingredients.append(
+                {
+                    "name": _xml_child_text(el, "Name"),
+                    "data_type": _xml_child_text(el, "DataTypeName"),
+                    "default_value": _xml_child_text(el, "DefaultValue"),
+                    "variable": _xml_child_text(el, "Variable"),
+                }
+            )
+    return {
+        "name": (node.name if node is not None and node.name else "")
+        or root.attrib.get("Name", "")
+        or fallback_name,
+        "entity_type": "HmiRecipeTemplate",
+        "count": sum(1 for el in root.iter() if _local_tag(el.tag) == "IngredientTemplateModel"),
+        "items": ingredients,
+    }
+
+
+def _extract_hmi_recipe_instances(
+    root: ET.Element,
+    node: _OemEntity | None,
+    fallback_name: str,
+) -> dict[str, Any]:
+    instances: list[dict[str, str]] = []
+    for el in root.iter():
+        if _local_tag(el.tag) == "RecipeInstanceModel" and len(instances) < 200:
+            instances.append(
+                {
+                    "name": _xml_child_text(el, "Name"),
+                    "sequence_number": _xml_child_text(el, "SequenceNumber"),
+                }
+            )
+    return {
+        "name": (node.name if node is not None and node.name else "")
+        or root.attrib.get("Name", "")
+        or fallback_name,
+        "entity_type": "HmiRecipeInstances",
+        "count": sum(1 for el in root.iter() if _local_tag(el.tag) == "RecipeInstanceModel"),
+        "items": instances,
+    }
+
+
+def _extract_hmi_dataset(
+    root: ET.Element,
+    node: _OemEntity | None,
+    fallback_name: str,
+) -> dict[str, Any]:
+    variables: list[str] = []
+    total_items = 0
+    for el in root.iter():
+        if _local_tag(el.tag) == "DataLoggingItemModel":
+            total_items += 1
+            vname = _xml_child_text(el, "VariableName")
+            if vname and len(variables) < 200:
+                variables.append(vname)
+    return {
+        "name": (node.name if node is not None and node.name else "")
+        or root.attrib.get("Name", "")
+        or fallback_name,
+        "entity_type": "HmiDataSet",
+        "count": total_items,
+        "storage_type": _xml_child_text(root, "StorageType"),
+        "timing_type": _xml_child_text(root, "TimingType"),
+        "update_rate": _xml_child_text(root, "UpdateRate"),
+        "max_records": _xml_child_text(root, "MaxNumberOfRecords"),
+        "variables": variables,
+    }
+
+
 def _parse_xml_member(
     name: str,
     text: str,
@@ -993,27 +1111,38 @@ def _parse_xml_member(
             return
 
         obj = json.loads(stripped)
-        if isinstance(obj, dict) and any(k in obj for k in _HMI_JSON_KEYS):
-            project.hmi.present = True
+        if isinstance(obj, dict):
             ent_type = node.entity_type if node is not None else ""
             ent_subtype = node.subtype if node is not None else ""
-            is_graphical_entity = ent_type == "HmiPage" and ent_subtype == "GraphicalPage"
-            is_non_visual_entity = ent_type.lower() in (
-                "alarmgroup",
-                "subalarmgroup",
-                "globalevents",
-            ) or "alarm" in ent_subtype.lower()
-            fallback_name = node.name if node is not None and node.name else ""
-            if is_graphical_entity and fallback_name and fallback_name not in project.hmi.graphical_pages:
-                project.hmi.graphical_pages.append(fallback_name)
-            if not is_non_visual_entity and (
-                is_graphical_entity or any(k in obj for k in ("ChildControls", "IagControls"))
-            ):
-                screen = _parse_hmi_screen(obj, fallback_name, loc_map or {})
-                if _is_visual_screen(screen):
-                    if screen.name and screen.name not in project.hmi.graphical_pages:
-                        project.hmi.graphical_pages.append(screen.name)
-                    project.hmi.screens.append(screen)
+            is_alarm_entity = (
+                ent_type.lower() in ("alarmgroup", "subalarmgroup", "hmialarms")
+                or ent_subtype.lower() in ("alarmgroup", "subalarmgroup")
+                or isinstance(obj.get("Alarms"), list)
+            )
+            if is_alarm_entity or any(k in obj for k in _HMI_JSON_KEYS):
+                project.hmi.present = True
+                is_graphical_entity = ent_type == "HmiPage" and ent_subtype == "GraphicalPage"
+                is_non_visual_entity = ent_type.lower() in (
+                    "alarmgroup",
+                    "subalarmgroup",
+                    "globalevents",
+                    "hmialarms",
+                ) or "alarm" in ent_subtype.lower()
+                fallback_name = node.name if node is not None and node.name else ""
+                if is_alarm_entity:
+                    alarm_entry = _extract_hmi_alarm_group(obj, node, fallback_name or stem)
+                    if alarm_entry["name"] or alarm_entry["count"]:
+                        project.hmi.alarm_groups.append(alarm_entry)
+                if is_graphical_entity and fallback_name and fallback_name not in project.hmi.graphical_pages:
+                    project.hmi.graphical_pages.append(fallback_name)
+                if not is_non_visual_entity and not is_alarm_entity and (
+                    is_graphical_entity or any(k in obj for k in ("ChildControls", "IagControls"))
+                ):
+                    screen = _parse_hmi_screen(obj, fallback_name, loc_map or {})
+                    if _is_visual_screen(screen):
+                        if screen.name and screen.name not in project.hmi.graphical_pages:
+                            project.hmi.graphical_pages.append(screen.name)
+                        project.hmi.screens.append(screen)
         return
 
     if not stripped.startswith("<"):
@@ -1096,6 +1225,21 @@ def _parse_xml_member(
                 break
         page_key = node.name or stem
         project.hmi.vb_sources[page_key] = vb_text
+        return
+
+    if root_tag == "RecipeTemplateModel":
+        project.hmi.present = True
+        project.hmi.recipes.append(_extract_hmi_recipe_template(root, node, stem))
+        return
+
+    if root_tag == "RecipeInstancesModel":
+        project.hmi.present = True
+        project.hmi.recipes.append(_extract_hmi_recipe_instances(root, node, stem))
+        return
+
+    if root_tag == "DataSetModel":
+        project.hmi.present = True
+        project.hmi.data_sets.append(_extract_hmi_dataset(root, node, stem))
         return
 
     if root_tag.endswith("MachinePersistRootModel"):

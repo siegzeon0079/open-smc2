@@ -38,7 +38,8 @@ def _run_one(sample_path: str) -> tuple[str, bool, str, float]:
 
         proj = load_smc2(Path(sample_path))
         dt = time.perf_counter() - t0
-        summary = f"pous={len(proj.pous)} vars={len(proj.variables)} screens={len(proj.hmi.screens)}"
+        pous = len(proj.programs) + len(proj.function_blocks) + len(proj.functions)
+        summary = f"pous={pous} vars={len(proj.global_variables)} screens={len(proj.hmi.screens)}"
         return (sample_path, True, summary, dt)
     except Exception as exc:  # noqa: BLE001 - report per-sample failures without aborting pool
         dt = time.perf_counter() - t0

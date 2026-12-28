@@ -2,6 +2,11 @@
 
 All notable changes to `open-smc2` will be documented in this file.
 
+## [Unreleased]
+
+### Documentation
+- **Doc & Screenshot Parity (`OS7.6`):** Renamed `docs/ARCHITECTURE.md` → `docs/architecture.md`, added `docs/SMC2_PROGRAMMING_GUIDE.md`, added `1280×800` ISA-101 Web UI demo screenshots (`docs/assets/isa101_web_ui.png`, `isa101_nahmi_preview.png`, `isa101_hardware_dark.png`), and synced bilingual README links and embeds.
+
 ## [0.11.3] - 2026-12-27
 
 ### Security

@@ -22,6 +22,7 @@ from .project import (
     TaskInfo,
     VariableInfo,
 )
+from .sfc_svg import extract_sfc_model, render_sfc_svg
 from .st_export import render_pou_st
 from .tia_migration import (
     analyze_tia_migration,
@@ -114,6 +115,7 @@ I18N: dict[str, dict[str, str]] = {
         "view_lad": "LAD",
         "view_fbd": "FBD",
         "view_st": "ST",
+        "view_sfc": "SFC",
         "view_default": "Default",
         "view_all_lad": "All LAD",
         "view_all_fbd": "All FBD",
@@ -283,6 +285,7 @@ I18N: dict[str, dict[str, str]] = {
         "view_lad": "LAD",
         "view_fbd": "FBD",
         "view_st": "ST",
+        "view_sfc": "SFC",
         "view_default": "Predeterminado",
         "view_all_lad": "Todo LAD",
         "view_all_fbd": "Todo FBD",
@@ -460,10 +463,13 @@ def _slug_filename(name: str) -> str:
     return re.sub(r"[^a-zA-Z0-9._-]+", "_", name or "item").strip("_") or "item"
 
 
-def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
+def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0, lang: str = "en") -> str:
     fmt_label = pou.ladder_format.upper() if pou.ladder_format else "-"
     lang_badge_cls = "badge-info" if pou.language == "LAD" else ("badge-accent" if pou.language == "ST" else "badge-muted")
     search_val = _esc(f"{pou.name} {pou.kind} {pou.language} {pou.ladder_format}".lower())
+
+    sfc_model = extract_sfc_model(pou, lang=lang)
+    sfc_svg_html = render_sfc_svg(sfc_model, lang=lang) if sfc_model is not None else ""
 
     extras: list[str] = []
     has_ladder_rungs = False
@@ -514,7 +520,7 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
         line_count = len(pou.st_source.splitlines())
         st_fname = _esc(_slug_filename(pou.name) + ".st")
         copied_lbl = _esc(t.get("copied", "Copied"))
-        extras.append(
+        st_card_html = (
             '<div class="st-card">'
             '<div class="st-header">'
             f'<span class="st-title">{_esc(t["toggle_st_source"])} ({line_count} {_esc(t.get("lines_label", "lines"))})</span>'
@@ -527,6 +533,10 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
             f'<pre class="code-block st-code"><code>{_highlight_st(pou.st_source)}</code></pre>'
             "</div>"
         )
+        if sfc_svg_html and not has_ladder_rungs:
+            extras.append(f'<div class="rung-st-wrap" data-view="st">{st_card_html}</div>')
+        else:
+            extras.append(st_card_html)
     if pou.variables:
         extras.append(
             '<details class="disclosure">'
@@ -557,11 +567,37 @@ def _render_pou_card(pou: PouInfo, t: dict[str, str], idx: int = 0) -> str:
             "</div>"
             "</div>",
         )
+        sfc_btn_html = (
+            f'<button type="button" class="btn btn-sm" data-lad-mode="sfc">{_esc(t.get("view_sfc", "SFC"))}</button>'
+            if sfc_svg_html
+            else ""
+        )
+        if sfc_svg_html:
+            extras.insert(
+                0,
+                '<div class="rung-sfc-wrap" data-view="sfc" style="display:none">'
+                f'<div class="sfc-card">{sfc_svg_html}</div>'
+                "</div>",
+            )
         pou_switcher_html = (
             '<div class="seg-toggle pou-view-toggle" role="group" aria-label="View mode">'
             f'<button type="button" class="btn btn-sm active" data-lad-mode="lad">{_esc(t.get("view_lad", "LAD"))}</button>'
             f'<button type="button" class="btn btn-sm" data-lad-mode="fbd">{_esc(t.get("view_fbd", "FBD"))}</button>'
             f'<button type="button" class="btn btn-sm" data-lad-mode="st">{_esc(t.get("view_st", "ST"))}</button>'
+            f"{sfc_btn_html}"
+            "</div>"
+        )
+    elif sfc_svg_html:
+        extras.insert(
+            0,
+            '<div class="rung-sfc-wrap" data-view="sfc" style="display:none">'
+            f'<div class="sfc-card">{sfc_svg_html}</div>'
+            "</div>",
+        )
+        pou_switcher_html = (
+            '<div class="seg-toggle pou-view-toggle" role="group" aria-label="View mode">'
+            f'<button type="button" class="btn btn-sm active" data-lad-mode="st">{_esc(t.get("view_st", "ST"))}</button>'
+            f'<button type="button" class="btn btn-sm" data-lad-mode="sfc">{_esc(t.get("view_sfc", "SFC"))}</button>'
             "</div>"
         )
 
@@ -1149,6 +1185,9 @@ body {
 .rung-body svg.ladder-lad, .rung-svg-wrap svg.ladder-lad { display: block; width: 100%; height: auto; }
 .rung-body svg.ladder-lad.wide-svg, .rung-svg-wrap svg.ladder-lad.wide-svg { display: block; width: auto; min-width: 100%; max-width: none; height: auto; }
 .rung-body svg.ladder-fbd, .rung-svg-wrap svg.ladder-fbd { display: block; max-width: 100%; height: auto; }
+.rung-sfc-wrap { padding: 8px 10px; overflow-x: auto; background: var(--bg-elevated); }
+.sfc-card { display: flex; justify-content: flex-start; overflow-x: auto; }
+.sfc-card svg.sfc-svg { display: block; max-width: 100%; height: auto; }
 .st-card { border: 1px solid var(--border); border-radius: 5px; background: var(--bg-elevated); margin-top: 10px; overflow: hidden; }
 .st-header {
   display: flex;
@@ -1787,6 +1826,14 @@ _JS = """
     }
   }
 
+  function applyDossierLang(nextLang) {
+    var key = (nextLang === 'es') ? 'es' : 'en';
+    document.documentElement.setAttribute('lang', key);
+    document.querySelectorAll('[data-en][data-es]').forEach(function(el) {
+      el.textContent = el.getAttribute('data-' + key);
+    });
+  }
+
   window.addEventListener('message', function(ev) {
     var data = ev.data;
     if (!data || typeof data !== 'object') return;
@@ -1796,6 +1843,10 @@ _JS = """
     }
     if (data.type === 'setDossierLayout' && (data.layout === 'classic' || data.layout === 'compact')) {
       document.documentElement.setAttribute('data-layout', data.layout);
+      return;
+    }
+    if (data.type === 'setDossierLang' && (data.lang === 'en' || data.lang === 'es')) {
+      applyDossierLang(data.lang);
       return;
     }
     if (data.type === 'smc2ViewerReady' && pendingBufferMsg) {
@@ -1858,13 +1909,17 @@ _JS = """
       b.classList.toggle('active', b.getAttribute('data-lad-mode') === mode);
     });
     var showSt = (mode === 'st');
+    var showSfc = (mode === 'sfc');
     card.querySelectorAll('.ladder-section').forEach(function(sec) {
-      sec.style.display = showSt ? 'none' : '';
+      sec.style.display = (showSt || showSfc) ? 'none' : '';
     });
     card.querySelectorAll('.rung-st-wrap').forEach(function(wrap) {
       wrap.style.display = showSt ? '' : 'none';
     });
-    if (!showSt) {
+    card.querySelectorAll('.rung-sfc-wrap').forEach(function(wrap) {
+      wrap.style.display = showSfc ? '' : 'none';
+    });
+    if (!showSt && !showSfc) {
       card.querySelectorAll('.rung-svg-wrap').forEach(function(wrap) {
         wrap.style.display = (wrap.getAttribute('data-view') === mode) ? '' : 'none';
       });
@@ -2323,7 +2378,7 @@ def render_html_dossier(
             f'<span class="badge {lang_badge_cls}">{_esc(p.language)}</span>'
             "</button>"
         )
-        pou_cards_list.append(_render_pou_card(p, t, idx=idx))
+        pou_cards_list.append(_render_pou_card(p, t, idx=idx, lang=lang))
     pou_explorer_html = "\n".join(pou_explorer_items)
     pou_cards_html = "\n".join(pou_cards_list)
     if not pou_cards_html:

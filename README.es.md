@@ -57,6 +57,7 @@ html = render_html_dossier(project, lang="es")
 
 ## Documentación
 
+- Pruebas paralelas de corpus local: `python scripts/test_samples.py` (con `-j`/`--workers`; `Samples/` es solo local y está en `.gitignore`).
 - [`docs/SMC2_FORMAT.md`](docs/SMC2_FORMAT.md)
 - [`docs/SMC2_PROGRAMMING_GUIDE.md`](docs/SMC2_PROGRAMMING_GUIDE.md)
 - [`docs/architecture.md`](docs/architecture.md)

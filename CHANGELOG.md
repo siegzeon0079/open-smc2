@@ -7,6 +7,24 @@ All notable changes to `open-smc2` will be documented in this file.
 ### Documentation
 - **Doc & Screenshot Parity (`OS7.6`):** Renamed `docs/ARCHITECTURE.md` → `docs/architecture.md`, added `docs/SMC2_PROGRAMMING_GUIDE.md`, added `1280×800` ISA-101 Web UI demo screenshots (`docs/assets/isa101_web_ui.png`, `isa101_nahmi_preview.png`, `isa101_hardware_dark.png`), and synced bilingual README links and embeds.
 
+## [0.12.2] - 2026-12-28
+
+### Added
+- **Parallel Local Sample Runner (`scripts/test_samples.py`):** Added pure-stdlib `ProcessPoolExecutor` sample-archive runner with `-j`/`--workers` (`--workers 1` sequential mode) and `Smc2Project` attribute alignment (`programs`, `function_blocks`, `functions`, `global_variables`).
+
+## [0.12.1] - 2026-12-28
+
+### Added
+- **NA-HMI Alarms, Recipes & Data Logging (`OS7.2`):** Extracted `alarm_groups`, `recipes`, and `data_sets` into `HmiInventory` and surfaced collapsible EN/ES summary tables in the HMI tab.
+- **NA-HMI Inline SVG Screen Preview (`OS7.4`):** Hardened `src/open_smc2/hmi_svg.py` (`max_controls` cap, `1px` hairline preservation, transparent unstyled `Label`s, UUID suppression with raw UUID preserved in `<title>` tooltips, center-preserving orthogonal `RotationAngle`, viewport culling) and conditional `.hmi-svg-wrap` embedding in `html_dossier.py`.
+
+## [0.12.0] - 2026-12-28
+
+### Added
+- **Inferred SFC/GRAFCET & Safety Sniff (`OS6.2`–`OS6.3`):** Added conditional bilingual inferred SFC/GRAFCET SVG renderer (`src/open_smc2/sfc_svg.py`) and defensive `PK\x03\x04` nested-ZIP `.xml` sniffing with NX-SL5x00 `SafetyInfo` metadata detection.
+- **Deep NA-HMI Parsing & Dossier Surfacing (`OS6.4`–`OS7.1`):** Parsed `Expression`, `Variable.Name`, `IagControls[]`, `Events[]`/`Actions[]`, `Animations[]`, dual `{c}` / `{A,R,G,B}` colors, `<CodeEditorModel><Text>` VB.NET code-behind, visual-page filtering, `RotationAngle`, and `UUID_RE`/`is_uuid()`; surfaced `SafetyInfo` and NA-HMI metadata in `html_dossier.py`.
+- **Format Docs Sync (`OS6.0`, `OS6.6`):** Synced `docs/SMC2_FORMAT.md`, `TODO.md`, and bilingual READMEs.
+
 ## [0.11.3] - 2026-12-27
 
 ### Security

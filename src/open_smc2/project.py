@@ -17,7 +17,24 @@ _SETUNIT_RE = re.compile(r"SetUnit\s+(\S+)\s+Ver\.\s*(\S+)")
 _UUID_RE = re.compile(
     r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
 )
-_HMI_JSON_KEYS = ("PageIndex", "ChildControls", "PageElementIdentifier", "serialData")
+UUID_RE = _UUID_RE
+_NON_VISUAL_NAME_RE = re.compile(r"^(global\s*events|group\d*)$", re.IGNORECASE)
+_HMI_JSON_KEYS = ("PageIndex", "ChildControls", "IagControls", "PageElementIdentifier", "serialData")
+
+
+def is_uuid(text: str) -> bool:
+    """Return True if ``text`` is a canonical 8-4-4-4-12 UUID/GUID string."""
+    return bool(text and _UUID_RE.match(text.strip()))
+
+
+def _is_visual_screen(screen: HmiScreen) -> bool:
+    """Return True if ``screen`` represents a renderable graphical NA-HMI page."""
+    if not screen.controls:
+        if not screen.page_type:
+            return False
+        if _NON_VISUAL_NAME_RE.match((screen.name or "").strip()):
+            return False
+    return True
 _IMAGE_EXTS = (".png", ".gif", ".jpg")
 _SAFETY_BLOB_EXTS = (".bin", ".meta", ".model")
 _ZIP_MAGIC = b"PK\x03\x04"
@@ -226,6 +243,9 @@ class HmiControl:
     access_level: str = ""
     events: list[HmiEvent] = field(default_factory=list)
     animations: list[HmiAnimation] = field(default_factory=list)
+    has_explicit_width: bool = True
+    has_explicit_height: bool = True
+    rotation_angle: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -810,12 +830,13 @@ def _walk_hmi_controls(
             continue
         left = offset_x + _as_float(item.get("Left"), 0.0)
         top = offset_y + _as_float(item.get("Top"), 0.0)
-        width = _as_float(item.get("Width"), 120.0)
-        height = _as_float(item.get("Height"), 36.0)
-        if width <= 0:
-            width = 120.0
-        if height <= 0:
-            height = 36.0
+        raw_w = _as_float(item.get("Width"), 0.0)
+        raw_h = _as_float(item.get("Height"), 0.0)
+        has_explicit_w = item.get("Width") is not None and raw_w > 0
+        has_explicit_h = item.get("Height") is not None and raw_h > 0
+        width = raw_w if has_explicit_w else 120.0
+        height = raw_h if has_explicit_h else 36.0
+        rotation_angle = _as_float(item.get("RotationAngle"), 0.0)
 
         name = str(item.get("Name") or "")
         resource_key = str(item.get("ResourceKey") or item.get("$type") or "")
@@ -851,6 +872,9 @@ def _walk_hmi_controls(
                 access_level=access_level,
                 events=_parse_hmi_events(item.get("Events")),
                 animations=_parse_hmi_animations(item.get("Animations")),
+                has_explicit_width=has_explicit_w,
+                has_explicit_height=has_explicit_h,
+                rotation_angle=rotation_angle,
             )
         )
         nested = item.get("ChildControls")
@@ -868,16 +892,27 @@ def _parse_hmi_screen(
 ) -> HmiScreen:
     controls: list[HmiControl] = []
     _walk_hmi_controls(obj.get("ChildControls"), 0.0, 0.0, loc_map, controls)
+    _walk_hmi_controls(obj.get("IagControls"), 0.0, 0.0, loc_map, controls)
 
-    max_right = max((c.left + c.width for c in controls), default=0.0)
-    max_bottom = max((c.top + c.height for c in controls), default=0.0)
+    positive_ctrls = [c for c in controls if c.left + c.width > 0 and c.top + c.height > 0]
+    margin = 12.0
+    max_right = max((c.left + c.width for c in positive_ctrls), default=0.0)
+    max_bottom = max((c.top + c.height for c in positive_ctrls), default=0.0)
 
     raw_w = obj.get("Width")
     raw_h = obj.get("Height")
     width_f = _as_float(raw_w, 0.0) if raw_w is not None else 0.0
     height_f = _as_float(raw_h, 0.0) if raw_h is not None else 0.0
-    width = round(width_f) if width_f > 0 else (max(1280, round(max_right)) if max_right > 0 else 1280)
-    height = round(height_f) if height_f > 0 else (max(800, round(max_bottom)) if max_bottom > 0 else 800)
+    width = (
+        round(width_f)
+        if width_f > 0
+        else (max(160, min(2560, round(max_right + margin))) if positive_ctrls else 1280)
+    )
+    height = (
+        round(height_f)
+        if height_f > 0
+        else (max(100, min(1600, round(max_bottom + margin))) if positive_ctrls else 800)
+    )
 
     raw_idx = obj.get("PageIndex")
     page_index = (
@@ -960,14 +995,25 @@ def _parse_xml_member(
         obj = json.loads(stripped)
         if isinstance(obj, dict) and any(k in obj for k in _HMI_JSON_KEYS):
             project.hmi.present = True
+            ent_type = node.entity_type if node is not None else ""
+            ent_subtype = node.subtype if node is not None else ""
+            is_graphical_entity = ent_type == "HmiPage" and ent_subtype == "GraphicalPage"
+            is_non_visual_entity = ent_type.lower() in (
+                "alarmgroup",
+                "subalarmgroup",
+                "globalevents",
+            ) or "alarm" in ent_subtype.lower()
             fallback_name = node.name if node is not None and node.name else ""
-            if fallback_name and fallback_name not in project.hmi.graphical_pages:
+            if is_graphical_entity and fallback_name and fallback_name not in project.hmi.graphical_pages:
                 project.hmi.graphical_pages.append(fallback_name)
-            if "ChildControls" in obj or "PageIndex" in obj:
+            if not is_non_visual_entity and (
+                is_graphical_entity or any(k in obj for k in ("ChildControls", "IagControls"))
+            ):
                 screen = _parse_hmi_screen(obj, fallback_name, loc_map or {})
-                if screen.name and screen.name not in project.hmi.graphical_pages:
-                    project.hmi.graphical_pages.append(screen.name)
-                project.hmi.screens.append(screen)
+                if _is_visual_screen(screen):
+                    if screen.name and screen.name not in project.hmi.graphical_pages:
+                        project.hmi.graphical_pages.append(screen.name)
+                    project.hmi.screens.append(screen)
         return
 
     if not stripped.startswith("<"):

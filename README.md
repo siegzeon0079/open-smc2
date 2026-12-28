@@ -79,13 +79,14 @@ OMRON and Sysmac Studio are trademarks of OMRON Corporation. Siemens, SIMATIC, S
 
 `open-smc2` was designed, implemented, tested, and documented with the assistance of AI-assisted software engineering tools under human direction, review, and verification.
 
-## Clean-room and companions
+## Sibling Ecosystem
 
-This project is MIT clean-room software built from synthetic fixtures and independent format observations, with no proprietary source or customer/project data. Companion clean-room projects:
-
-- [open-ab](https://github.com/siegzeon0079/open-ab) ([Live web app](https://siegzeon0079.github.io/open-ab/)) — Offline Allen-Bradley / Rockwell Automation PLC, HMI, Motion, Safety, and Drive inspector (`.ACD`, `.L5X`, `.L5K`, `.RSS`, `.ccwarc`, `.apa`, `.optix`, `.PBA`/`.PVA`, `.cd3`, `.iuux`, `.csf`)
-- [open-zap](https://github.com/siegzeon0079/open-zap)
-- [open-awl](https://github.com/siegzeon0079/open-awl)
-- [smc2-3d-viewer](https://github.com/siegzeon0079/smc2-3d-viewer)
+| Repository | Target Platform | Formats |
+| :--- | :--- | :--- |
+| **[open-smc2](https://github.com/siegzeon0079/open-smc2)** | **Omron Sysmac Studio** | **`.smc2`** |
+| **[open-awl](https://github.com/siegzeon0079/open-awl)** | Siemens STEP 7 (Classic) | `.s7p`, `.zip` |
+| **[open-zap](https://github.com/siegzeon0079/open-zap)** | Siemens TIA Portal | `.zap*`, `.ap*` |
+| **[open-ab](https://github.com/siegzeon0079/open-ab)** | Rockwell / Allen-Bradley (Studio 5000, RSLogix 500, CCW, PanelView, PowerFlex) | `.ACD`, `.L5X`, `.L5K`, `.RSS`, `.ccwarc`, `.apa`, `.csf`, `.iuux` |
+| **[open-loguito](https://github.com/siegzeon0079/open-loguito)** | Siemens LOGO!Soft Comfort | `.lsc`, `.lld`, `.lma`, `.lnp`, `.mnp`, `.zip` |
 
 MIT license: [`LICENSE`](LICENSE).

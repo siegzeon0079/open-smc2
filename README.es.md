@@ -55,12 +55,14 @@ html = render_html_dossier(project, lang="es")
 - [`docs/design_guidelines.md`](docs/design_guidelines.md)
 - [README en inglés](README.md)
 
-## MIT de sala limpia y proyectos relacionados
+## Ecosistema Hermano
 
-Este proyecto usa una licencia MIT de sala limpia, con fixtures sintéticos y observaciones independientes del formato; no incluye código propietario ni datos de clientes o proyectos. Proyectos hermanos de sala limpia:
-
-- [open-zap](https://github.com/siegzeon0079/open-zap)
-- [open-awl](https://github.com/siegzeon0079/open-awl)
-- [smc2-3d-viewer](https://github.com/siegzeon0079/smc2-3d-viewer)
+| Repositorio | Plataforma Destino | Formatos |
+| :--- | :--- | :--- |
+| **[open-smc2](https://github.com/siegzeon0079/open-smc2)** | **Omron Sysmac Studio** | **`.smc2`** |
+| **[open-awl](https://github.com/siegzeon0079/open-awl)** | Siemens STEP 7 (Classic) | `.s7p`, `.zip` |
+| **[open-zap](https://github.com/siegzeon0079/open-zap)** | Siemens TIA Portal | `.zap*`, `.ap*` |
+| **[open-ab](https://github.com/siegzeon0079/open-ab)** | Rockwell / Allen-Bradley (Studio 5000, RSLogix 500, CCW, PanelView, PowerFlex) | `.ACD`, `.L5X`, `.L5K`, `.RSS`, `.ccwarc`, `.apa`, `.csf`, `.iuux` |
+| **[open-loguito](https://github.com/siegzeon0079/open-loguito)** | Siemens LOGO!Soft Comfort | `.lsc`, `.lld`, `.lma`, `.lnp`, `.mnp`, `.zip` |
 
 Licencia MIT: [`LICENSE`](LICENSE).

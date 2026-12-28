@@ -4,6 +4,12 @@ Clean-room, Python 3.11+ stdlib-only offline inspector for Omron Sysmac Studio (
 
 Live GitHub Pages: https://siegzeon0079.github.io/open-smc2/
 
+![open-smc2 ISA-101.01 dossier showing ConveyorLatch_LD ladder logic in light mode](docs/assets/isa101_web_ui.png)
+
+| NA-HMI Inline SVG Screen Preview (Light) | Hardware, EtherCAT Servos & Axes (Dark) |
+| --- | --- |
+| ![open-smc2 NA-HMI inline SVG screen preview for NA5_Recipes_Demo](docs/assets/isa101_nahmi_preview.png) | ![open-smc2 dark-mode Hardware inventory showing devices, EtherCAT servos, and motion axes](docs/assets/isa101_hardware_dark.png) |
+
 ## Features (`v0.12.2`)
 
 - **Strict SemVer 2.0.0 & Zero Dependencies:** Pure Python 3.11+ stdlib with CLI `--version` / `-V` parity (`python3 -m open_smc2 --version`).
@@ -55,7 +61,8 @@ html = render_html_dossier(project, lang="en")
 ## Documentation
 
 - [`docs/SMC2_FORMAT.md`](docs/SMC2_FORMAT.md)
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- [`docs/SMC2_PROGRAMMING_GUIDE.md`](docs/SMC2_PROGRAMMING_GUIDE.md)
+- [`docs/architecture.md`](docs/architecture.md)
 - [`docs/design_guidelines.md`](docs/design_guidelines.md)
 - [Spanish README](README.es.md)
 

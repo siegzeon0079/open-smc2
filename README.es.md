@@ -4,6 +4,12 @@ Inspector limpio y offline, basado únicamente en la biblioteca estándar de Pyt
 
 GitHub Pages en vivo: https://siegzeon0079.github.io/open-smc2/
 
+![Dossier ISA-101.01 de open-smc2 mostrando lógica ladder de ConveyorLatch_LD en modo claro](docs/assets/isa101_web_ui.png)
+
+| Vista Previa SVG NA-HMI Integrada (Claro) | Hardware, Servos EtherCAT y Ejes (Oscuro) |
+| --- | --- |
+| ![Vista previa SVG NA-HMI de open-smc2 para NA5_Recipes_Demo](docs/assets/isa101_nahmi_preview.png) | ![Inventario de Hardware en modo oscuro de open-smc2 mostrando dispositivos, servos EtherCAT y ejes](docs/assets/isa101_hardware_dark.png) |
+
 ## Funciones de v0.5.3
 
 - Visor SVG ISA-101 Claro/Oscuro e IEC 61131-3 `LAD | FBD | ST` sin espacios en blanco (arcos `<path>` curvos para bobinas, bloques `EN`/`ENO` con encabezado sombreado, encabezados esquemáticos integrados, `Copiar SVG` / `Descargar SVG`, selector global `Predeterminado | Todo LAD | Todo FBD | Todo ST`), renderizado SVG bilingüe de SFC inferido y traductor `LAD -> ST` (`st_export.py`) con tarjetas ST abiertas con resaltado de sintaxis (`Copiar` / `Descargar .st`).
@@ -52,7 +58,8 @@ html = render_html_dossier(project, lang="es")
 ## Documentación
 
 - [`docs/SMC2_FORMAT.md`](docs/SMC2_FORMAT.md)
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- [`docs/SMC2_PROGRAMMING_GUIDE.md`](docs/SMC2_PROGRAMMING_GUIDE.md)
+- [`docs/architecture.md`](docs/architecture.md)
 - [`docs/design_guidelines.md`](docs/design_guidelines.md)
 - [README en inglés](README.md)
 

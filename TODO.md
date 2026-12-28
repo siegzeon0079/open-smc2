@@ -63,3 +63,6 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 - [x] `OS6.3` — Add `PK\x03\x04` nested-ZIP `.xml` sniff handling and clean-room NX-SL5x00 `SafetyInfo` metadata detection (`project.py`, `docs/SMC2_FORMAT.md`, `tests/test_safety_sniff.py`)
 - [x] `OS6.4` — Parse verified NA-HMI bindings (`Expression`, `Variable.Name`, `IagControls[]`), `Events[]`/`Actions[]`, `Animations[]`, dual color shapes (`{c: int32}` + WPF `{A,R,G,B}`), and `<CodeEditorModel><Text>` VB.NET code-behind (`project.py`, `docs/SMC2_FORMAT.md`, `tests/test_nahmi_bindings.py`)
 - [x] `OS6.5` — Port NA-HMI visual-page filtering (`_is_visual_screen()`), `RotationAngle` + `has_explicit_width`/`has_explicit_height`, unsized popup bounding-box sizing, and `UUID_RE`/`is_uuid()` helper (`project.py`, `docs/SMC2_FORMAT.md`, `tests/test_nahmi_bindings.py`)
+
+## OS7 — Dossier Rich Metadata Surfacing
+- [x] `OS7.1` — Surface `SafetyInfo` metadata-only card in Hardware tab and NA-HMI `Events[]`/`Actions[]`, `Animations[]`, `Expression`/`Variable.Name`, `RotationAngle`, and HTML-escaped read-only `vb_sources` in HMI tab (`html_dossier.py`, `tests/test_html_and_cli.py`)

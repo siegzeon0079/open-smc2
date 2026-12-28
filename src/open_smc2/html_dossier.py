@@ -16,7 +16,9 @@ from .project import (
     AxisInfo,
     DataTypeInfo,
     DeviceInfo,
+    HmiScreen,
     PouInfo,
+    SafetyInfo,
     ServoInfo,
     Smc2Project,
     TaskInfo,
@@ -155,6 +157,34 @@ I18N: dict[str, dict[str, str]] = {
         "hmi_col_caption": "Caption",
         "hmi_col_bounds": "Bounds (X, Y, W, H)",
         "hmi_col_type": "Widget Type",
+        "hmi_events": "events",
+        "hmi_animations": "animations",
+        "hmi_events_toggle": "Events & Actions",
+        "hmi_animations_toggle": "Animations",
+        "hmi_col_binding": "Binding / Expression",
+        "hmi_col_rotation": "Rotation",
+        "hmi_col_events": "Events",
+        "hmi_col_animations": "Animations",
+        "hmi_col_source": "Source",
+        "hmi_col_event": "Event",
+        "hmi_col_action": "Action",
+        "hmi_col_target": "Target / Parameter",
+        "hmi_col_expr": "Expression",
+        "hmi_col_hv_expr": "H / V Expression",
+        "hmi_col_dir": "Direction",
+        "hmi_col_color": "On Color",
+        "hmi_vb_sources_title": "VB.NET Code-Behind (Read-Only)",
+        "hmi_vb_readonly_note": "Extracted from archive as HTML-escaped text for inspection only; never executed.",
+        "hmi_page_type": "Page Type",
+        "hmi_bg_page": "Background Page",
+        "sec_safety": "Safety Controller (Metadata Only)",
+        "safety_metadata_badge": "METADATA ONLY",
+        "safety_note": "Signed/binary NX-SL5x00 safety payloads (.bin, .meta, .model, and nested-ZIP .xml) are inventoried as metadata only and never decoded or modified.",
+        "safety_features": "Safety Features",
+        "safety_cip_count": "CIP Safety Connections",
+        "safety_fsoe_count": "FSoE Slaves",
+        "safety_nested_zip": "Nested-ZIP XML Payloads",
+        "safety_binary_blobs": "Binary Safety Blobs",
         "sec_scene3d": "3D Scene Inventory",
         "scene_obj": ".obj Meshes",
         "scene_mtl": ".mtl Materials",
@@ -325,6 +355,34 @@ I18N: dict[str, dict[str, str]] = {
         "hmi_col_caption": "Leyenda",
         "hmi_col_bounds": "Límites (X, Y, An, Al)",
         "hmi_col_type": "Tipo de widget",
+        "hmi_events": "eventos",
+        "hmi_animations": "animaciones",
+        "hmi_events_toggle": "Eventos y acciones",
+        "hmi_animations_toggle": "Animaciones",
+        "hmi_col_binding": "Enlace / Expresión",
+        "hmi_col_rotation": "Rotación",
+        "hmi_col_events": "Eventos",
+        "hmi_col_animations": "Animaciones",
+        "hmi_col_source": "Origen",
+        "hmi_col_event": "Evento",
+        "hmi_col_action": "Acción",
+        "hmi_col_target": "Destino / Parámetro",
+        "hmi_col_expr": "Expresión",
+        "hmi_col_hv_expr": "Expresión H / V",
+        "hmi_col_dir": "Dirección",
+        "hmi_col_color": "Color activo",
+        "hmi_vb_sources_title": "Código VB.NET (Solo Lectura)",
+        "hmi_vb_readonly_note": "Extraído del archivo como texto escapado para inspección únicamente; nunca se ejecuta.",
+        "hmi_page_type": "Tipo de página",
+        "hmi_bg_page": "Página de fondo",
+        "sec_safety": "Controlador de Seguridad (Solo Metadatos)",
+        "safety_metadata_badge": "SOLO METADATOS",
+        "safety_note": "Los archivos binarios/firmados de seguridad NX-SL5x00 (.bin, .meta, .model y .xml ZIP anidados) se inventarian solo como metadatos y nunca se decodifican ni modifican.",
+        "safety_features": "Funciones de seguridad",
+        "safety_cip_count": "Conexiones CIP Safety",
+        "safety_fsoe_count": "Esclavos FSoE",
+        "safety_nested_zip": "XML con ZIP anidado",
+        "safety_binary_blobs": "Archivos binarios de seguridad",
         "sec_scene3d": "Inventario de escena 3D",
         "scene_obj": "Mallas .obj",
         "scene_mtl": "Materiales .mtl",
@@ -779,6 +837,166 @@ def _render_axes_table(axes: list[AxisInfo], t: dict[str, str]) -> str:
         f'<th>{_esc(t["col_details"])}</th>'
         "</tr></thead>"
         f'<tbody>{"".join(rows)}</tbody></table></div>'
+    )
+
+
+def _render_safety_card(safety: SafetyInfo, t: dict[str, str]) -> str:
+    if not safety.present:
+        return ""
+    feats = ", ".join(safety.features) if safety.features else "-"
+    return (
+        '<div class="safety-card" id="safety-metadata-card">'
+        '<div class="safety-card-hdr">'
+        f'<h3>{_esc(t.get("sec_safety", "Safety Controller (Metadata Only)"))}</h3>'
+        f'<span class="badge badge-warn">{_esc(t.get("safety_metadata_badge", "METADATA ONLY"))}</span>'
+        "</div>"
+        f'<p class="safety-note">{_esc(t.get("safety_note", ""))}</p>'
+        '<div class="stat-grid">'
+        f'<div class="stat-box"><div class="kpi-label">{_esc(t.get("safety_cip_count", "CIP Safety Connections"))}</div><div class="kpi-value">{safety.cip_safety_count}</div></div>'
+        f'<div class="stat-box"><div class="kpi-label">{_esc(t.get("safety_fsoe_count", "FSoE Slaves"))}</div><div class="kpi-value">{safety.fsoe_slave_count}</div></div>'
+        f'<div class="stat-box"><div class="kpi-label">{_esc(t.get("safety_nested_zip", "Nested-ZIP XML Payloads"))}</div><div class="kpi-value">{safety.nested_zip_xml_count}</div></div>'
+        f'<div class="stat-box"><div class="kpi-label">{_esc(t.get("safety_binary_blobs", "Binary Safety Blobs"))}</div><div class="kpi-value">{safety.binary_blob_count}</div></div>'
+        "</div>"
+        f'<p class="safety-features"><strong>{_esc(t.get("safety_features", "Safety Features"))}:</strong> '
+        f'<span class="mono">{_esc(feats)}</span></p>'
+        "</div>"
+    )
+
+
+def _render_hmi_events_table(scr: HmiScreen, t: dict[str, str]) -> tuple[str, int]:
+    rows: list[str] = []
+    event_count = 0
+
+    def _append_events(source_label: str, events: list[Any]) -> None:
+        nonlocal event_count
+        for ev in events:
+            event_count += 1
+            if ev.name and ev.resource_key and ev.name != ev.resource_key:
+                ev_label = f"{ev.name} [{ev.resource_key}]"
+            else:
+                ev_label = ev.name or ev.resource_key or "-"
+            ev_expr = ev.expression or ""
+            ev_cell = f"{ev_label} ({ev_expr})" if ev_expr else ev_label
+            if not ev.actions:
+                rows.append(
+                    "<tr>"
+                    f'<td class="mono">{_esc(source_label)}</td>'
+                    f'<td class="mono">{_esc(ev_cell)}</td>'
+                    "<td>-</td>"
+                    "<td>-</td>"
+                    "</tr>"
+                )
+            else:
+                for act in ev.actions:
+                    if act.name and act.resource_key and act.name != act.resource_key:
+                        act_label = f"{act.name} [{act.resource_key}]"
+                    else:
+                        act_label = act.name or act.resource_key or "-"
+                    target_parts = [
+                        p
+                        for p in (
+                            f"page={act.page_name}" if act.page_name else "",
+                            f"sub={act.subroutine_name}" if act.subroutine_name else "",
+                            f"var={act.variable_name}" if act.variable_name else "",
+                        )
+                        if p
+                    ]
+                    target_str = ", ".join(target_parts) if target_parts else "-"
+                    rows.append(
+                        "<tr>"
+                        f'<td class="mono">{_esc(source_label)}</td>'
+                        f'<td class="mono">{_esc(ev_cell)}</td>'
+                        f'<td class="mono">{_esc(act_label)}</td>'
+                        f'<td class="mono">{_esc(target_str)}</td>'
+                        "</tr>"
+                    )
+
+    if scr.events:
+        _append_events("(Screen)", scr.events)
+    for c in scr.controls:
+        if c.events:
+            _append_events(c.name or "-", c.events)
+
+    if not rows:
+        return "", 0
+    html_block = (
+        '<details class="disclosure">'
+        f'<summary>{_esc(t.get("hmi_events_toggle", "Events & Actions"))} ({event_count})</summary>'
+        '<div class="table-wrap"><table class="data-table">'
+        "<thead><tr>"
+        f'<th>{_esc(t.get("hmi_col_source", "Source"))}</th>'
+        f'<th>{_esc(t.get("hmi_col_event", "Event"))}</th>'
+        f'<th>{_esc(t.get("hmi_col_action", "Action"))}</th>'
+        f'<th>{_esc(t.get("hmi_col_target", "Target / Parameter"))}</th>'
+        "</tr></thead>"
+        f'<tbody>{"".join(rows)}</tbody></table></div>'
+        "</details>"
+    )
+    return html_block, event_count
+
+
+def _render_hmi_animations_table(scr: HmiScreen, t: dict[str, str]) -> tuple[str, int]:
+    rows: list[str] = []
+    anim_count = 0
+    for c in scr.controls:
+        for anim in c.animations:
+            anim_count += 1
+            hv_parts = [
+                p
+                for p in (
+                    f"H: {anim.horizontal_expression}" if anim.horizontal_expression else "",
+                    f"V: {anim.vertical_expression}" if anim.vertical_expression else "",
+                )
+                if p
+            ]
+            hv_str = " / ".join(hv_parts) if hv_parts else "-"
+            rows.append(
+                "<tr>"
+                f'<td class="mono">{_esc(c.name or "-")}</td>'
+                f'<td class="mono">{_esc(anim.resource_key or "-")}</td>'
+                f'<td class="mono">{_esc(anim.expression or "-")}</td>'
+                f'<td class="mono">{_esc(hv_str)}</td>'
+                f'<td class="mono">{_esc(anim.direction or "-")}</td>'
+                f'<td class="mono">{_esc(anim.on_color or "-")}</td>'
+                "</tr>"
+            )
+    if not rows:
+        return "", 0
+    html_block = (
+        '<details class="disclosure">'
+        f'<summary>{_esc(t.get("hmi_animations_toggle", "Animations"))} ({anim_count})</summary>'
+        '<div class="table-wrap"><table class="data-table">'
+        "<thead><tr>"
+        f'<th>{_esc(t.get("hmi_col_control", "Control"))}</th>'
+        f'<th>{_esc(t.get("hmi_col_type", "Widget Type"))}</th>'
+        f'<th>{_esc(t.get("hmi_col_expr", "Expression"))}</th>'
+        f'<th>{_esc(t.get("hmi_col_hv_expr", "H / V Expression"))}</th>'
+        f'<th>{_esc(t.get("hmi_col_dir", "Direction"))}</th>'
+        f'<th>{_esc(t.get("hmi_col_color", "On Color"))}</th>'
+        "</tr></thead>"
+        f'<tbody>{"".join(rows)}</tbody></table></div>'
+        "</details>"
+    )
+    return html_block, anim_count
+
+
+def _render_hmi_vb_sources(vb_sources: dict[str, str], t: dict[str, str]) -> str:
+    if not vb_sources:
+        return ""
+    items: list[str] = []
+    for page_name, src in vb_sources.items():
+        items.append(
+            '<div class="vb-source-item">'
+            f'<div class="vb-source-title mono">{_esc(page_name)}</div>'
+            f'<pre class="code-block"><code>{_esc(src)}</code></pre>'
+            "</div>"
+        )
+    return (
+        '<details class="disclosure vb-sources-section" id="hmi-vb-sources">'
+        f'<summary>{_esc(t.get("hmi_vb_sources_title", "VB.NET Code-Behind (Read-Only)"))} ({len(vb_sources)})</summary>'
+        f'<p class="vb-readonly-note">{_esc(t.get("hmi_vb_readonly_note", ""))}</p>'
+        f'<div class="vb-source-list">{"".join(items)}</div>'
+        "</details>"
     )
 
 
@@ -1279,6 +1497,33 @@ body {
   padding: 6px;
 }
 .hmi-svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.safety-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--accent-warn);
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.safety-card-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.safety-card-hdr h3 { margin: 0; }
+.safety-note { margin: 6px 0 10px; font-size: 12.5px; color: var(--ink-secondary); }
+.safety-features { margin: 8px 0 0; font-size: 12.5px; }
+.vb-sources-section { margin-top: 14px; }
+.vb-readonly-note { margin: 6px 0 10px; font-size: 12.5px; color: var(--ink-secondary); }
+.vb-source-list { display: flex; flex-direction: column; gap: 10px; }
+.vb-source-item {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 10px;
+}
+.vb-source-title { font-weight: 600; font-size: 12.5px; color: var(--ink-primary); margin-bottom: 6px; }
 
 /* Horizontal flat underline tabs (classic mode) */
 .classic-tabs {
@@ -2401,15 +2646,33 @@ def render_html_dossier(
                 w_int = round(scr.width)
                 h_int = round(scr.height)
                 svg_html = render_hmi_screen_svg(scr)
-                ctrl_rows = "".join(
-                    "<tr>"
-                    f'<td class="mono">{_esc(c.name or "-")}</td>'
-                    f'<td class="mono">{_esc(c.resource_key or "-")}</td>'
-                    f'<td>{_esc(c.text or "-")}</td>'
-                    f'<td class="mono">{round(c.left)}, {round(c.top)}, {round(c.width)}, {round(c.height)}</td>'
-                    "</tr>"
-                    for c in scr.controls
-                )
+                ctrl_rows_list: list[str] = []
+                for c in scr.controls:
+                    bind_parts = [
+                        p
+                        for p in (
+                            c.variable_name if c.variable_name else "",
+                            c.expression if c.expression and c.expression != c.variable_name else "",
+                        )
+                        if p
+                    ]
+                    bind_str = " / ".join(bind_parts) if bind_parts else "-"
+                    rot_str = f"{c.rotation_angle:g}\u00b0" if c.rotation_angle else "-"
+                    ev_n = len(c.events)
+                    an_n = len(c.animations)
+                    ctrl_rows_list.append(
+                        "<tr>"
+                        f'<td class="mono">{_esc(c.name or "-")}</td>'
+                        f'<td class="mono">{_esc(c.resource_key or "-")}</td>'
+                        f'<td>{_esc(c.text or "-")}</td>'
+                        f'<td class="mono">{_esc(bind_str)}</td>'
+                        f'<td class="mono">{_esc(rot_str)}</td>'
+                        f'<td class="mono">{ev_n}</td>'
+                        f'<td class="mono">{an_n}</td>'
+                        f'<td class="mono">{round(c.left)}, {round(c.top)}, {round(c.width)}, {round(c.height)}</td>'
+                        "</tr>"
+                    )
+                ctrl_rows = "".join(ctrl_rows_list)
                 ctrl_table = (
                     '<details class="disclosure">'
                     f'<summary>{_esc(t.get("hmi_controls_toggle", "Controls & Captions"))} ({len(scr.controls)})</summary>'
@@ -2418,15 +2681,34 @@ def render_html_dossier(
                     f'<th>{_esc(t.get("hmi_col_control", "Control"))}</th>'
                     f'<th>{_esc(t.get("hmi_col_type", "Widget Type"))}</th>'
                     f'<th>{_esc(t.get("hmi_col_caption", "Caption"))}</th>'
+                    f'<th>{_esc(t.get("hmi_col_binding", "Binding / Expression"))}</th>'
+                    f'<th>{_esc(t.get("hmi_col_rotation", "Rotation"))}</th>'
+                    f'<th>{_esc(t.get("hmi_col_events", "Events"))}</th>'
+                    f'<th>{_esc(t.get("hmi_col_animations", "Animations"))}</th>'
                     f'<th>{_esc(t.get("hmi_col_bounds", "Bounds (X, Y, W, H)"))}</th>'
                     "</tr></thead>"
                     f"<tbody>{ctrl_rows}</tbody></table></div>"
                     "</details>"
                 ) if scr.controls else ""
+                events_table, scr_event_count = _render_hmi_events_table(scr, t)
+                anims_table, scr_anim_count = _render_hmi_animations_table(scr, t)
                 fallback_title = f"Page{scr.page_index}" if scr.page_index is not None else "Screen"
                 scr_title = scr.name or fallback_title
                 hmi_svg_fname = _esc(_slug_filename(scr_title) + ".svg")
                 copied_lbl = _esc(t.get("copied", "Copied"))
+                extra_badges = ""
+                if scr.page_type:
+                    extra_badges += f'<span class="badge badge-muted mono">{_esc(scr.page_type)}</span>'
+                if scr_event_count:
+                    extra_badges += (
+                        f'<span class="badge badge-accent">{scr_event_count} '
+                        f'{_esc(t.get("hmi_events", "events"))}</span>'
+                    )
+                if scr_anim_count:
+                    extra_badges += (
+                        f'<span class="badge badge-info">{scr_anim_count} '
+                        f'{_esc(t.get("hmi_animations", "animations"))}</span>'
+                    )
                 screen_cards.append(
                     '<article class="hmi-screen-card">'
                     '<div class="hmi-screen-header">'
@@ -2434,17 +2716,22 @@ def render_html_dossier(
                     '<div class="hmi-screen-meta">'
                     f'<span class="badge badge-info mono">{w_int} &times; {h_int}</span>'
                     f'<span class="badge badge-muted">{len(scr.controls)} {_esc(t.get("hmi_controls", "controls"))}</span>'
+                    f"{extra_badges}"
                     f'<button type="button" class="btn" data-copy-hmi-png="{hmi_svg_fname.replace(".svg", ".png")}" data-copied-label="{copied_lbl}">{_esc(t.get("copy_png", "Copy PNG"))}</button>'
                     "</div>"
                     "</div>"
                     f'<div class="hmi-svg-wrap">{svg_html}</div>'
                     f"{ctrl_table}"
+                    f"{events_table}"
+                    f"{anims_table}"
                     "</article>"
                 )
             screens_html = (
                 f'<h3>{_esc(t.get("hmi_screens", "Screen Wireframes"))} ({len(project.hmi.screens)})</h3>'
                 f'<div class="hmi-screen-list">{"".join(screen_cards)}</div>'
             )
+
+        vb_sources_html = _render_hmi_vb_sources(project.hmi.vb_sources, t)
 
         hmi_section = (
             '<section class="section" id="hmi">'
@@ -2460,6 +2747,7 @@ def render_html_dossier(
             f'<p><strong>{_esc(t["hmi_graphical_pages"])}:</strong> <span class="mono">{_esc(gp_list)}</span></p>'
             f'<p><strong>{_esc(t["hmi_vb_pages"])}:</strong> <span class="mono">{_esc(vb_list)}</span></p>'
             f"{screens_html}"
+            f"{vb_sources_html}"
             "</section>"
         )
 
@@ -2659,6 +2947,7 @@ def render_html_dossier(
 
     <section class="section" id="hardware">
       <h2>{_esc(t["sec_hardware"])}</h2>
+      {_render_safety_card(project.safety, t)}
       {_render_hardware_toolbar(project, t)}
       <h3>{_esc(t["sub_devices"])}</h3>
       {_render_devices_table(project.devices, t)}

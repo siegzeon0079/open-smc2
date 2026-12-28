@@ -14,7 +14,14 @@ from open_smc2 import (
     AxisInfo,
     DataTypeInfo,
     DeviceInfo,
+    HmiAction,
+    HmiAnimation,
+    HmiControl,
+    HmiEvent,
+    HmiInventory,
+    HmiScreen,
     PouInfo,
+    SafetyInfo,
     Scene3DInfo,
     ServoInfo,
     Smc2Project,
@@ -564,3 +571,116 @@ def test_text_code_visualizer_and_syntax_palette() -> None:
     assert "min-height: 44px;" in doc
     assert '[data-theme="dark"] .st-header .btn-primary' in doc
     assert '<span class="st-op">:=</span>' in doc
+
+
+def test_render_html_dossier_safety_card_present_and_omitted() -> None:
+    base_proj = _sample_nj301_project()
+    empty_html = render_html_dossier(base_proj, lang="en")
+    assert 'id="safety-metadata-card"' not in empty_html
+
+    safety_proj = _sample_nj301_project()
+    safety_proj.safety = SafetyInfo(
+        present=True,
+        features=["Safety_SL5x00_V1_4"],
+        cip_safety_count=3,
+        fsoe_slave_count=2,
+        nested_zip_xml_count=4,
+        binary_blob_count=5,
+    )
+    en_html = render_html_dossier(safety_proj, lang="en")
+    assert 'id="safety-metadata-card"' in en_html
+    assert "Safety Controller (Metadata Only)" in en_html
+    assert "METADATA ONLY" in en_html
+    assert "Safety_SL5x00_V1_4" in en_html
+    assert "never decoded or modified" in en_html
+
+    es_html = render_html_dossier(safety_proj, lang="es")
+    assert "Controlador de Seguridad (Solo Metadatos)" in es_html
+    assert "SOLO METADATOS" in es_html
+
+
+def test_render_html_dossier_nahmi_details_and_escaped_vb() -> None:
+    proj = _sample_nj301_project()
+    proj.hmi = HmiInventory(
+        present=True,
+        devices=["HMI_NA5_0"],
+        graphical_pages=["MainPage"],
+        vb_pages=["PageCode"],
+        screens=[
+            HmiScreen(
+                name="MainPage",
+                page_index=0,
+                width=1280,
+                height=800,
+                page_type="Normal",
+                events=[
+                    HmiEvent(
+                        name="Loaded",
+                        resource_key="PageLoaded",
+                        actions=[HmiAction(name="InitSub", resource_key="CallSubroutine", subroutine_name="InitUI")],
+                    )
+                ],
+                controls=[
+                    HmiControl(
+                        name="StartBtn",
+                        resource_key="Omron.StandardControls.Button",
+                        left=10,
+                        top=20,
+                        width=120,
+                        height=40,
+                        text="Start",
+                        variable_name="gStart",
+                        expression="gStart AND gReady",
+                        rotation_angle=-90.0,
+                        events=[
+                            HmiEvent(
+                                name="Click",
+                                resource_key="Click",
+                                actions=[
+                                    HmiAction(name="GoSettings", resource_key="ShowPage", page_name="SettingsPage"),
+                                    HmiAction(name="ClearFault", resource_key="ResetVariable", variable_name="gFault"),
+                                ],
+                            )
+                        ],
+                        animations=[
+                            HmiAnimation(
+                                resource_key="ColorAnimation",
+                                expression="gRunning",
+                                horizontal_expression="gPosX",
+                                direction="Horizontal",
+                                on_color="#22C55E",
+                            )
+                        ],
+                    )
+                ],
+            )
+        ],
+        vb_sources={
+            "PageCode": "Sub InitUI()\n    If x < 10 And y > 0 Then\n        MsgBox(\"<ok> & ready\")\n    End If\nEnd Sub"
+        },
+    )
+
+    en_html = render_html_dossier(proj, lang="en")
+    assert "Events &amp; Actions" in en_html
+    assert "Animations" in en_html
+    assert "ShowPage" in en_html
+    assert "SettingsPage" in en_html
+    assert "CallSubroutine" in en_html
+    assert "InitUI" in en_html
+    assert "ResetVariable" in en_html
+    assert "gFault" in en_html
+    assert "gStart" in en_html
+    assert "gStart AND gReady" in en_html
+    assert "-90\u00b0" in en_html
+    assert "ColorAnimation" in en_html
+    assert "H: gPosX" in en_html
+    assert "#22C55E" in en_html
+    assert 'id="hmi-vb-sources"' in en_html
+    assert "VB.NET Code-Behind (Read-Only)" in en_html
+    assert "If x &lt; 10 And y &gt; 0 Then" in en_html
+    assert "&lt;ok&gt; &amp; ready" in en_html
+    assert "<ok>" not in en_html
+
+    es_html = render_html_dossier(proj, lang="es")
+    assert "Eventos y acciones" in es_html
+    assert "Código VB.NET (Solo Lectura)" in es_html

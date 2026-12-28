@@ -55,3 +55,7 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 - [x] **Milestone `v0.11.0`** — Expanded built-in instant demo library from 3 to 5 clean-room MIT synthetic demos (`NA5 HMI & Recipes` and `Pick & Place (2-Axis + 3D)`, EN + ES) with full test coverage
 - [x] **Patch `v0.11.1`** — Dynamic LAD/FBD SVG box width, column stride, and right-coil margin sizing (`ladder_svg.py`) so long FB pin pairs and 32-char English tag names never collide or overflow, with regression test
 - [x] **Patch `v0.11.2`** — Dynamic FBD coil `out_gap` clearance past FB/gate boxes and enforced `coil_step >= coil_box_h + 26` for stacked long coils, with regression test
+- [x] **Patch `v0.11.3`** — Bounded ZIP and zlib decompression caps (`src/open_smc2/limits.py`: `MAX_DECOMPRESSED_BYTES`, `MAX_ZIP_TOTAL_BYTES`, `MAX_ZIP_MEMBERS`, `MAX_ZIP_DEPTH`, `check_zip_limits()`, `read_zip_member_bounded()`, `decompress_zlib_bounded()`, and cumulative byte tracking in `load_smc2()`) (`ed9a6d0`)
+
+## OS6 — Format Docs & Hardening Sync
+- [x] `OS6.0` — Sync `docs/SMC2_FORMAT.md` (safety/decompression bounds + decoded vs. undecoded NA-HMI scope) and `TODO.md` to `v0.11.3`

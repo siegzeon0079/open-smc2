@@ -19,6 +19,12 @@ _UUID_RE = re.compile(
 )
 _HMI_JSON_KEYS = ("PageIndex", "ChildControls", "PageElementIdentifier", "serialData")
 _IMAGE_EXTS = (".png", ".gif", ".jpg")
+_SAFETY_BLOB_EXTS = (".bin", ".meta", ".model")
+_ZIP_MAGIC = b"PK\x03\x04"
+_CIP_SAFETY_TYPES = frozenset(
+    {"EipSafetyConnectionSettings", "CipSafetyDevice", "CipSafetyTarget"}
+)
+_FSOE_SLAVE_TYPES = frozenset({"SafetySlave", "MotionSafetyMonitoring"})
 _BOOL_TRUE = frozenset({"1", "true", "yes"})
 
 
@@ -226,6 +232,19 @@ class Scene3DInfo:
 
 
 @dataclass
+class SafetyInfo:
+    present: bool = False
+    features: list[str] = field(default_factory=list)
+    cip_safety_count: int = 0
+    fsoe_slave_count: int = 0
+    nested_zip_xml_count: int = 0
+    binary_blob_count: int = 0
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
 class Smc2Project:
     solution_name: str = ""
     solution_id: str = ""
@@ -242,6 +261,7 @@ class Smc2Project:
     servos: list[ServoInfo] = field(default_factory=list)
     tasks: list[TaskInfo] = field(default_factory=list)
     hmi: HmiInventory = field(default_factory=HmiInventory)
+    safety: SafetyInfo = field(default_factory=SafetyInfo)
     scene_3d: Scene3DInfo = field(default_factory=Scene3DInfo)
     entities_count: int = 0
     warnings: list[str] = field(default_factory=list)
@@ -273,6 +293,8 @@ def _parse_manifest(text: str, project: Smc2Project) -> None:
             feat_name = elem.attrib.get("name", "")
             if feat_name and feat_name not in project.features:
                 project.features.append(feat_name)
+                if "safety" in feat_name.lower() and feat_name not in project.safety.features:
+                    project.safety.features.append(feat_name)
                 match = _SETUNIT_RE.search(feat_name)
                 if match:
                     if not project.controller_model:
@@ -354,6 +376,10 @@ def _parse_oem(text: str, project: Smc2Project) -> dict[str, _OemEntity]:
             project.hmi.data_logs_count += 1
         elif etype.startswith("Hmi"):
             project.hmi.present = True
+        elif etype in _CIP_SAFETY_TYPES:
+            project.safety.cip_safety_count += 1
+        elif etype in _FSOE_SLAVE_TYPES:
+            project.safety.fsoe_slave_count += 1
 
     return entities
 
@@ -1014,6 +1040,10 @@ def load_smc2(source: str | Path | bytes | BinaryIO) -> Smc2Project:
             elif suffix in _IMAGE_EXTS:
                 project.hmi.present = True
                 project.hmi.asset_count += 1
+            elif suffix in _SAFETY_BLOB_EXTS:
+                # Safety binary companion (.bin/.meta/.model); inventory count only, never decode.
+                project.safety.binary_blob_count += 1
+                continue
             elif suffix == "":
                 # Extensionless UUID binary blob; skip cleanly.
                 continue
@@ -1043,6 +1073,11 @@ def load_smc2(source: str | Path | bytes | BinaryIO) -> Smc2Project:
                 raw = _read_info(info)
                 if not raw:
                     continue
+                if raw.startswith(_ZIP_MAGIC):
+                    # Nested ZIP container inside .xml (e.g. Safety_SL5x00); classify as
+                    # nested_zip and skip before UTF-8 decoding or XML parsing.
+                    project.safety.nested_zip_xml_count += 1
+                    continue
                 text = _decode_text(raw)
                 xml_texts.append((info.filename, text))
                 _parse_localisation_resources(text, loc_map)
@@ -1066,5 +1101,19 @@ def load_smc2(source: str | Path | bytes | BinaryIO) -> Smc2Project:
         project.scene_3d.present = (
             project.scene_3d.obj_count > 0 or bool(project.scene_3d.axis_names)
         )
+
+        if (
+            project.safety.features
+            or project.safety.cip_safety_count
+            or project.safety.fsoe_slave_count
+            or project.safety.nested_zip_xml_count
+            or project.safety.binary_blob_count
+        ):
+            project.safety.present = True
+            project.warnings.append(
+                "NX-SL5x00 safety metadata detected: signed/binary safety logic "
+                "(.bin, .meta, .model, and nested-ZIP .xml payloads) is inventoried "
+                "as metadata only and is never decoded or modified."
+            )
 
     return project

@@ -60,3 +60,4 @@ Roadmap for the clean-room, stdlib-only `.smc2` offline inspector.
 ## OS6 — Format Docs & Hardening Sync
 - [x] `OS6.0` — Sync `docs/SMC2_FORMAT.md` (safety/decompression bounds + decoded vs. undecoded NA-HMI scope) and `TODO.md` to `v0.11.3`
 - [x] `OS6.2` — Add conditional bilingual inferred SFC/GRAFCET SVG renderer (`src/open_smc2/sfc_svg.py`), wire into `html_dossier.py`, and add synthetic tests (`tests/test_sfc_svg.py`)
+- [x] `OS6.3` — Add `PK\x03\x04` nested-ZIP `.xml` sniff handling and clean-room NX-SL5x00 `SafetyInfo` metadata detection (`project.py`, `docs/SMC2_FORMAT.md`, `tests/test_safety_sniff.py`)

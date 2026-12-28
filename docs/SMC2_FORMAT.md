@@ -79,6 +79,7 @@ Despite carrying the `.xml` extension, Sysmac Studio stores four distinct payloa
 | Sniff Rule (after UTF-8 BOM strip & `.lstrip()`) | Format | Typical `.oem` Entities |
 | :--- | :--- | :--- |
 | Empty string (0 bytes) | `empty` | Unused `IOMap`, unpopulated placeholders |
+| Raw bytes start with `PK\x03\x04` (checked **before** UTF-8 decode) | `nested_zip` | Nested ZIP containers inside `.xml` (used by `Safety_SL5x00` archives); skipped cleanly |
 | Starts with `<` | `xml` | Legacy `<LadderDiagram>`, `<StructuredTextModel>`, `<data>`, `<Variables>`, `<Servo>`, `<CpuRack>`, `<DeviceHmiInfo>` |
 | Starts with `{` and contains `"CLs"` | `ndjson_ladder` | Modern `PouBody\|Ladder` (Sysmac v1.30–v1.60) |
 | Starts with `{` without `"CLs"` | `hmi_json` | NA-HMI pages (`PageIndex`, `Width`, `Height`, `ChildControls`, `PageElementIdentifier`, `serialData`) |
@@ -175,6 +176,21 @@ Archives containing an Omron NA-series HMI include `DeviceHmiInfo`, `Localisatio
 - Declarative actions (`ShowPage`, `SetVariable`, etc.)
 - `CodeEditorModel` VB.NET source text
 - Structured alarm, recipe, and data-log row tables (only counts are inventoried)
+
+## NX-SL5x00 Safety Projects (`DeviceNes`)
+
+Archives containing an Omron NX-SL5x00 Safety CPU (`DeviceNes`) bundle a mix of cleartext metadata XML, nested-ZIP `.xml` containers, and signed/binary companion blobs:
+
+- **Manifest Feature Flags (`<ApplicationFeature>`):** Entries containing `"Safety"`, e.g. `Safety_SL5x00_V1_3` and `Safety_SL5x00_V1_4`.
+- **`.oem` Entity Types:**
+  - CIP Safety: `EipSafetyConnectionSettings`, `CipSafetyDevice`, `CipSafetyTarget` (`SafetyInfo.cip_safety_count`).
+  - FSoE / Motion Safety: `SafetySlave`, `MotionSafetyMonitoring` (`SafetyInfo.fsoe_slave_count`).
+- **Cleartext Config XML Roots:** `ConnectionSettingsModel`, `LogicalExchangeAdditionalModels`, `SimulationInitialValueSettingsModel`.
+- **Nested-ZIP `.xml` Members:** Raw bytes starting with `PK\x03\x04` (`nested_zip`) — detected before UTF-8 decoding or XML parsing and counted in `SafetyInfo.nested_zip_xml_count`.
+- **Binary Companion Blobs (`.bin`, `.meta`, `.model`):**
+  - `.model` — `.NET BinaryFormatter` serialized payload (never deserialized).
+  - `.meta` / `.bin` — custom binary header starting with `21 1D 30 85 6A FC 6F 07`.
+- **Metadata-Only Handling Policy:** `open-smc2` inventories these items in `Smc2Project.safety` (`SafetyInfo`) and emits a non-fatal warning on `project.warnings`. Signed/binary safety logic is never decoded, deserialized, or modified.
 
 ## Defensive Parsing Guidelines
 

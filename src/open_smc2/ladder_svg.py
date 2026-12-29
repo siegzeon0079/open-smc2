@@ -66,13 +66,13 @@ def _svg_banner_parts(width: int, rung: LadderRung, mode_badge: str) -> list[str
 
 
 def _normalize_pin_rows(node: LadderNode) -> tuple[list[LadderPin], list[LadderPin]]:
-    """Return (in_pins, out_pins) with EN first on inputs and ENO first on outputs."""
-    en_pin = next((p for p in node.inputs if (p.arg or "").upper() == "EN"), None)
-    other_in = [p for p in node.inputs if p is not en_pin and (p.arg or "").upper() != "EN"]
+    """Return (in_pins, out_pins) with the power-flow pin on row 0, synthesizing EN/ENO only if absent."""
+    en_pin = next((p for p in node.inputs if p.is_power_flow or (p.arg or "").upper() == "EN"), None)
+    other_in = [p for p in node.inputs if p is not en_pin]
     in_pins = [en_pin or LadderPin(arg="EN", direction="in", is_power_flow=True), *other_in]
 
-    eno_pin = next((p for p in node.outputs if (p.arg or "").upper() == "ENO"), None)
-    other_out = [p for p in node.outputs if p is not eno_pin and (p.arg or "").upper() != "ENO"]
+    eno_pin = next((p for p in node.outputs if p.is_power_flow or (p.arg or "").upper() == "ENO"), None)
+    other_out = [p for p in node.outputs if p is not eno_pin]
     out_pins = [eno_pin or LadderPin(arg="ENO", direction="out", is_power_flow=True), *other_out]
     return in_pins, out_pins
 

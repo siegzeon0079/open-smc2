@@ -684,3 +684,181 @@ def test_xml_standalone_variable_element_preserved() -> None:
     assert len(rungs) == 1
     assert [n.kind for n in rungs[0].nodes] == ["contact", "var", "coil"]
     assert rungs[0].nodes[1].var == "StandaloneTag"
+
+
+def test_power_flow_pins_align_row0_without_synthetic_en_eno() -> None:
+    import xml.etree.ElementTree as ET
+
+    from open_smc2.ladder_ast import LadderNode, LadderPin, LadderRung
+    from open_smc2.ladder_svg import _normalize_en_eno_pins, _normalize_pin_rows
+
+    mc_power = LadderNode(
+        kind="fb",
+        x=1,
+        y=0,
+        name="MC_Power",
+        var="ServoPower_1",
+        inputs=[
+            LadderPin(arg="Axis", var="Axis_1", direction="inout", is_power_flow=False),
+            LadderPin(arg="Enable", var="PowerCmd", direction="in", is_power_flow=True),
+        ],
+        outputs=[
+            LadderPin(arg="Axis", var="Axis_1", direction="inout", is_power_flow=False),
+            LadderPin(arg="Status", var="PowerOk", direction="out", is_power_flow=True),
+            LadderPin(arg="Busy", var="PowerBusy", direction="out", is_power_flow=False),
+        ],
+    )
+    mc_home = LadderNode(
+        kind="fb",
+        x=1,
+        y=0,
+        name="MC_Home",
+        var="ServoHome_1",
+        inputs=[
+            LadderPin(arg="Axis", var="Axis_1", direction="inout", is_power_flow=False),
+            LadderPin(arg="Execute", var="", direction="in", is_power_flow=True),
+            LadderPin(arg="Position", var="LREAL#0.0", direction="in", is_power_flow=False),
+        ],
+        outputs=[
+            LadderPin(arg="Axis", var="Axis_1", direction="inout", is_power_flow=False),
+            LadderPin(arg="Done", var="", direction="out", is_power_flow=True),
+            LadderPin(arg="Error", var="HomeErr", direction="out", is_power_flow=False),
+        ],
+    )
+    plain_fb = LadderNode(
+        kind="fb",
+        x=1,
+        y=0,
+        name="CustomScale",
+        var="Scale_1",
+        inputs=[LadderPin(arg="InVal", var="Raw", direction="in", is_power_flow=False)],
+        outputs=[LadderPin(arg="OutVal", var="Scaled", direction="out", is_power_flow=False)],
+    )
+
+    # Normalization places real power-flow pins on row 0 without prepending EN/ENO.
+    assert _normalize_en_eno_pins(mc_power) == (["Enable", "Axis"], ["Status", "Axis", "Busy"])
+    assert _normalize_en_eno_pins(mc_home) == (["Execute", "Axis", "Position"], ["Done", "Axis", "Error"])
+    assert _normalize_en_eno_pins(plain_fb) == (["EN", "InVal"], ["ENO", "OutVal"])
+
+    in_p, out_p = _normalize_pin_rows(mc_power)
+    assert in_p[0].arg == "Enable" and out_p[0].arg == "Status"
+
+    for fb_node, in_pf, out_pf, suppressed_vars in (
+        (mc_power, "Enable", "Status", ("PowerCmd", "PowerOk")),
+        (mc_home, "Execute", "Done", ()),
+    ):
+        rung = LadderRung(
+            number=0,
+            comment=f"{fb_node.name} alignment",
+            nodes=[
+                LadderNode(kind="contact", x=0, y=0, var="StartCond"),
+                fb_node,
+                LadderNode(kind="coil", x=2, y=0, var="OutCoil"),
+            ],
+        )
+        for mode in ("lad", "fbd"):
+            svg = render_rung_svg(rung, mode=mode)
+            root = ET.fromstring(svg)
+            texts = [el for el in root.iter() if el.tag.endswith("}text") and el.text]
+            text_vals = {el.text for el in texts}
+            assert "EN" not in text_vals
+            assert "ENO" not in text_vals
+            assert in_pf in text_vals
+            assert out_pf in text_vals
+            # Row-0 power-flow pins must not draw external pin.var text on top of the power bus.
+            for svar in suppressed_vars:
+                assert svar not in text_vals
+
+            vb_w = float(root.attrib["viewBox"].split()[2])
+            fb_rect = next(
+                el for el in root.iter()
+                if el.tag.endswith("}rect")
+                and float(el.attrib.get("height", "0")) >= 50
+                and float(el.attrib.get("width", "0")) < vb_w
+                and el.attrib.get("stroke")
+            )
+            by = float(fb_rect.attrib["y"])
+            expected_row0_y = by + 20 + 13  # _FB_HDR_H + 13
+            in_el = next(el for el in texts if el.text == in_pf)
+            out_el = next(el for el in texts if el.text == out_pf)
+            assert abs(float(in_el.attrib["y"]) - expected_row0_y) < 0.01
+            assert abs(float(out_el.attrib["y"]) - expected_row0_y) < 0.01
+
+    # Plain FB without power-flow pins still gets synthetic EN/ENO on row 0.
+    plain_rung = LadderRung(
+        number=1,
+        nodes=[
+            LadderNode(kind="contact", x=0, y=0, var="RunFlag"),
+            plain_fb,
+            LadderNode(kind="coil", x=2, y=0, var="DoneFlag"),
+        ],
+    )
+    plain_svg = render_rung_svg(plain_rung, mode="lad")
+    plain_root = ET.fromstring(plain_svg)
+    plain_texts = {el.text for el in plain_root.iter() if el.tag.endswith("}text") and el.text}
+    assert "EN" in plain_texts
+    assert "ENO" in plain_texts
+
+
+def test_xml_power_flow_flag_inferred_by_name_and_wiring() -> None:
+    xml_payload = """<?xml version="1.0" encoding="utf-8"?>
+<LadderDiagram xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DiagramElement xsi:type="Rung">
+    <Id>r-pf</Id>
+    <RungNumber>0</RungNumber>
+    <Elements>
+      <DiagramElement xsi:type="Contact">
+        <Id>c-in</Id>
+        <ConnectionPoints>
+          <ConnectionPoint>
+            <Id>00000000-0000-0000-0000-000000000000</Id>
+            <Edges>
+              <ConnectionPointEdge>
+                <Source xsi:nil="true" />
+                <Target xsi:type="FunctionConnectionPoint">
+                  <Id>fb-custom</Id>
+                  <IsInputConnection>true</IsInputConnection>
+                  <DataType>BOOL</DataType>
+                  <Name>Trigger</Name>
+                  <PowerPin>false</PowerPin>
+                </Target>
+              </ConnectionPointEdge>
+            </Edges>
+          </ConnectionPoint>
+        </ConnectionPoints>
+        <Variable>StartBtn</Variable>
+      </DiagramElement>
+      <DiagramElement xsi:type="Coil">
+        <Id>o-out</Id>
+        <ConnectionPoints>
+          <ConnectionPoint>
+            <Id>00000000-0000-0000-0000-000000000000</Id>
+            <Edges>
+              <ConnectionPointEdge>
+                <Source xsi:type="FunctionConnectionPoint">
+                  <Id>fb-custom</Id>
+                  <IsInputConnection>false</IsInputConnection>
+                  <DataType>BOOL</DataType>
+                  <Name>Status</Name>
+                  <PowerPin>false</PowerPin>
+                </Source>
+                <Target xsi:nil="true" />
+              </ConnectionPointEdge>
+            </Edges>
+          </ConnectionPoint>
+        </ConnectionPoints>
+        <Variable>OkLamp</Variable>
+      </DiagramElement>
+      <DiagramElement xsi:type="FunctionBlockElement">
+        <Id>fb-custom</Id>
+        <Definition>MC_Custom</Definition>
+        <Name>Custom_1</Name>
+      </DiagramElement>
+    </Elements>
+  </DiagramElement>
+</LadderDiagram>
+"""
+    rungs = parse_ladder(xml_payload, "xml")
+    fb = next(n for n in rungs[0].nodes if n.kind == "fb")
+    assert any(p.arg == "Trigger" and p.is_power_flow for p in fb.inputs)
+    assert any(p.arg == "Status" and p.is_power_flow for p in fb.outputs)

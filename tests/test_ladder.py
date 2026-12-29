@@ -304,3 +304,383 @@ def test_fbd_stacked_long_coils_clear_fb_box_and_each_other() -> None:
     ys = sorted(float(r.attrib["y"]) for r in coil_rects)
     assert ys[1] - ys[0] >= 30.0 + 26.0
     assert float(coil_b_txt.attrib["y"]) > ys[0] + 30.0
+
+
+def test_xml_multi_pin_fb_absorbs_vars_orders_coil_and_renders_pin_stubs() -> None:
+    import xml.etree.ElementTree as ET
+
+    xml_payload = """<?xml version="1.0" encoding="utf-8"?>
+<LadderDiagram xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DiagramElement xsi:type="Rung">
+    <Id>rung-1</Id>
+    <RungNumber>3</RungNumber>
+    <Comment>Relative Axis Move</Comment>
+    <Elements>
+      <DiagramElement xsi:type="Contact">
+        <Id>elem-contact</Id>
+        <ConnectionPoints>
+          <ConnectionPoint>
+            <Id>00000000-0000-0000-0000-000000000000</Id>
+            <Edges>
+              <ConnectionPointEdge>
+                <Source><Id>elem-lrail</Id></Source>
+                <Target xsi:nil="true" />
+              </ConnectionPointEdge>
+            </Edges>
+            <IsInputConnection>true</IsInputConnection>
+          </ConnectionPoint>
+          <ConnectionPoint>
+            <Id>00000000-0000-0000-0000-000000000000</Id>
+            <Edges>
+              <ConnectionPointEdge>
+                <Source xsi:nil="true" />
+                <Target xsi:type="FunctionConnectionPoint">
+                  <Id>elem-fb</Id>
+                  <IsInputConnection>true</IsInputConnection>
+                  <DataType>BOOL</DataType>
+                  <IsInOut>false</IsInOut>
+                  <Name>Execute</Name>
+                  <PowerPin>true</PowerPin>
+                </Target>
+              </ConnectionPointEdge>
+            </Edges>
+            <IsInputConnection>false</IsInputConnection>
+          </ConnectionPoint>
+        </ConnectionPoints>
+        <Variable>StartMove</Variable>
+      </DiagramElement>
+      <DiagramElement xsi:type="Coil">
+        <Id>elem-coil</Id>
+        <ConnectionPoints>
+          <ConnectionPoint>
+            <Id>00000000-0000-0000-0000-000000000000</Id>
+            <Edges>
+              <ConnectionPointEdge>
+                <Source xsi:type="FunctionConnectionPoint">
+                  <Id>elem-fb</Id>
+                  <IsInputConnection>false</IsInputConnection>
+                  <DataType>BOOL</DataType>
+                  <IsInOut>false</IsInOut>
+                  <Name>Done</Name>
+                  <PowerPin>true</PowerPin>
+                </Source>
+                <Target xsi:nil="true" />
+              </ConnectionPointEdge>
+            </Edges>
+            <IsInputConnection>true</IsInputConnection>
+          </ConnectionPoint>
+          <ConnectionPoint>
+            <Id>00000000-0000-0000-0000-000000000000</Id>
+            <Edges>
+              <ConnectionPointEdge>
+                <Source xsi:nil="true" />
+                <Target><Id>elem-rrail</Id></Target>
+              </ConnectionPointEdge>
+            </Edges>
+            <IsInputConnection>false</IsInputConnection>
+          </ConnectionPoint>
+        </ConnectionPoints>
+        <Variable>MoveComplete</Variable>
+      </DiagramElement>
+      <DiagramElement xsi:type="VariableElement">
+        <Id>var-axis-in</Id>
+        <ConnectionPoints>
+          <ConnectionPoint>
+            <Id>00000000-0000-0000-0000-000000000000</Id>
+            <Edges>
+              <ConnectionPointEdge>
+                <Source xsi:nil="true" />
+                <Target xsi:type="FunctionConnectionPoint">
+                  <Id>elem-fb</Id>
+                  <IsInputConnection>true</IsInputConnection>
+                  <DataType>_sAXIS_REF</DataType>
+                  <IsInOut>true</IsInOut>
+                  <Name>Axis</Name>
+                  <PowerPin>false</PowerPin>
+                </Target>
+              </ConnectionPointEdge>
+            </Edges>
+            <IsInputConnection>false</IsInputConnection>
+          </ConnectionPoint>
+        </ConnectionPoints>
+        <Variable>Axis_Main</Variable>
+      </DiagramElement>
+      <DiagramElement xsi:type="VariableElement">
+        <Id>var-dist</Id>
+        <ConnectionPoints>
+          <ConnectionPoint>
+            <Id>00000000-0000-0000-0000-000000000000</Id>
+            <Edges>
+              <ConnectionPointEdge>
+                <Source xsi:nil="true" />
+                <Target xsi:type="FunctionConnectionPoint">
+                  <Id>elem-fb</Id>
+                  <IsInputConnection>true</IsInputConnection>
+                  <DataType>LREAL</DataType>
+                  <IsInOut>false</IsInOut>
+                  <Name>Distance</Name>
+                  <PowerPin>false</PowerPin>
+                </Target>
+              </ConnectionPointEdge>
+            </Edges>
+            <IsInputConnection>false</IsInputConnection>
+          </ConnectionPoint>
+        </ConnectionPoints>
+        <Variable>LREAL#100000000.0</Variable>
+      </DiagramElement>
+      <DiagramElement xsi:type="VariableElement">
+        <Id>var-vel</Id>
+        <ConnectionPoints>
+          <ConnectionPoint>
+            <Id>00000000-0000-0000-0000-000000000000</Id>
+            <Edges>
+              <ConnectionPointEdge>
+                <Source xsi:nil="true" />
+                <Target xsi:type="FunctionConnectionPoint">
+                  <Id>elem-fb</Id>
+                  <IsInputConnection>true</IsInputConnection>
+                  <DataType>LREAL</DataType>
+                  <IsInOut>false</IsInOut>
+                  <Name>Velocity</Name>
+                  <PowerPin>false</PowerPin>
+                </Target>
+              </ConnectionPointEdge>
+            </Edges>
+            <IsInputConnection>false</IsInputConnection>
+          </ConnectionPoint>
+        </ConnectionPoints>
+        <Variable>LREAL#500.0</Variable>
+      </DiagramElement>
+      <DiagramElement xsi:type="VariableElement">
+        <Id>var-axis-out</Id>
+        <ConnectionPoints>
+          <ConnectionPoint>
+            <Id>00000000-0000-0000-0000-000000000000</Id>
+            <Edges>
+              <ConnectionPointEdge>
+                <Source xsi:type="FunctionConnectionPoint">
+                  <Id>elem-fb</Id>
+                  <IsInputConnection>false</IsInputConnection>
+                  <DataType>_sAXIS_REF</DataType>
+                  <IsInOut>true</IsInOut>
+                  <Name>Axis</Name>
+                  <PowerPin>false</PowerPin>
+                </Source>
+                <Target xsi:nil="true" />
+              </ConnectionPointEdge>
+            </Edges>
+            <IsInputConnection>true</IsInputConnection>
+          </ConnectionPoint>
+        </ConnectionPoints>
+        <Variable>Axis_Main</Variable>
+      </DiagramElement>
+      <DiagramElement xsi:type="VariableElement">
+        <Id>var-busy</Id>
+        <ConnectionPoints>
+          <ConnectionPoint>
+            <Id>00000000-0000-0000-0000-000000000000</Id>
+            <Edges>
+              <ConnectionPointEdge>
+                <Source xsi:type="FunctionConnectionPoint">
+                  <Id>elem-fb</Id>
+                  <IsInputConnection>false</IsInputConnection>
+                  <DataType>BOOL</DataType>
+                  <IsInOut>false</IsInOut>
+                  <Name>Busy</Name>
+                  <PowerPin>false</PowerPin>
+                </Source>
+                <Target xsi:nil="true" />
+              </ConnectionPointEdge>
+            </Edges>
+            <IsInputConnection>true</IsInputConnection>
+          </ConnectionPoint>
+        </ConnectionPoints>
+        <Variable>MoveBusy</Variable>
+      </DiagramElement>
+      <DiagramElement xsi:type="VariableElement">
+        <Id>var-err</Id>
+        <ConnectionPoints>
+          <ConnectionPoint>
+            <Id>00000000-0000-0000-0000-000000000000</Id>
+            <Edges>
+              <ConnectionPointEdge>
+                <Source xsi:type="FunctionConnectionPoint">
+                  <Id>elem-fb</Id>
+                  <IsInputConnection>false</IsInputConnection>
+                  <DataType>BOOL</DataType>
+                  <IsInOut>false</IsInOut>
+                  <Name>Error</Name>
+                  <PowerPin>false</PowerPin>
+                </Source>
+                <Target xsi:nil="true" />
+              </ConnectionPointEdge>
+            </Edges>
+            <IsInputConnection>true</IsInputConnection>
+          </ConnectionPoint>
+        </ConnectionPoints>
+        <Variable>MoveErr</Variable>
+      </DiagramElement>
+      <DiagramElement xsi:type="VariableElement">
+        <Id>var-errid</Id>
+        <ConnectionPoints>
+          <ConnectionPoint>
+            <Id>00000000-0000-0000-0000-000000000000</Id>
+            <Edges>
+              <ConnectionPointEdge>
+                <Source xsi:type="FunctionConnectionPoint">
+                  <Id>elem-fb</Id>
+                  <IsInputConnection>false</IsInputConnection>
+                  <DataType>WORD</DataType>
+                  <IsInOut>false</IsInOut>
+                  <Name>ErrorID</Name>
+                  <PowerPin>false</PowerPin>
+                </Source>
+                <Target xsi:nil="true" />
+              </ConnectionPointEdge>
+            </Edges>
+            <IsInputConnection>true</IsInputConnection>
+          </ConnectionPoint>
+        </ConnectionPoints>
+        <Variable>MoveErrID</Variable>
+      </DiagramElement>
+      <DiagramElement xsi:type="FunctionBlockElement">
+        <Id>elem-fb</Id>
+        <ConnectionPoints>
+          <ConnectionPoint xsi:nil="true"><Id>var-axis-in</Id></ConnectionPoint>
+          <ConnectionPoint xsi:nil="true"><Id>elem-contact</Id></ConnectionPoint>
+          <ConnectionPoint xsi:nil="true"><Id>var-dist</Id></ConnectionPoint>
+          <ConnectionPoint xsi:nil="true"><Id>var-vel</Id></ConnectionPoint>
+          <ConnectionPoint xsi:nil="true"><Id>var-axis-out</Id></ConnectionPoint>
+          <ConnectionPoint xsi:nil="true"><Id>elem-coil</Id></ConnectionPoint>
+          <ConnectionPoint xsi:nil="true"><Id>var-busy</Id></ConnectionPoint>
+          <ConnectionPoint xsi:nil="true"><Id>var-err</Id></ConnectionPoint>
+          <ConnectionPoint xsi:nil="true"><Id>var-errid</Id></ConnectionPoint>
+        </ConnectionPoints>
+        <Definition>MC_MoveRelative</Definition>
+        <Name>MoveRel_1</Name>
+      </DiagramElement>
+      <DiagramElement xsi:type="LeftPowerRail">
+        <Id>elem-lrail</Id>
+      </DiagramElement>
+      <DiagramElement xsi:type="RightPowerRail">
+        <Id>elem-rrail</Id>
+      </DiagramElement>
+    </Elements>
+  </DiagramElement>
+</LadderDiagram>
+"""
+    rungs = parse_ladder(xml_payload, "xml")
+    assert len(rungs) == 1
+    rung = rungs[0]
+
+    # All attached VariableElements are absorbed into FB pins and excluded from rung.nodes.
+    assert [n.kind for n in rung.nodes] == ["contact", "fb", "coil"]
+    contact, fb, coil = rung.nodes
+    assert contact.x < fb.x < coil.x
+    assert fb.name == "MC_MoveRelative"
+    assert fb.var == "MoveRel_1"
+    assert [(p.arg, p.var, p.direction) for p in fb.inputs] == [
+        ("Axis", "Axis_Main", "inout"),
+        ("Execute", "", "in"),
+        ("Distance", "LREAL#100000000.0", "in"),
+        ("Velocity", "LREAL#500.0", "in"),
+    ]
+    assert [(p.arg, p.var, p.direction) for p in fb.outputs] == [
+        ("Axis", "Axis_Main", "inout"),
+        ("Done", "", "out"),
+        ("Busy", "MoveBusy", "out"),
+        ("Error", "MoveErr", "out"),
+        ("ErrorID", "MoveErrID", "out"),
+    ]
+    assert any(p.arg == "Execute" and p.is_power_flow for p in fb.inputs)
+    assert any(p.arg == "Done" and p.is_power_flow for p in fb.outputs)
+
+    for mode in ("lad", "fbd"):
+        svg = render_rung_svg(rung, mode=mode)
+        root = ET.fromstring(svg)
+        vb = [float(v) for v in root.attrib["viewBox"].split()]
+        vb_w, vb_h = vb[2], vb[3]
+
+        texts = [el for el in root.iter() if el.tag.endswith("}text") and el.text]
+        text_vals = {el.text for el in texts}
+        for expected in (
+            "MC_MoveRelative",
+            "MoveRel_1",
+            "Axis",
+            "Execute",
+            "Distance",
+            "Velocity",
+            "Done",
+            "Busy",
+            "Error",
+            "ErrorID",
+            "Axis_Main",
+            "LREAL#100000000.0",
+            "LREAL#500.0",
+            "MoveBusy",
+            "MoveErr",
+            "MoveErrID",
+            "StartMove",
+            "MoveComplete",
+        ):
+            assert expected in text_vals
+
+        fb_rect = next(
+            el for el in root.iter()
+            if el.tag.endswith("}rect")
+            and float(el.attrib.get("height", "0")) >= 50
+            and float(el.attrib.get("width", "0")) < vb_w
+            and el.attrib.get("stroke")
+        )
+        bx = float(fb_rect.attrib["x"])
+        by = float(fb_rect.attrib["y"])
+        bw = float(fb_rect.attrib["width"])
+        bh = float(fb_rect.attrib["height"])
+        # Tall FB box fits strictly inside viewBox height with bottom padding.
+        assert by + bh + 10 <= vb_h
+
+        # External input var sits strictly left of FB box; external output var sits strictly right.
+        dist_el = next(el for el in texts if el.text == "LREAL#100000000.0")
+        errid_el = next(el for el in texts if el.text == "MoveErrID")
+        assert float(dist_el.attrib["x"]) < bx
+        assert float(errid_el.attrib["x"]) > bx + bw
+
+        if mode == "lad":
+            # Power bus must not cross through the FB box interior.
+            for ln in root.iter():
+                if not ln.tag.endswith("}line"):
+                    continue
+                y1, y2 = float(ln.attrib["y1"]), float(ln.attrib["y2"])
+                if y1 != y2 or abs(y1 - (by + 20)) < 0.5:
+                    continue
+                x1, x2 = sorted((float(ln.attrib["x1"]), float(ln.attrib["x2"])))
+                assert not (by < y1 < by + bh and x1 < bx and x2 > bx + bw)
+
+
+def test_xml_standalone_variable_element_preserved() -> None:
+    xml_payload = """<?xml version="1.0" encoding="utf-8"?>
+<LadderDiagram xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <DiagramElement xsi:type="Rung">
+    <Id>r-standalone</Id>
+    <RungNumber>0</RungNumber>
+    <Elements>
+      <DiagramElement xsi:type="Contact">
+        <Id>c-1</Id>
+        <Variable>EnableFlag</Variable>
+      </DiagramElement>
+      <DiagramElement xsi:type="VariableElement">
+        <Id>v-standalone</Id>
+        <Variable>StandaloneTag</Variable>
+      </DiagramElement>
+      <DiagramElement xsi:type="Coil">
+        <Id>o-1</Id>
+        <Variable>OutFlag</Variable>
+      </DiagramElement>
+    </Elements>
+  </DiagramElement>
+</LadderDiagram>
+"""
+    rungs = parse_ladder(xml_payload, "xml")
+    assert len(rungs) == 1
+    assert [n.kind for n in rungs[0].nodes] == ["contact", "var", "coil"]
+    assert rungs[0].nodes[1].var == "StandaloneTag"

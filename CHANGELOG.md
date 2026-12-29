@@ -5,6 +5,11 @@ All notable changes to `open-smc2` will be documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- **Power-Flow Pin Bus Alignment (`OS7.6`):**
+  - Updated `_normalize_pin_rows()` in `src/open_smc2/ladder_svg.py` so real power-flow pins (`is_power_flow=True` or `EN`/`ENO`, e.g. `Enable`/`Status`, `Execute`/`Done`) move to row 0 aligned with the horizontal power bus without prepending synthetic `EN`/`ENO` rows; `EN`/`ENO` are only synthesized when no power-flow pin is present.
+  - Kept external pin stubs/labels strictly on non-row-0 data pins so row-0 power-flow pins never draw duplicate stubs over the power bus.
+  - Hardened XML `FunctionConnectionPoint` parsing in `src/open_smc2/ladder_ast.py` to set `is_power_flow=True` for `EN`, `ENO`, `Enable`, `Execute`, `Status`, `Done`, and any pin wired to a `Contact`, `Coil`, or power rail element.
+  - Added regression tests in `tests/test_ladder.py` covering `MC_Power`, `MC_Home`, plain FBs without power-flow pins, and XML power-flow inference.
 - **Classic XML FB/FN Pin Binding, Coil Ordering & External Pin Stubs (`OS7.5`):**
   - Updated `src/open_smc2/ladder_ast.py` to populate `node.name` (type/definition) and `node.var` (instance name) on XML `FunctionBlockElement`s, parse `FunctionConnectionPoint` pin metadata (`arg`, `direction`, `pin_type`, `is_power_flow`), absorb bound `VariableElement`s onto FB/FN `inputs`/`outputs` (preserving standalone `VariableElement`s), and resolve `ConnectionPointEdge` graphs so FB output coils always render to the right of their driving FB.
   - Updated `src/open_smc2/ladder_svg.py` to render external horizontal pin stubs and `pin.var` labels for non-`EN`/`ENO` pins in LAD and FBD SVGs, reserve left/right external label widths in column layout, break the LAD power bus cleanly behind FB/FN/IST boxes, and size row/canvas height so tall multi-pin FBs never clip out of the SVG `viewBox`.

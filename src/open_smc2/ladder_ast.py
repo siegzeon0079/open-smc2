@@ -11,6 +11,8 @@ from .project import PouInfo
 
 _BOOL_TRUE = frozenset({"1", "true", "yes"})
 _ZERO_GUID = "00000000-0000-0000-0000-000000000000"
+_POWER_FLOW_PIN_NAMES = frozenset({"EN", "ENO", "ENABLE", "EXECUTE", "STATUS", "DONE"})
+_POWER_FLOW_ELEM_TYPES = frozenset({"Contact", "Coil", "LeftPowerRail", "RightPowerRail", "PowerRail"})
 
 
 def _local_tag(tag: str) -> str:
@@ -121,7 +123,7 @@ def _make_xml_pin(cp_el: ET.Element, default_is_input: bool) -> tuple[LadderPin,
     is_input = (is_in_str in _BOOL_TRUE) if is_in_str else default_is_input
     is_inout = _child_bool(cp_el, "IsInOut")
     direction = "inout" if is_inout else ("in" if is_input else "out")
-    is_power = _child_bool(cp_el, "PowerPin") or arg.upper() in ("EN", "ENO")
+    is_power = _child_bool(cp_el, "PowerPin") or arg.upper() in _POWER_FLOW_PIN_NAMES
     pin = LadderPin(
         arg=arg,
         var="",
@@ -197,11 +199,14 @@ def _extract_xml_graph_and_pins(
         pin, is_input = _make_xml_pin(cp_el, default_is_input)
         if not pin.arg:
             return
-        if other_id and elem_type_by_id.get(other_id) == "VariableElement":
+        other_type = elem_type_by_id.get(other_id, "")
+        if other_id and other_type == "VariableElement":
             var_node = nodes_by_id.get(other_id)
             if var_node is not None:
                 pin.var = var_node.var
                 absorbed_var_ids.add(other_id)
+        elif other_type in _POWER_FLOW_ELEM_TYPES:
+            pin.is_power_flow = True
         fb_pin_records.setdefault(fb_id, []).append((other_id, discovery_counter, is_input, pin))
         discovery_counter += 1
 
@@ -266,18 +271,22 @@ def _extract_xml_graph_and_pins(
             continue
         order_map = fb_neighbor_order.get(fb_id, {})
         records.sort(key=lambda r: (order_map.get(r[0], 10**9), r[1]))
-        seen_in: set[tuple[str, str]] = set()
-        seen_out: set[tuple[str, str]] = set()
+        seen_in: dict[tuple[str, str], LadderPin] = {}
+        seen_out: dict[tuple[str, str], LadderPin] = {}
         for _, _, is_input, pin in records:
             key = (pin.arg, pin.var)
             if is_input:
                 if key not in seen_in:
-                    seen_in.add(key)
+                    seen_in[key] = pin
                     node.inputs.append(pin)
+                elif pin.is_power_flow:
+                    seen_in[key].is_power_flow = True
             else:
                 if key not in seen_out:
-                    seen_out.add(key)
+                    seen_out[key] = pin
                     node.outputs.append(pin)
+                elif pin.is_power_flow:
+                    seen_out[key].is_power_flow = True
 
     return adj, absorbed_var_ids
 

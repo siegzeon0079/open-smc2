@@ -4,6 +4,12 @@ All notable changes to `open-smc2` will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- **Classic XML FB/FN Pin Binding, Coil Ordering & External Pin Stubs (`OS7.5`):**
+  - Updated `src/open_smc2/ladder_ast.py` to populate `node.name` (type/definition) and `node.var` (instance name) on XML `FunctionBlockElement`s, parse `FunctionConnectionPoint` pin metadata (`arg`, `direction`, `pin_type`, `is_power_flow`), absorb bound `VariableElement`s onto FB/FN `inputs`/`outputs` (preserving standalone `VariableElement`s), and resolve `ConnectionPointEdge` graphs so FB output coils always render to the right of their driving FB.
+  - Updated `src/open_smc2/ladder_svg.py` to render external horizontal pin stubs and `pin.var` labels for non-`EN`/`ENO` pins in LAD and FBD SVGs, reserve left/right external label widths in column layout, break the LAD power bus cleanly behind FB/FN/IST boxes, and size row/canvas height so tall multi-pin FBs never clip out of the SVG `viewBox`.
+  - Added synthetic XML FB pin-binding, ordering, stub-rendering, and standalone-variable regression tests in `tests/test_ladder.py`.
+
 ### Documentation
 - **Doc & Screenshot Parity (`OS7.6`):** Renamed `docs/ARCHITECTURE.md` → `docs/architecture.md`, added `docs/SMC2_PROGRAMMING_GUIDE.md`, added `1280×800` ISA-101 Web UI demo screenshots (`docs/assets/isa101_web_ui.png`, `isa101_nahmi_preview.png`, `isa101_hardware_dark.png`), and synced bilingual README links and embeds.
 

@@ -4,9 +4,28 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 
 from .project import Smc2Project
 from .xref import build_xref
+
+_NUMERIC_RE = re.compile(r"^-[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$")
+_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def sanitize_csv_cell(value: object) -> object:
+    """Neutralize spreadsheet formula injection while preserving pure negative numbers."""
+    if not isinstance(value, str):
+        return value
+    if value.startswith(_CSV_FORMULA_PREFIXES):
+        if value.startswith("-") and _NUMERIC_RE.match(value):
+            return value
+        return "'" + value
+    return value
+
+
+def _write_safe_row(writer: csv.writer, row: list[object]) -> None:
+    writer.writerow([sanitize_csv_cell(cell) for cell in row])
 
 
 def export_variables_csv(project: Smc2Project, include_controller_vars: bool = False) -> str:
@@ -31,7 +50,8 @@ def export_variables_csv(project: Smc2Project, include_controller_vars: bool = F
     for var in project.global_variables:
         if not include_controller_vars and var.is_controller_var:
             continue
-        writer.writerow(
+        _write_safe_row(
+            writer,
             [
                 "GLOBAL",
                 var.group,
@@ -43,14 +63,15 @@ def export_variables_csv(project: Smc2Project, include_controller_vars: bool = F
                 str(var.constant),
                 var.comment,
                 var.source_format,
-            ]
+            ],
         )
 
     for pou in list(project.programs) + list(project.function_blocks) + list(project.functions):
         for var in pou.variables:
             if not include_controller_vars and var.is_controller_var:
                 continue
-            writer.writerow(
+            _write_safe_row(
+                writer,
                 [
                     pou.name,
                     var.group,
@@ -62,7 +83,7 @@ def export_variables_csv(project: Smc2Project, include_controller_vars: bool = F
                     str(var.constant),
                     var.comment,
                     var.source_format,
-                ]
+                ],
             )
 
     return buf.getvalue()
@@ -78,7 +99,8 @@ def export_xref_csv(project: Smc2Project) -> str:
         locs = "; ".join(
             f"{u.pou_name}.{u.section_name}:{u.rung_or_line}({u.access})" for u in entry.uses
         )
-        writer.writerow(
+        _write_safe_row(
+            writer,
             [
                 entry.symbol,
                 entry.data_type,
@@ -87,7 +109,7 @@ def export_xref_csv(project: Smc2Project) -> str:
                 entry.writes,
                 entry.calls,
                 locs,
-            ]
+            ],
         )
 
     return buf.getvalue()
@@ -100,13 +122,16 @@ def export_hardware_csv(project: Smc2Project) -> str:
     writer.writerow(["Category", "Name", "TypeOrModel", "AddressOrSubtype", "FirmwareOrPeriod", "Details"])
 
     for dev in project.devices:
-        writer.writerow(["Device", dev.name, dev.device_type, dev.subtype, "", dev.entity_id])
+        _write_safe_row(writer, ["Device", dev.name, dev.device_type, dev.subtype, "", dev.entity_id])
     for servo in project.servos:
         details = f"family={servo.family}; vendor={servo.vendor_id}; product={servo.product_code}; rev={servo.revision}"
-        writer.writerow(["Servo", servo.device_name, servo.model or servo.type_name, servo.address, servo.firmware, details])
+        _write_safe_row(
+            writer,
+            ["Servo", servo.device_name, servo.model or servo.type_name, servo.address, servo.firmware, details],
+        )
     for axis in project.axes:
-        writer.writerow(["Axis", axis.name, "NexAxis", "", "", "; ".join(axis.sections)])
+        _write_safe_row(writer, ["Axis", axis.name, "NexAxis", "", "", "; ".join(axis.sections)])
     for task in project.tasks:
-        writer.writerow(["Task", task.name, "Task", "", task.details.get("Period", ""), "; ".join(task.programs)])
+        _write_safe_row(writer, ["Task", task.name, "Task", "", task.details.get("Period", ""), "; ".join(task.programs)])
 
     return buf.getvalue()

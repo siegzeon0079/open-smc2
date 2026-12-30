@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from .limits import parse_xml_safe
 from .project import PouInfo
 
 _BOOL_TRUE = frozenset({"1", "true", "yes"})
@@ -353,7 +354,7 @@ def _parse_xml_ladder(raw_payload: str) -> list[LadderRung]:
     if not stripped:
         return []
     try:
-        root = ET.fromstring(stripped)
+        root = parse_xml_safe(stripped)
     except ET.ParseError:
         return []
 

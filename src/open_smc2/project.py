@@ -11,7 +11,12 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, BinaryIO
 
-from .limits import MAX_ZIP_TOTAL_BYTES, check_zip_limits, read_zip_member_bounded
+from .limits import (
+    MAX_ZIP_TOTAL_BYTES,
+    check_zip_limits,
+    parse_xml_safe,
+    read_zip_member_bounded,
+)
 
 _SETUNIT_RE = re.compile(r"SetUnit\s+(\S+)\s+Ver\.\s*(\S+)")
 _UUID_RE = re.compile(
@@ -351,7 +356,7 @@ class _OemEntity:
 
 
 def _parse_manifest(text: str, project: Smc2Project) -> None:
-    root = ET.fromstring(text)
+    root = parse_xml_safe(text)
     for elem in root.iter():
         tag = _local_tag(elem.tag)
         if tag == "Solution":
@@ -408,7 +413,7 @@ def _walk_oem_entity(
 
 
 def _parse_oem(text: str, project: Smc2Project) -> dict[str, _OemEntity]:
-    root = ET.fromstring(text)
+    root = parse_xml_safe(text)
     entities: dict[str, _OemEntity] = {}
     for child in root:
         if _local_tag(child.tag) == "Entity":
@@ -697,7 +702,7 @@ def _parse_localisation_resources(text: str, loc_map: dict[str, str]) -> None:
     if "LocalisationResourcesModel" not in stripped or not stripped.startswith("<"):
         return
     try:
-        root = ET.fromstring(stripped)
+        root = parse_xml_safe(stripped)
     except ET.ParseError:
         return
     if _local_tag(root.tag) != "LocalisationResourcesModel":
@@ -1148,7 +1153,7 @@ def _parse_xml_member(
     if not stripped.startswith("<"):
         return
 
-    root = ET.fromstring(stripped)
+    root = parse_xml_safe(stripped)
     root_tag = _local_tag(root.tag)
 
     if root_tag == "LadderDiagram":

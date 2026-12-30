@@ -4,6 +4,8 @@ All notable changes to `open-smc2` will be documented in this file.
 
 ## [Unreleased]
 
+## [0.12.3] - 2026-12-30
+
 ### Security & CI
 - **Security Hardening & Two-Job GitHub Pages CI (`OS7.7`):**
   - Split `.github/workflows/pages.yml` into separate `build` (`actions/checkout`, `actions/configure-pages@v5`, static build, `actions/upload-pages-artifact@v3`) and `deploy` (`needs: build`, `actions/deploy-pages@v4`) jobs with `concurrency: { group: pages, cancel-in-progress: false }`.

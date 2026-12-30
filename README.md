@@ -10,7 +10,7 @@ Live GitHub Pages: https://siegzeon0079.github.io/open-smc2/
 | --- | --- |
 | ![open-smc2 NA-HMI inline SVG screen preview for NA5_Recipes_Demo](docs/assets/isa101_nahmi_preview.png) | ![open-smc2 dark-mode Hardware inventory showing devices, EtherCAT servos, and motion axes](docs/assets/isa101_hardware_dark.png) |
 
-## Features (`v0.12.2`)
+## Features (`v0.12.3`)
 
 - **Strict SemVer 2.0.0 & Zero Dependencies:** Pure Python 3.11+ stdlib with CLI `--version` / `-V` parity (`python3 -m open_smc2 --version`).
 - **Unified `v0.10.0` GitHub Pages Shell & 5 Bilingual (`EN`/`ES`) Instant Demos:** Features the `Demos` dropdown, centered drop zone, and reset-on-change `Export` dropdown with 5 built-in clean-room synthetic instant demos in both English and Spanish: **`ST Only`**, **`LD Only`**, **`Mixed + 3D`**, **`NA5 HMI & Recipes`**, and **`Pick & Place (2-Axis + 3D)`**.

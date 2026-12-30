@@ -1307,7 +1307,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
 <header>
   <div class="hdr-left">
     <div class="title">open-smc2</div>
-    <a class="gh-link" href="https://github.com/siegzeon0079/open-smc2" target="_blank" rel="noopener">GitHub</a>
+    <a class="gh-link" href="https://github.com/siegzeon0079/open-smc2" target="_blank" rel="noopener noreferrer">GitHub</a>
     <span class="privacy-pill" id="hdr-subtitle">100% Local in Your Browser (WebAssembly) — Files Never Leave Your Device</span>
   </div>
   <div class="actions">

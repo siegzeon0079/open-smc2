@@ -15,11 +15,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      exists: ${{ steps.check.outputs.exists }}
     steps:
       - uses: actions/checkout@v4
 
@@ -38,13 +37,13 @@ jobs:
             echo "scripts/build_pages.py not found; skipping Pages build."
           fi
 
-      - name: Build static site
-        if: steps.check.outputs.exists == 'true'
-        run: python scripts/build_pages.py --out _site
-
       - name: Configure Pages
         if: steps.check.outputs.exists == 'true'
         uses: actions/configure-pages@v5
+
+      - name: Build static site
+        if: steps.check.outputs.exists == 'true'
+        run: python scripts/build_pages.py --out _site
 
       - name: Upload Pages artifact
         if: steps.check.outputs.exists == 'true'
@@ -52,7 +51,14 @@ jobs:
         with:
           path: _site
 
+  deploy:
+    needs: build
+    if: needs.build.outputs.exists == 'true'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
-        if: steps.check.outputs.exists == 'true'
         id: deployment
         uses: actions/deploy-pages@v4

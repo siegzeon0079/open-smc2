@@ -8,6 +8,7 @@ import re
 import zipfile
 from typing import Any
 
+from .csv_export import sanitize_csv_cell
 from .ladder_ast import parse_pou_ladder
 from .plcopen import export_plcopen_xml
 from .project import DataTypeInfo, PouInfo, Smc2Project, VariableInfo
@@ -196,13 +197,16 @@ def render_tia_tag_table_csv(project: Smc2Project) -> str:
             continue
         writer.writerow(
             [
-                var.name,
-                table_path,
-                map_sysmac_type_to_tia(var.data_type),
-                var.address or "",
-                var.comment or "",
-                "True",
-                "True",
+                sanitize_csv_cell(cell)
+                for cell in [
+                    var.name,
+                    table_path,
+                    map_sysmac_type_to_tia(var.data_type),
+                    var.address or "",
+                    var.comment or "",
+                    "True",
+                    "True",
+                ]
             ]
         )
     return buf.getvalue()

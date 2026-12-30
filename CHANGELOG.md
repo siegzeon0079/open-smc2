@@ -4,6 +4,14 @@ All notable changes to `open-smc2` will be documented in this file.
 
 ## [Unreleased]
 
+### Security & CI
+- **Security Hardening & Two-Job GitHub Pages CI (`OS7.7`):**
+  - Split `.github/workflows/pages.yml` into separate `build` (`actions/checkout`, `actions/configure-pages@v5`, static build, `actions/upload-pages-artifact@v3`) and `deploy` (`needs: build`, `actions/deploy-pages@v4`) jobs with `concurrency: { group: pages, cancel-in-progress: false }`.
+  - Added `validate_zip_member_path()` (rejecting `..` traversal, absolute paths, drive letters, and NUL bytes) inside `check_zip_limits()` and `parse_xml_safe()` (rejecting `<!DOCTYPE`/`<!ENTITY` declarations) in `src/open_smc2/limits.py`, and wired `parse_xml_safe()` into `src/open_smc2/project.py` and `src/open_smc2/ladder_ast.py`.
+  - Added `sanitize_csv_cell()` in `src/open_smc2/csv_export.py` (prefixing formula-leading `=`, `+`, `-`, `@`, `\t`, `\r` string cells with `'`, while preserving pure negative numeric values) and applied it across `csv_export.py` and `tia_migration.py`.
+  - Updated external `target="_blank"` link in `scripts/build_pages.py` to include `rel="noopener noreferrer"`.
+  - Added focused unit tests in `tests/test_security_hardening.py`.
+
 ### Fixed
 - **Power-Flow Pin Bus Alignment (`OS7.6`):**
   - Updated `_normalize_pin_rows()` in `src/open_smc2/ladder_svg.py` so real power-flow pins (`is_power_flow=True` or `EN`/`ENO`, e.g. `Enable`/`Status`, `Execute`/`Done`) move to row 0 aligned with the horizontal power bus without prepending synthetic `EN`/`ENO` rows; `EN`/`ENO` are only synthesized when no power-flow pin is present.

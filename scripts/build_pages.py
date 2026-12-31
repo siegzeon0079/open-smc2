@@ -1455,6 +1455,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   var hasLoadedContent = false;
   var isViewingUserFile = false;
   var lastBlobUrl = null;
+  var loadSeq = 0;
 
   try {
     var saved = localStorage.getItem('open_smc2_layout');
@@ -1560,7 +1561,10 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       b.classList.toggle('active', b.getAttribute('data-lang') === selectedLang);
     });
     if (isViewingUserFile && lastBuffer) {
-      renderLoadedBuffer();
+      var seq = loadSeq;
+      renderLoadedBuffer(seq).catch(function(err) {
+        if (seq === loadSeq) setStatus('Error: ' + err.message);
+      });
     } else if (hasLoadedContent && currentDemoBase) {
       loadDemo(currentDemoBase);
     }
@@ -1595,6 +1599,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
   }
 
   function loadDemo(src) {
+    loadSeq += 1;
     clearBlobUrl();
     currentDemoBase = src;
     var resolvedSrc = demoUrlForLang(src) + '?v=__BUILD_HASH__';
@@ -1613,12 +1618,12 @@ _INDEX_HTML = r"""<!DOCTYPE html>
     statusEl.textContent = msg;
   }
 
-  async function initPyodide() {
+  async function initPyodide(seq) {
     if (pyodideReady) return pyodideReady;
     pyodideReady = (async function() {
-      setStatus('Loading Pyodide runtime...');
+      if (seq === undefined || seq === loadSeq) setStatus('Loading Pyodide runtime...');
       var pyodide = await loadPyodide();
-      setStatus('Loading open-smc2 package...');
+      if (seq === undefined || seq === loadSeq) setStatus('Loading open-smc2 package...');
       var resp = await fetch('open_smc2_pkg.zip?v=__BUILD_HASH__', { cache: 'no-store' });
       if (!resp.ok) throw new Error('Failed to fetch open_smc2_pkg.zip');
       var pkgBytes = new Uint8Array(await resp.arrayBuffer());
@@ -1642,26 +1647,33 @@ _INDEX_HTML = r"""<!DOCTYPE html>
 
   async function handleFile(file) {
     if (!file) return;
+    var seq = ++loadSeq;
     lastBaseName = file.name.replace(/\.[^.]+$/, '') || 'dossier';
     isViewingUserFile = true;
     try {
       setStatus('Inspecting ' + file.name + '...');
       var rawBuf = await file.arrayBuffer();
+      if (seq !== loadSeq) return;
       lastBuffer = rawBuf;
       lastFilename = file.name;
-      await renderLoadedBuffer();
+      await renderLoadedBuffer(seq);
+      if (seq !== loadSeq) return;
       setStatus('Loaded ' + file.name + ' successfully.');
     } catch (err) {
+      if (seq !== loadSeq) return;
       setStatus('Error: ' + err.message);
     }
   }
 
-  async function renderLoadedBuffer() {
-    var pyodide = await initPyodide();
+  async function renderLoadedBuffer(seq) {
+    var buffer = lastBuffer;
+    var lang = selectedLang;
+    var pyodide = await initPyodide(seq);
+    if (seq !== loadSeq || buffer !== lastBuffer || lang !== selectedLang) return;
     setStatus('Rendering ' + (lastFilename || 'dossier') + '...');
-    var buf = new Uint8Array(lastBuffer);
+    var buf = new Uint8Array(buffer);
     pyodide.globals.set('_smc2_bytes', buf);
-    pyodide.globals.set('_selected_lang', selectedLang);
+    pyodide.globals.set('_selected_lang', lang);
     var resultJson = await pyodide.runPythonAsync(
       '_proj = load_smc2(bytes(_smc2_bytes))\n' +
       '_html = render_html_dossier(_proj, lang=str(_selected_lang))\n' +
@@ -1672,6 +1684,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       '_bundle = base64.b64encode(build_export_bundle_bytes(_proj, lang=str(_selected_lang))).decode("ascii")\n' +
       'json.dumps({"html": _html, "json": _data, "plcopen": _plcopen, "sarif": _sarif, "tia_zip_b64": _tia_zip, "bundle_b64": _bundle, "has3d": bool(_proj.scene_3d.present)})\n'
     );
+    if (seq !== loadSeq || buffer !== lastBuffer || lang !== selectedLang) return;
     var parsed = JSON.parse(resultJson);
     lastHtml = parsed.html;
     lastJson = parsed.json;
@@ -1694,17 +1707,22 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       setStatus('Select both Before and After .smc2 archives to compare.');
       return;
     }
+    var seq = ++loadSeq;
     try {
-      var pyodide = await initPyodide();
+      var pyodide = await initPyodide(seq);
+      if (seq !== loadSeq) return;
       setStatus('Comparing ' + f1.name + ' vs ' + f2.name + '...');
       var b1 = new Uint8Array(await f1.arrayBuffer());
+      if (seq !== loadSeq) return;
       var b2 = new Uint8Array(await f2.arrayBuffer());
+      if (seq !== loadSeq) return;
       pyodide.globals.set('_b1', b1);
       pyodide.globals.set('_b2', b2);
       pyodide.globals.set('_selected_lang', selectedLang);
       var diffHtml = await pyodide.runPythonAsync(
         'render_diff_html(diff_projects(load_smc2(bytes(_b1)), load_smc2(bytes(_b2))), lang=str(_selected_lang))\n'
       );
+      if (seq !== loadSeq) return;
       lastHtml = diffHtml;
       lastJson = '';
       lastPlcopen = '';
@@ -1721,6 +1739,7 @@ _INDEX_HTML = r"""<!DOCTYPE html>
       setExportState(true, true);
       setStatus('Semantic diff ready: ' + f1.name + ' -> ' + f2.name);
     } catch (err) {
+      if (seq !== loadSeq) return;
       setStatus('Diff error: ' + err.message);
     }
   }

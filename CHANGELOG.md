@@ -4,6 +4,15 @@ All notable changes to `open-smc2` will be documented in this file.
 
 ## [Unreleased]
 
+## [0.12.4] - 2026-12-30
+
+### Fixed
+- Added a `loadSeq` race guard to the web UI file/demo loader so stale asynchronous loads cannot replace newer selections.
+
+### Documentation
+- Synchronized the English and Spanish READMEs, including feature/version details, documentation links, development notices, and disclaimers.
+- Added Early Development (0.x) notices and updated package metadata and the exported Python version to `0.12.4`.
+
 ## [0.12.3] - 2026-12-30
 
 ### Security & CI

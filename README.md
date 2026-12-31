@@ -1,5 +1,8 @@
 # open-smc2
 
+> [!WARNING]
+> **Early Development (0.x):** This project is pre-1.0; interfaces and output formats may change. Verify findings and generated artifacts before using them in engineering workflows.
+
 Clean-room, Python 3.11+ stdlib-only offline inspector for Omron Sysmac Studio (`.smc2`) projects.
 
 Live GitHub Pages: https://siegzeon0079.github.io/open-smc2/
@@ -10,7 +13,7 @@ Live GitHub Pages: https://siegzeon0079.github.io/open-smc2/
 | --- | --- |
 | ![open-smc2 NA-HMI inline SVG screen preview for NA5_Recipes_Demo](docs/assets/isa101_nahmi_preview.png) | ![open-smc2 dark-mode Hardware inventory showing devices, EtherCAT servos, and motion axes](docs/assets/isa101_hardware_dark.png) |
 
-## Features (`v0.12.3`)
+## Features (`v0.12.4`)
 
 - **Strict SemVer 2.0.0 & Zero Dependencies:** Pure Python 3.11+ stdlib with CLI `--version` / `-V` parity (`python3 -m open_smc2 --version`).
 - **Unified `v0.10.0` GitHub Pages Shell & 5 Bilingual (`EN`/`ES`) Instant Demos:** Features the `Demos` dropdown, centered drop zone, and reset-on-change `Export` dropdown with 5 built-in clean-room synthetic instant demos in both English and Spanish: **`ST Only`**, **`LD Only`**, **`Mixed + 3D`**, **`NA5 HMI & Recipes`**, and **`Pick & Place (2-Axis + 3D)`**.
@@ -77,11 +80,11 @@ OMRON and Sysmac Studio are trademarks of OMRON Corporation. Siemens, SIMATIC, S
 
 ### Engineering & Industrial Safety Disclaimer
 
-`open-smc2` is a read-only offline inspection, documentation, linting, and migration-assistance tool provided **"as is"** under the [MIT License](LICENSE). It is **not safety-rated**; all PLC logic, motion parameters, and hardware configurations must be verified in official vendor engineering software before commissioning on live industrial machinery.
+`open-smc2` is a read-only offline inspection, documentation, linting, and migration-assistance tool provided **"AS IS," without warranty of any kind**, under the [MIT License](LICENSE). It is **not safety-rated**; all PLC logic, motion parameters, and hardware configurations must be verified in official vendor engineering software before commissioning on live industrial machinery.
 
 ### Clean-Room & Privacy Notice
 
-`open-smc2` is MIT clean-room software built from synthetic fixtures and independent format observations, with zero telemetry, zero external Python runtime dependencies, and no vendor binaries or proprietary archives committed. In the GitHub Pages web app, all archive parsing runs 100% client-side in your browser via WebAssembly (Pyodide).
+`open-smc2` is MIT clean-room software built from synthetic fixtures and independent format observations, with zero telemetry, zero external Python runtime dependencies, and no vendor binaries or proprietary archives committed. The CLI works offline. In the GitHub Pages web app, all archive parsing runs 100% client-side in your browser via WebAssembly (Pyodide); selected archives are not uploaded to a project server.
 
 ### AI-Assisted Development
 
